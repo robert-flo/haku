@@ -40,8 +40,8 @@ Si hay más de una forma de hacer lo mismo, usá la que indica este archivo. Si 
 4. Si el pedido incluye publicar, desplegá y abrí la URL de producción de esa página.
    Terminado: la URL de producción responde y muestra el cambio.
 5. Reportá la ruta del archivo y el link de la vista previa. Si hubo deploy, el último link es el de producción.
-6. Apagá el servidor local que levantaste para la vista previa. No lo dejes corriendo en segundo plano.
-   Terminado: ese proceso ya no está escuchando.
+6. Preguntale a Roberto si quiere que apagues el servidor local de la vista previa. No lo apagues hasta que diga que sí, porque puede seguir iterando sobre lo que está viendo. Si dice que sí, apagá solo ese proceso.
+   Terminado: le preguntaste, y si dijo que sí, ese proceso ya no está escuchando.
 
 ## Salida y configuración
 
