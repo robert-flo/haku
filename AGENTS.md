@@ -102,11 +102,10 @@ This convention applies when Roberto passes you functional code, often from a pr
 
 Keep its design, architecture, visual language, and recognizable behavior.
 
-- `to-tickets <path>` asks to integrate the indicated code. Incremental improvements are allowed, but the essence of the implementation must be kept. Integration must not become a rewrite.
+- When Roberto passes a path and asks to integrate that code, adapt it with minimal changes. Incremental improvements are allowed, but the essence of the implementation must be kept. Integration must not become a rewrite.
 - `grill-with-docs <path>` asks to evaluate a refactor of the indicated code through a `grill-me` session. Do not implement it until there is explicit agreement with Roberto on scope, decisions, and validation points.
 - Apply improvements incrementally and atomically, preserving the working state first.
 - Do not turn an integration into a rewrite without explicit authorization.
-- Outside this case, `to-tickets` remains the normal expected behavior of the repository.
 
 ## Style
 
