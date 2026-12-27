@@ -1,8 +1,8 @@
-# AGENTS.md
+# AGENTS.md — haku
 
 Bosquejo 1. Todavía no es la versión final.
 
-Guía para agentes que trabajan en `robert-flo/haku`. Roberto supervisa. El agente escribe, verifica y deja evidencia.
+Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. Las secciones están ordenadas para construir el contexto de a poco.
 
 ## Mapa
 
