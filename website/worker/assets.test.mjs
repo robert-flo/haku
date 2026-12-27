@@ -38,7 +38,8 @@ test('content-hashed CSS, font CSS, font binaries and image textures are immutab
 });
 
 test('HTML at the root, translated and nested article paths revalidates', async () => {
-  const article = routes.find(path => path.startsWith('/notes/') && path.split('/').filter(Boolean).length > 1);
+  const article = routes.find(path => path.startsWith('/notes/') && path.split('/').filter(Boolean).length > 1)
+    || routes.find(path => path.startsWith('/memos/') && path.split('/').filter(Boolean).length > 1);
   assert.ok(article, 'built vault must have an article route');
   for (const path of ['/', '/en_US/', '/notes/', '/en_US/notes/', article, article + 'index.html']) await assertPolicy(path, revalidate);
 });

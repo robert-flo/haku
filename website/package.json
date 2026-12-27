@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "daybook:setup": "bash scripts/setup-daybook.sh",
-    "build": "npm run daybook:setup && npm run daybook:setup-og && ./.daybook/bin/daybook build && npm run test:worker && npm run test:runtime",
+    "build": "bash scripts/build.sh",
     "db:migrate": "wrangler d1 migrations apply DB --remote",
     "deploy": "npm run db:migrate && wrangler deploy",
     "dev": "wrangler dev",
