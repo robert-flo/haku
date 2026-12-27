@@ -230,7 +230,7 @@ When an issue merges successfully into the base branch its worktree was created 
 
 All changes are created on temporary branches, inside isolated worktrees. These rules are non-negotiable.
 
-- **Temporary branches**: create each change on its own branch with `ravn-wt create`. Push it to the remote and open a pull request.
+- **Temporary branches**: create each change on its own branch with `ravn-wt create`, or with `ravn-wt issue <issue> <slug>` when the work is a GitHub issue. Push it to the remote and open a pull request into `dev`.
 - **`dev`**: receives the auxiliary branch and keeps its commits. Open the auxiliary pull request into `dev`.
 - **`main`**: the published branch. It never receives direct commits. It receives only `dev`, as one commit, through a merge commit. See "Pull request history".
 - **Merge**: before merging, rebase the branch onto its remote base. Do not merge the base into the branch. After a rebase, update the remote only with `git push --force-with-lease`. Do not use `git push --force`. Do not squash the auxiliary branch into `dev`. Do not use GitHub squash merge into `main`.
@@ -278,7 +278,7 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 
 | Step | Command            | Purpose                                                                                                                                    | Exit gate                                           |
 | :--: | :----------------- | :----------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------- |
-|  1   | `/grill-with-docs` | A relentless interview to sharpen a plan or design. It writes resolved terms to `CONTEXT.md` and hard decisions as ADRs.                    | Design ambiguities resolved; glossary and ADRs updated. |
+|  1   | `/grill-with-docs` | A relentless interview to sharpen a plan or design. It writes resolved terms to `GLOSSARY.md` and hard decisions as ADRs.                    | Design ambiguities resolved; glossary and ADRs updated. |
 |  2   | `/to-spec`         | Synthesizes the current conversation into a spec (no re-interviewing) and publishes it to the issue tracker with the `ready-for-agent` label. | Spec published to the tracker.                      |
 |  3   | `/to-tickets`      | Breaks the spec or conversation into tracer-bullet tickets, each declaring its blocking edges, and publishes them to the tracker.            | Atomic ticket set with blocking edges published.    |
 |  4   | `/implement-spec`  | Implements a complete spec and its tickets, then runs `/code-review` once on the integration branch. `/implement` stays for a trivial task, which has no spec, and it also runs `/code-review` itself. | Working code, passing tests, and that one review. Do not run `/code-review` again. |
@@ -293,7 +293,7 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 > This framing is mandatory and non-negotiable. It produces a stricter, higher-signal review than a neutral "review this" prompt, and it is the framing used everywhere `/code-review` is invoked in this repo, including the review that `/implement` and `/implement-spec` run themselves.
 >
 > [!NOTE]
-> **Context hygiene** (per `ask-matt`): keep steps 1–3 in one unbroken context window. Do not `/compact` or clear context until after `/to-tickets`, so the interview, the spec, and the tickets build on the same reasoning. Each `/implement` then starts fresh from the ticket. If a session approaches the model's effective reasoning window before `/to-tickets` is done, use `/handoff` rather than pushing on with degraded context.
+> **Context hygiene** (per `ask-matt`): keep steps 1–3 in one unbroken context window. Do not `/compact` or clear context until after `/to-tickets`, so the interview, the spec, and the tickets build on the same reasoning. After `/to-tickets`, `/implement-spec` implements the complete spec and starts its implementer subagents with a fresh context. `/implement` stays for a trivial task. If a session approaches the model's effective reasoning window before `/to-tickets` is done, use `/handoff` rather than pushing on with degraded context.
 
 ### Decision tree
 
@@ -368,16 +368,16 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 
 ### How this fits with haku's own workflow
 
-`/implement` (step 4) is where the generic Pocock flow meets haku-specific mechanics. "Task execution workflow" (below) is the detailed, repo-specific process — worktree isolation, Quality Gate, build, and local preview — that governs _how_ `/implement` and the surrounding steps are actually carried out in this repository. Read the two together: this section decides _which skills to invoke and when_; "Task execution workflow" defines _what happens inside each phase_ for haku specifically.
+`/implement-spec` (step 4) is where the generic Pocock flow meets haku-specific mechanics. `/implement` is that same meeting point for a trivial task. "Task execution workflow" (below) is the detailed, repo-specific process — worktree isolation, Quality Gate, build, and local preview — that governs _how_ `/implement-spec`, `/implement`, and the surrounding steps are actually carried out in this repository. Read the two together: this section decides _which skills to invoke and when_; "Task execution workflow" defines _what happens inside each phase_ for haku specifically.
 
 ## Task execution workflow
 
 > [!IMPORTANT]
-> **Mandatory and non-negotiable**: for engineering tasks (see "Task planning and skills workflow" § Task sizing), these phases describe what happens during and around `/implement`. Whenever a new task or feature is requested, the agent must execute these phases in strict sequence. No phase may be skipped. Each phase cross-references the governing section that defines its rules: do not restate or bypass those rules.
+> **Mandatory and non-negotiable**: for engineering tasks (see "Task planning and skills workflow" § Task sizing), these phases describe what happens during and around `/implement-spec`. For a trivial task, they describe what happens during and around `/implement`. Whenever a new task or feature is requested, the agent must execute these phases in strict sequence. No phase may be skipped. Each phase cross-references the governing section that defines its rules: do not restate or bypass those rules.
 
 ### Phase 1 — Environment and task setup
 
-1. **Create an isolated worktree** when the user activates `/implement`.
+1. **Create an isolated worktree** when the user activates `/implement-spec`, or `/implement` for a trivial task.
    - If the work is a GitHub issue, use `ravn-wt issue <issue> <slug>`. Pass `-B <base>` with the branch being developed at that moment. The default base of `ravn-wt issue` is `origin/HEAD`, so do not let it start from `main` or `dev` automatically when that is not the branch being developed.
    - If there is no GitHub issue, use `ravn-wt create`, with `-B <base>` set to the branch being developed.
    - Do not replace `ravn-wt issue` or `ravn-wt create` with a raw `git worktree` command or an absolute path to the helper.
