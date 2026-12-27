@@ -17,7 +17,8 @@ Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. La
 9. [ShellCheck y seguridad de scripts](#shellcheck-y-seguridad-de-scripts)
 10. [Quality Gate](#quality-gate)
 11. [Flujo de worktrees (desarrollo)](#flujo-de-worktrees-desarrollo)
-12. [Git](#git)
+12. [Política de ramas y release](#política-de-ramas-y-release)
+13. [Git](#git)
 
 ## Estructura y propósito del repositorio
 
@@ -213,6 +214,20 @@ Para aislar cada tarea y no perder cambios sin commit:
   - **Obligatorio**: usá `ravn-wt issue` para issues seguidos en GitHub.
   - No crees worktrees con `git worktree` directo ni con otro procedimiento improvisado.
   - **Obligatorio**: usá `ravn-wt clone` para crear el repositorio bare. No lo crees con comandos `git` directos.
+
+## Política de ramas y release
+
+Todos los cambios se crean en ramas temporales, dentro de worktrees aislados. Estas reglas no son negociables.
+
+- **Ramas temporales**: creá cada cambio en una rama propia con `ravn-wt create`. Pusheala al remoto y abrí un pull request.
+- **`main`**: es la rama de integración. Nunca recibe commits directos. Los cambios entran a `main` solo por pull request.
+- **Merge**: pendiente de decisión al final. El template pide rebasar la rama sobre `origin/master` antes de mergear, no mergear `master` dentro de la rama, y actualizar el remoto solo con `git push --force-with-lease`. En este repo ya están escritos el squash y la prohibición de `push --force`. No apliques ninguna de las dos vías hasta cerrar esa decisión.
+
+> [!WARNING]
+> Esta política se cumple solo por convención, no por una herramienta. El Quality Gate revisa formato y lint, pero no bloquea commits directos a `main`. Hasta que exista protección de rama, cumplila igual que si estuviera bloqueada.
+>
+> [!TIP]
+> Para operaciones de GitHub (issues, pull requests, releases, metadatos del repo), preferí `gh`. No uses `gh repo sync`: puede pisar cambios locales y saltarse el aislamiento de worktrees. Para actualizar una rama, usá `git fetch` y `git rebase`.
 
 ## Git
 
