@@ -15,7 +15,8 @@ Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. La
 7. [Estilo](#estilo)
 8. [Manejo de errores](#manejo-de-errores)
 9. [ShellCheck y seguridad de scripts](#shellcheck-y-seguridad-de-scripts)
-10. [Git](#git)
+10. [Quality Gate](#quality-gate)
+11. [Git](#git)
 
 ## Estructura y propósito del repositorio
 
@@ -123,12 +124,71 @@ Estas reglas aplican cuando escribís o modificás un script de shell. No reescr
 
 ## ShellCheck y seguridad de scripts
 
-- **Cero advertencias**: todo script de shell nuevo o modificado tiene que pasar `shellcheck` sin advertencias ni errores antes del commit. En este repo no hay un hook de pre-commit que lo bloquee: corré `shellcheck` vos.
+- **Cero advertencias**: todo script de shell nuevo o modificado tiene que pasar `shellcheck` sin advertencias ni errores antes del commit. El Quality Gate corre `shellcheck` al hacer commit. Si el gate todavía no está instalado, corré `shellcheck` vos.
 - **Sin lista de exclusión**: entra todo archivo de shell (`*.sh` o con shebang de shell).
 - **Comprobación directa (SC2181/SC2319)**: no revises `$?` de forma indirecta (por ejemplo, `if [ $? -eq 0 ]`). Comprobá el comando directamente (por ejemplo, `if my_command; then`) o usá una variable de seguimiento (`success=0; my_command || success=1; if (( success == 0 )); then`).
 - **Citar expansiones (SC2086)**: citá siempre las expansiones de variables cuando son argumentos de un comando, para evitar que se partan (por ejemplo, `"$var"`). La excepción es dentro de `[[ ]]`, donde la expansión es segura.
 - **Expansión de parámetros (SC2001)**: no llames herramientas externas como `sed` o `awk` para reemplazos simples sobre una variable. Preferí la expansión de parámetros de bash (por ejemplo, `${var//search/replace}`).
 - **Falsos positivos**: no ignores un archivo entero por una advertencia del linter. Usá `# shellcheck disable=SCxxxx` solo en la línea donde ocurre el falso positivo.
+
+## Quality Gate
+
+### Quality Gate (automático al hacer commit)
+
+El **Quality Gate** lo posee el framework **pre-commit**, como único **Entrypoint** de Git. No configures un `core.hooksPath` que compita con él. Al hacer commit corre tres dominios:
+
+| Dominio | Qué hace |
+| --- | --- |
+| **File Hygiene Gate** | archivos grandes, marcadores de conflicto, enlaces simbólicos, archivos estructurados, espacios al final, fin de archivo |
+| **Doc Quality Gate** | perfil estricto de documentación con `markdownlint-cli2` administrado por el framework (no Docker) |
+| **Shell Quality Gate** | hook local `.git-hooks/ravn-shell-quality`: solo shell en staging, `shfmt` y después `shellcheck` |
+
+Detalles de shell:
+
+- **shfmt**: corrige en el lugar y vuelve a poner el archivo en staging. Flags: `shfmt -i 2 -sr -kp -ci -w`.
+- **shellcheck**: cero advertencias. Si falla, escribe un **Shell Failure Report** en `logs/shellcheck-report-<timestamp>.log` del worktree actual. Imprime la ruta. `logs/` está en `.gitignore`.
+- Si un archivo de shell está en staging parcial y hay hunks sin stage, la corrida directa lo rechaza. Bajo pre-commit, los cambios sin stage se guardan en stash antes de los hooks, para que el formato no amplíe el commit.
+
+### Gate Bootstrap
+
+Configurá el Quality Gate local en un clon: verificá las herramientas en `PATH` e instalá el Entrypoint.
+
+```bash
+make repository-bootstrap
+```
+
+Herramientas requeridas en el host: `pre-commit`, `shfmt`, `shellcheck`. En Arch, por ejemplo: `sudo pacman -S pre-commit shfmt shellcheck`.
+
+Usá `make hooks-install` cuando solo haga falta refrescar el Entrypoint local.
+
+`make repository-bootstrap` instala el gate local. En Template, `CONFIGURE_REMOTE=1` sincroniza etiquetas de changelog y reemplaza la protección de la rama por defecto. En haku esa parte remota no está incluida: no cambies la protección de `main` con ese comando.
+
+### Escape hatches
+
+| Nivel | Mecanismo | Efecto |
+| --- | --- | --- |
+| **Full Gate Bypass** | `git commit --no-verify` | Salta todo el Quality Gate en ese commit |
+| **Selective Hook Skip** | `SKIP=<hook-id>[,...]` | Salta solo los hooks nombrados (por ejemplo, `SKIP=ravn-shell-quality`) |
+
+No uses `SKIP_HOOKS=1`. Está retirado y no forma parte del contrato.
+
+### Manual (auditoría de todo el repo)
+
+Para auditar el repositorio más allá de los archivos en staging, por ejemplo antes de un release:
+
+```bash
+# Chequeo completo que no modifica archivos (higiene + documentación + shell + tests)
+make verify
+
+# O solo los lint que no modifican archivos:
+make lint
+
+# O todos los hooks de pre-commit sobre el repositorio:
+pre-commit run --all-files
+
+# O aplicar las reglas de formato:
+make format
+```
 
 ## Git
 
