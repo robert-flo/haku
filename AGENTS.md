@@ -273,7 +273,7 @@ Every session starts with `/ro-restate-goals`, before classifying the task or ch
 /ro-restate-goals → /grill-with-docs → /to-spec → /to-tickets → /implement-spec
 ```
 
-This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routing logic). Each step is user-invoked only (the agent does not reach for these on its own), but per "Strict operational rules" below, once a task is classified as an engineering task, the agent must drive this chain itself, in sequence, without waiting to be prompted step by step.
+This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routing logic). `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`, and `/triage` have `disable-model-invocation: true`: Roberto invokes them. The agent does not start the next one on its own. `/ro-restate-goals` is not user-invoked only: every session starts with it, and it waits for Roberto's OK. `/code-review` is model-invoked, and `/implement` and `/implement-spec` already call it.
 
 | Step | Command            | Purpose                                                                                                                                    | Exit gate                                           |
 | :--: | :----------------- | :----------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------- |
@@ -352,17 +352,17 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 
 ### On-ramps
 
-- **Incoming bugs or requests you did not create** → `/triage` first (moves them through categorize → verify → grill → agent-ready brief), which then feeds `/implement`. Tickets that `/to-tickets` already produced are already agent-ready: do not re-triage them.
+- **Incoming bugs or requests you did not create** → `/triage` first (moves them through categorize → verify → grill → agent-ready brief). Because the request is external, it then goes through the full engineering flow: `/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement-spec`. Do not send it straight to `/implement`. Tickets that `/to-tickets` already produced are already agent-ready: do not re-triage them.
 - **A hard, resistant bug** (intermittent, or regressed between known-good states) → `/diagnosing-bugs`, instead of guessing.
 
 ### Strict operational rules and anti-rationalization
 
 - **No parallel paths**: the Matt Pocock skills chain is not a suggestion or one option among several. It is _the_ workflow for this repository. The agent must not invent, improvise, or substitute its own ad-hoc planning process (its own informal "let me think through this" sequence, a custom checklist, a different ordering of steps) in place of `/ro-restate-goals → /grill-with-docs → /to-spec → /to-tickets → /implement-spec`. If the task is an engineering task, the path is already decided: the agent's job is to walk it, not to design an alternative.
-- **Internal by default**: the agent must drive this chain itself, internally, as its own default operating procedure. It is not something it does only when explicitly asked to "use the skills" or "follow Matt Pocock's workflow." Treat every applicable task as if the chain were already silently invoked the moment work begins, the same way "Style" or "ShellCheck and script safety" apply without being requested.
+- **User invocation**: per `ask-matt` and the skill files, Roberto invokes `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`, and `/triage`. The agent does not treat the chain as already invoked when work begins, and it does not start the next user-invoked skill by itself. After `/ro-restate-goals` gets Roberto's OK, wait for him to invoke the next skill.
 - **Absolute sequentiality**: every session starts with `/ro-restate-goals`. If there is a spec, there must be `/to-tickets`. Never go from `/to-spec` to implementation without `/to-tickets`. Use `/implement-spec` for a complete spec. `/implement` is for a trivial task.
 - **One `/code-review`**: `/implement` and `/implement-spec` already call `/code-review`. Do not run `/code-review` again after either skill finishes. A second review spends quota on the same diff.
 - **No skipping under pressure**: time pressure, an urgent tone from the user, a "just do it quickly," or the agent's own confidence that it "already understands the task" are not valid reasons to bypass a step. If a step feels unnecessary, that feeling is itself the signal to check with the user (per "Task sizing"), rather than to quietly skip it.
-- **Verification is non-negotiable**: do not claim a task is complete based on intuition. The exit gates of `/implement` and `/code-review` require deterministic proof (passing tests, successful builds, explicit terminal confirmation). See "Verification" for the build commands and checks in this repo that back this up.
+- **Verification is non-negotiable**: do not claim a task is complete based on intuition. The exit gates of `/implement`, `/implement-spec`, and `/code-review` require deterministic proof (passing tests, successful builds, explicit terminal confirmation). See "Verification" for the build commands and checks in this repo that back this up.
 - **The Socratic mandate**: during `/grill-with-docs`, do not be agreeable. Actively find flaws, missing requirements, and architectural conflicts _before_ a single line of production code is written.
 
 ### How this fits with haku's own workflow
@@ -386,7 +386,7 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 
 ### Phase 2 — Content and configuration
 
-1. **Update the files for the change** in `website/`, `vault/`, or `dotfiles/`, according to the task. Make site edits in `website/` of this repository. Do not edit the site in `rf-2027/haku-fo_daybook-vault`.
+1. **Update the files for the change** in `website/`, `vault/`, `dotfiles/`, or `tui/`, according to the task. Make site edits in `website/` of this repository. Do not edit the site in `rf-2027/haku-fo_daybook-vault`.
 
 ### Phase 3 — Testing and validation
 
