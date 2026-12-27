@@ -38,6 +38,11 @@ Guide for any agent or developer working in `robert-flo/haku`.
 - `tui/`: reserved.
 - `README.md`: minimal repository presentation.
 - `AGENTS.md`: this guide.
+- `GLOSSARY.md`: domain terms for the Quality Gate and this guide.
+- `COMMIT_MESSAGE_GUIDELINES.md`: Conventional Commit format, with the Gitmoji after the colon.
+- `RELEASE_POLICY.md`: branch and pull request policy.
+- `LICENSE`: MITNC-1.1.
+- `.directory`: folder icon.
 - `rf-2027/haku-fo_daybook-vault`, branch `personal`, is the fork this site came from. Do not edit the site there. Make site edits in `website/` of this repository.
 - Published site: <https://haku.25asab015.workers.dev/en_US/>
 
@@ -48,6 +53,7 @@ If there is more than one way to do the same thing, use the one this file names.
 - Make changes on an auxiliary branch and open a pull request into `dev`. `dev` keeps those commits. `main` receives `dev` as one commit, through a merge commit.
 - Create the worktree with `ravn-wt`.
 - Write commits as Roberto Flores, with no tool or agent signature.
+- Write the commit message as `COMMIT_MESSAGE_GUIDELINES.md` says.
 
 ## Cycle
 
@@ -227,7 +233,7 @@ When an issue merges successfully into the base branch its worktree was created 
 
 ## Branching and release policy
 
-All changes are created on temporary branches, inside isolated worktrees. These rules are non-negotiable.
+The canonical branch and pull request policy is `RELEASE_POLICY.md`. All changes are created on temporary branches, inside isolated worktrees. These rules are non-negotiable.
 
 - **Temporary branches**: create each change on its own branch with `ravn-wt create`, or with `ravn-wt issue <issue> <slug>` when the work is a GitHub issue. Push it to the remote and open a pull request into `dev`.
 - **`dev`**: receives the auxiliary branch and keeps its commits. Open the auxiliary pull request into `dev`.
