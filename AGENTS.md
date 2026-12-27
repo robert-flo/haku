@@ -4,6 +4,14 @@ Bosquejo 1. Todavía no es la versión final.
 
 Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. Las secciones están ordenadas para construir el contexto de a poco.
 
+## Tabla de contenidos
+
+1. [Mapa](#mapa)
+2. [Una sola vía](#una-sola-vía)
+3. [Ciclo](#ciclo)
+4. [Verificación](#verificación)
+5. [Git](#git)
+
 ## Mapa
 
 - `website/`: proyecto Daybook. El build se corre desde acá.
