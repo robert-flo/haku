@@ -281,6 +281,65 @@ Este es el flujo principal oficial de las skills de Matt Pocock (según la lógi
 > [!NOTE]
 > **Higiene de contexto** (según `ask-matt`): mantené los pasos 1 a 3 en una sola ventana de contexto, sin cortes. No hagas `/compact` ni limpies el contexto hasta terminar `/to-tickets`, para que la entrevista, la spec y los tickets se apoyen en el mismo razonamiento. Cada `/implement` empieza de cero desde el ticket. Si una sesión se acerca a la ventana efectiva de razonamiento del modelo antes de terminar `/to-tickets`, usá `/handoff` en vez de seguir con el contexto degradado.
 
+### Árbol de decisión
+
+```txt
+                              Pedido nuevo
+                                   │
+                                   ▼
+                    Clasificá: ¿trivial o ingeniería?
+                    (ver criterios de «Tamaño de la tarea»)
+                                   │
+              ┌────────────────────┴────────────────────┐
+              ▼                                          ▼
+          TRIVIAL                                   INGENIERÍA
+              │                                          │
+              ▼                                          ▼
+   Decí la clasificación +                    Decí la clasificación +
+   el camino en voz alta.                     el camino en voz alta.
+   Dale a Roberto un veto                     Dale a Roberto un veto
+   barato antes de empezar.                   barato antes de empezar.
+              │                                          │
+              │ (sin objeción)                           │ (sin objeción)
+              ▼                                          ▼
+        /implement                              /grill-with-docs
+              │                                          │
+              │                            ┌─────────────┴─────────────┐
+              │                            ▼                           │
+              │                   ¿Sigue sin resolverse                │
+              │                   la ambigüedad de diseño?             │
+              │                            │                           │
+              │                    SÍ ─────┘                          NO
+              │                     │                                  │
+              │              Seguí entrevistando                       ▼
+              │              (misma ventana                       /to-spec
+              │               de contexto;                             │
+              │               todavía sin                              ▼
+              │               /compact)                  ¿Construcción de varias sesiones?
+              │                                       (según ask-matt, NO «cuántos
+              │                                        archivos se tocan»)
+              │                                                        │
+              │                                        ┌───────────────┴───────────────┐
+              │                                        ▼                               ▼
+              │                                       NO                              SÍ
+              │                                        │                               │
+              │                                        ▼                               ▼
+              │                                  /implement                     /to-tickets
+              │                                  (misma ventana                       │
+              │                                   de contexto)               /implement por ticket
+              │                                        │                    (contexto nuevo cada vez,
+              │                                        │                     con /handoff si hace falta)
+              └────────────────────┬───────────────────┴───────────────────────────────┘
+                              ▼
+                       /code-review
+                          (Standards + Spec)
+                                    │
+                                    ▼
+                       Commit → push → abrí un PR
+                    (nunca commits directos; ver
+                     «Política de ramas y release»)
+```
+
 ## Git
 
 - No hagas push a `main`.
