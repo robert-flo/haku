@@ -61,6 +61,10 @@ Si hay más de una forma de hacer lo mismo, usá la que indica este archivo. Si 
 
 ## Verificación
 
+Corré `make verify`. Ese comando revisa higiene, documentación y shell, y corre los tests del sitio en `website/`.
+
+Si el cambio toca el sitio o el vault:
+
 1. Desde `website/`, corré `npm run build`.
    Terminado: el comando sale con código 0.
 2. Si un test falla y al repetirlo pasa, no lo des por aprobado. Guardá las dos salidas.
@@ -71,6 +75,8 @@ Si hay más de una forma de hacer lo mismo, usá la que indica este archivo. Si 
 5. Reportá la ruta del archivo y el link de la vista previa. Si hubo deploy, el último link es el de producción.
 6. Preguntale a Roberto si quiere que apagues el servidor local de la vista previa. No lo apagues hasta que diga que sí, porque puede seguir iterando sobre lo que está viendo. Si dice que sí, apagá solo ese proceso.
    Terminado: le preguntaste, y si dijo que sí, ese proceso ya no está escuchando.
+
+Si el cambio es solo de `dotfiles/`, de `tui/` o de documentación, no construyas el sitio ni levantes la vista previa. `make verify` alcanza. Reportá la ruta del archivo y la salida de ese comando. `tui/` todavía no tiene una comprobación propia.
 
 ## Historial de pull requests
 
@@ -198,7 +204,7 @@ make format
 
 ### Limpieza al completar un issue
 
-Cuando un issue se mergea bien en la rama base desde la que se creó su worktree, verificá que el issue esté cerrado. Después pedile a Roberto autorización explícita antes de borrar algo. Con esa autorización, borrá la rama local y remota que ya no sirve, y borrá el worktree local del issue. No borres la rama base ni su worktree. No limpies después de un merge fallido, parcial o sin verificar.
+Cuando un issue se mergea bien en la rama base desde la que se creó su worktree, verificá que el issue esté cerrado. Después borrá la rama local y remota que ya se mergeó, y borrá el worktree local del issue, salvo que Roberto diga lo contrario. No borres la rama base ni su worktree. No limpies después de un merge fallido, parcial o sin verificar.
 
 Para aislar cada tarea y no perder cambios sin commit:
 
@@ -223,7 +229,7 @@ Todos los cambios se crean en ramas temporales, dentro de worktrees aislados. Es
 
 - **Ramas temporales**: creá cada cambio en una rama propia con `ravn-wt create`. Pusheala al remoto y abrí un pull request.
 - **`main`**: es la rama de integración. Nunca recibe commits directos. Los cambios entran a `main` solo por pull request.
-- **Merge**: pendiente de decisión al final. El template pide rebasar la rama sobre `origin/master` antes de mergear, no mergear `master` dentro de la rama, y actualizar el remoto solo con `git push --force-with-lease`. En este repo ya están escritos el squash y la prohibición de `push --force`. No apliques ninguna de las dos vías hasta cerrar esa decisión.
+- **Merge**: pendiente de decisión al final. El template pide rebasar la rama sobre su base remota antes de mergear, no mergear la base dentro de la rama, y actualizar el remoto solo con `git push --force-with-lease`. En este repo ya están escritos el squash y la prohibición de `push --force`. `git push --force-with-lease` sí se usa para actualizar una rama ya publicada después de un rebase. La forma de mergear sigue pendiente: no apliques el squash ni el merge del template hasta cerrar esa decisión.
 
 > [!WARNING]
 > Esta política se cumple solo por convención, no por una herramienta. El Quality Gate revisa formato y lint, pero no bloquea commits directos a `main`. Hasta que exista protección de rama, cumplila igual que si estuviera bloqueada.
@@ -379,9 +385,9 @@ Este es el flujo principal oficial de las skills de Matt Pocock (según la lógi
 
 ### Fase 3 — Pruebas y validación
 
-1. **Corré el Quality Gate y la verificación** sobre lo que tocaste. El commit ya corre `shfmt` y `shellcheck` en los scripts de shell. Para una auditoría de todo el repo, usá `make verify` (ver «Quality Gate» y «Verificación»).
-2. **Construí el sitio** desde `website/` con `npm run build`. Terminado: el comando sale con código 0.
-3. **Validá en la vista previa local**:
+1. **Corré `make verify`** (ver «Quality Gate» y «Verificación»). El commit ya corre `shfmt` y `shellcheck` en los scripts de shell.
+2. **Si el cambio toca el sitio o el vault**, construí desde `website/` con `npm run build`. Terminado: el comando sale con código 0. Si el cambio es solo de `dotfiles/`, de `tui/` o de documentación, no construyas el sitio.
+3. **Si el cambio toca el sitio o el vault, validá en la vista previa local**:
    - Abrí la página que cambió. Si no hay un servidor local escuchando, levantalo.
    - Iterá hasta que el cambio esté confirmado y cumpla lo que pidió Roberto.
    - Si el pedido incluye publicar, desplegá y abrí la URL de producción de esa página.
@@ -392,11 +398,11 @@ Este es el flujo principal oficial de las skills de Matt Pocock (según la lógi
 1. **Corré `/code-review`** contra el punto fijo desde el que salió el worktree, con el encuadre estándar de revisión (ver «Planificación y flujo de skills» § La cadena principal de construcción): revisión de Standards y de Spec. Resolvé los hallazgos Blocker o Major antes de seguir.
 2. **Hacé commit, push y abrí un pull request** desde la rama remota de la tarea (ver «Política de ramas y release»). No hagas commits directos a `main`. El destino del merge y la forma de mergear quedan pendientes de la decisión del final.
 3. **Sincronizá el worktree de la base** después de que el pull request se mergee, y verificá el resultado mergeado y que el estado esté limpio.
-4. **Limpiá solo después de confirmar el merge.** La limpieza queda pendiente de la decisión del final: «Git» dice que las ramas mergeadas se borran salvo que Roberto diga lo contrario, y «Flujo de worktrees» pide autorización explícita antes de borrar. No borres `dev`, `main`, la rama base activa, ni una rama que no se mergeó.
+4. **Limpiá solo después de confirmar el merge.** Borrá la rama mergeada, local y remota, y el worktree del issue, salvo que Roberto diga lo contrario. No borres `dev`, `main`, la rama base activa, ni una rama que no se mergeó.
 5. **Dale a Roberto las instrucciones de validación manual antes de proponer el siguiente issue.** Explicá la ruta del archivo y el link de la vista previa. Si hubo deploy, el último link es el de producción. Después reportá que la rama base está lista para el siguiente issue. No empieces el siguiente issue en silencio en esa misma entrega.
 
 ## Git
 
 - No hagas push a `main`.
-- No uses `push --force`.
+- No uses `push --force`. Para actualizar una rama ya publicada después de un rebase, usá `git push --force-with-lease`.
 - Las ramas mergeadas se borran, salvo que Roberto diga lo contrario.

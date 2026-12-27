@@ -93,6 +93,12 @@ test: ## Run repository behavior tests without modifying files
 	@printf "\n$(CYAN)✅ test · running repository behavior contracts$(NC)\n"
 	@printf "$(CYAN)────────────────────────────────────────────────────────────────────────────────$(NC)\n"
 	@set -euo pipefail; \
+	if [[ -f website/package.json ]]; then \
+	  if [[ ! -d website/node_modules ]]; then \
+	    npm --prefix website ci; \
+	  fi; \
+	  npm --prefix website run build; \
+	fi; \
 	for test_file in tests/*.sh; do \
 	  [[ -e $$test_file ]] || continue; \
 	  skip_test=0; \
