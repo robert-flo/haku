@@ -32,22 +32,14 @@ Si hay más de una forma de hacer lo mismo, usá la que indica este archivo. Si 
 
 ## Verificación
 
-Desde `website/`:
-
-```sh
-npm run build
-```
-
-Ese comando prepara Daybook, construye el sitio y corre los tests. Si `website/vault` es un enlace, el build copia el vault real para incluir los adjuntos, y después restaura el enlace.
-
-- Corré la verificación después del cambio, no solo al final de una tanda larga.
-- Un test que a veces pasa y a veces falla no cuenta como aprobado. Repetí la corrida y reportá las dos salidas.
-- No declares listo un deploy sin comprobar la URL publicada.
-
-Comprobación del sitio en vivo:
-
-- `https://haku.25asab015.workers.dev/` responde 302 hacia `/en_US/`.
-- `https://haku.25asab015.workers.dev/en_US/` responde 200.
+1. Desde `website/`, corré `npm run build`.
+   Terminado: el comando sale con código 0.
+2. Si un test falla y al repetirlo pasa, no lo des por aprobado. Guardá las dos salidas.
+3. Abrí en la vista previa local la página que cambió. Si no hay un servidor local escuchando, levantalo.
+   Terminado: la página abre y muestra el cambio.
+4. Si el pedido incluye publicar, desplegá y abrí la URL de producción de esa página.
+   Terminado: la URL de producción responde y muestra el cambio.
+5. Reportá la ruta del archivo y el link de la vista previa. Si hubo deploy, el último link es el de producción.
 
 ## Salida y configuración
 
