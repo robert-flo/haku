@@ -16,7 +16,8 @@ Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. La
 8. [Manejo de errores](#manejo-de-errores)
 9. [ShellCheck y seguridad de scripts](#shellcheck-y-seguridad-de-scripts)
 10. [Quality Gate](#quality-gate)
-11. [Git](#git)
+11. [Flujo de worktrees (desarrollo)](#flujo-de-worktrees-desarrollo)
+12. [Git](#git)
 
 ## Estructura y propósito del repositorio
 
@@ -189,6 +190,29 @@ pre-commit run --all-files
 # O aplicar las reglas de formato:
 make format
 ```
+
+## Flujo de worktrees (desarrollo)
+
+### Limpieza al completar un issue
+
+Cuando un issue se mergea bien en la rama base desde la que se creó su worktree, verificá que el issue esté cerrado. Después pedile a Roberto autorización explícita antes de borrar algo. Con esa autorización, borrá la rama local y remota que ya no sirve, y borrá el worktree local del issue. No borres la rama base ni su worktree. No limpies después de un merge fallido, parcial o sin verificar.
+
+Para aislar cada tarea y no perder cambios sin commit:
+
+- Los clones bare se crean con `ravn-wt clone`. En la PC, quedan en `/z-home-repos/.bare/<repo>.git`.
+- Los worktrees de desarrollo quedan en `/z-home-repos/repos/<repo>/<branch>`.
+- Los directorios bajo `/z/` son clones maestros de solo lectura. No desarrolles ahí.
+
+- **Desarrollo aislado**: todo el trabajo activo se hace en un worktree creado con `ravn-wt`. No uses un clon compartido ni `git worktree add` a mano.
+- **Sin modificar el clon maestro**: no desarrolles ni hagas commit dentro de los clones de solo lectura bajo `/z/`.
+
+- **Preflight obligatorio de la base**: antes de crear una rama normal de feature o chore desde `dev`, corré `git fetch origin --prune` y verificá `git merge-base --is-ancestor origin/main origin/dev`. Si sale con código 0, el historial publicado ya está en `dev`. Si falla, actualizá `dev` con `git merge --ff-only origin/main` desde un worktree limpio de `dev`, después pusheá `dev`, volvé a hacer fetch y repetí la comprobación. Eso avanza la rama sin crear un commit directo ni un commit de merge. Si el fast-forward no es posible, no lo fuerces ni saques trabajo nuevo de ahí: usá una rama de sincronización aislada y un pull request para resolver la divergencia. Así las features no se quedan sin lo ya publicado.
+
+- **Utilidades**:
+  - **Obligatorio**: usá `ravn-wt create` para ramas generales de feature o chore.
+  - **Obligatorio**: usá `ravn-wt issue` para issues seguidos en GitHub.
+  - No crees worktrees con `git worktree` directo ni con otro procedimiento improvisado.
+  - **Obligatorio**: usá `ravn-wt clone` para crear el repositorio bare. No lo crees con comandos `git` directos.
 
 ## Git
 
