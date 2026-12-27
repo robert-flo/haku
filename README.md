@@ -28,5 +28,3 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/haku-os/.github/master/assets/macchiato.png" width="400" alt="Divider"/>
 </p>
-
-Sitio [Daybook](https://github.com/StatIndet/daybook-vault) en `daybook/`, dotfiles gestionados con chezmoi en `dotfiles/` y la TUI en `tui/`.
