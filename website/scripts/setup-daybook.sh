@@ -6,11 +6,11 @@ if [ -n "${DAYBOOK_BINARY:-}" ]; then
     if [ ! -x "$DAYBOOK_BINARY" ]; then
         echo "ERROR: DAYBOOK_BINARY must point to an executable Daybook CLI."
         exit 1
-    fi
+  fi
     mkdir -p "$PWD/.daybook/bin"
     if [ ! "$DAYBOOK_BINARY" -ef "$PWD/.daybook/bin/daybook" ]; then
         cp "$DAYBOOK_BINARY" "$PWD/.daybook/bin/daybook"
-    fi
+  fi
     echo "Using local Daybook CLI at $DAYBOOK_BINARY."
     exit 0
 fi
@@ -30,12 +30,12 @@ DAYBOOK_BIN="$DAYBOOK_DIR/daybook"
 
 # Check cache
 if [ -x "$DAYBOOK_BIN" ]; then
-    CURRENT_VERSION=$($DAYBOOK_BIN --version 2>/dev/null | awk '{print $3}')
+    CURRENT_VERSION=$($DAYBOOK_BIN --version 2> /dev/null | awk '{print $3}')
     # daybook --version outputs like "daybook version vX.Y.Z"
     if [ "$VERSION" != "latest" ] && [ "$CURRENT_VERSION" = "$VERSION" ]; then
         echo "Daybook $VERSION is already installed at $DAYBOOK_BIN, skipping download."
         exit 0
-    fi
+  fi
     # If latest, we still download to ensure it's actually the latest
 fi
 
@@ -53,7 +53,7 @@ esac
 
 case "$ARCH" in
     x86_64) ARCH="amd64" ;;
-    aarch64|arm64) ARCH="arm64" ;;
+    aarch64 | arm64) ARCH="arm64" ;;
     *) echo "Unsupported Architecture: $ARCH" && exit 1 ;;
 esac
 
@@ -68,17 +68,17 @@ if [ "$VERSION" = "latest" ]; then
             -o /dev/null \
             -w '%{url_effective}' \
             "https://github.com/$REPO/releases/latest"
-    ) || {
+  )   || {
         echo "ERROR: Failed to resolve latest Daybook release."
         exit 1
-    }
+  }
 
     VERSION="${LATEST_URL##*/}"
 
     if [ -z "$VERSION" ] || [ "$VERSION" = "latest" ]; then
         echo "ERROR: Failed to resolve latest Daybook release tag."
         exit 1
-    fi
+  fi
 
     echo "Resolved latest Daybook release: $VERSION"
 fi
