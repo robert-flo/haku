@@ -1,6 +1,6 @@
 # AGENTS.md — haku
 
-Guide for any agent or developer working in `robert-flo/haku`. The sections are ordered to build context gradually.
+Guide for any agent or developer working in `robert-flo/haku`.
 
 ## Table of contents
 
@@ -223,7 +223,7 @@ To isolate each task and avoid losing uncommitted changes:
 
 ### Cleanup after completing an issue
 
-When an issue merges successfully into the base branch its worktree was created from, verify that the issue is closed. Then delete the merged local and remote branch, and delete the issue's local worktree, unless Roberto says otherwise. Do not delete the base branch or its worktree. Do not clean up after a failed, partial, or unverified merge.
+When an issue merges successfully into the base branch its worktree was created from, verify that the issue is closed. Then delete the merged local and remote branch, and delete the issue's local worktree, unless Roberto says otherwise. Do not delete `dev`, `main`, the active base branch, its worktree, or a branch that was not merged. Do not clean up after a failed, partial, or unverified merge.
 
 ## Branching and release policy
 
@@ -232,7 +232,7 @@ All changes are created on temporary branches, inside isolated worktrees. These 
 - **Temporary branches**: create each change on its own branch with `ravn-wt create`, or with `ravn-wt issue <issue> <slug>` when the work is a GitHub issue. Push it to the remote and open a pull request into `dev`.
 - **`dev`**: receives the auxiliary branch and keeps its commits. Open the auxiliary pull request into `dev`.
 - **`main`**: the published branch. It never receives direct commits. It receives only `dev`, as one commit, through a merge commit. See "Pull request history".
-- **Merge**: before merging, rebase the branch onto its remote base. Do not merge the base into the branch. After a rebase, update the remote only with `git push --force-with-lease`. Do not use `git push --force`. Do not squash the auxiliary branch into `dev`. Do not use GitHub squash merge into `main`.
+- **Merge**: follow "Pull request history".
 
 > [!WARNING]
 > This policy is enforced only by convention, not by a tool. The Quality Gate checks format and lint, but it does not block direct commits to `main`. Until branch protection exists, follow it as if it were blocked.
@@ -264,7 +264,7 @@ Every session starts with `/ro-restate-goals`, before classifying the task or ch
 > **Classify out loud. Do not decide silently.** `/grill-with-docs` has `disable-model-invocation: true` on purpose: Matt Pocock reserved the decision to start an interview for the person, not the agent. Silently classifying a task as trivial and jumping to `/implement` overrides that decision. Instead:
 >
 > 1. Classify the task with the criteria above.
-> 2. **State the classification and the path before writing code.** For example: _"Classifying this as trivial and going straight to `/implement`. Say so if you would rather start with `/grill-with-docs`."_ This gives Roberto a cheap veto before work begins, not after.
+> 2. **State the classification and the path before writing code, then wait for Roberto to invoke that skill.** For example: _"Classifying this as trivial. The path is `/implement`. Invoke it if you agree, or say if you would rather start with `/grill-with-docs`."_ This gives Roberto a cheap veto before work begins, not after.
 > 3. **When in doubt, use the full pipeline**, not the shortcut. The fast track is for genuinely clear, low-risk changes. If there is design or domain ambiguity, that ambiguity is exactly what `/grill-with-docs` exists to resolve.
 
 ### The main build chain
@@ -357,17 +357,17 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 
 ### Strict operational rules and anti-rationalization
 
-- **No parallel paths**: the Matt Pocock skills chain is not a suggestion or one option among several. It is _the_ workflow for this repository. The agent must not invent, improvise, or substitute its own ad-hoc planning process (its own informal "let me think through this" sequence, a custom checklist, a different ordering of steps) in place of `/ro-restate-goals → /grill-with-docs → /to-spec → /to-tickets → /implement-spec`. If the task is an engineering task, the path is already decided: the agent's job is to walk it, not to design an alternative.
+- **No parallel paths**: the Matt Pocock skills chain is not a suggestion or one option among several. It is _the_ workflow for this repository. The agent must not invent, improvise, or substitute its own ad-hoc planning process (its own informal "let me think through this" sequence, a custom checklist, a different ordering of steps) in place of `/ro-restate-goals → /grill-with-docs → /to-spec → /to-tickets → /implement-spec`. If the task is an engineering task, the path is already decided: follow it, and wait for Roberto to invoke each user-invoked skill. Do not design an alternative.
 - **User invocation**: per `ask-matt` and the skill files, Roberto invokes `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`, and `/triage`. The agent does not treat the chain as already invoked when work begins, and it does not start the next user-invoked skill by itself. After `/ro-restate-goals` gets Roberto's OK, wait for him to invoke the next skill.
 - **Absolute sequentiality**: every session starts with `/ro-restate-goals`. If there is a spec, there must be `/to-tickets`. Never go from `/to-spec` to implementation without `/to-tickets`. Use `/implement-spec` for a complete spec. `/implement` is for a trivial task.
 - **One `/code-review`**: `/implement` and `/implement-spec` already call `/code-review`. Do not run `/code-review` again after either skill finishes. A second review spends quota on the same diff.
 - **No skipping under pressure**: time pressure, an urgent tone from the user, a "just do it quickly," or the agent's own confidence that it "already understands the task" are not valid reasons to bypass a step. If a step feels unnecessary, that feeling is itself the signal to check with the user (per "Task sizing"), rather than to quietly skip it.
-- **Verification is non-negotiable**: do not claim a task is complete based on intuition. The exit gates of `/implement`, `/implement-spec`, and `/code-review` require deterministic proof (passing tests, successful builds, explicit terminal confirmation). See "Verification" for the build commands and checks in this repo that back this up.
+- **Verification is non-negotiable**: do not claim a task is complete based on intuition. The exit gates of `/implement`, `/implement-spec`, and `/code-review` require deterministic proof. Follow "Verification".
 - **The Socratic mandate**: during `/grill-with-docs`, do not be agreeable. Actively find flaws, missing requirements, and architectural conflicts _before_ a single line of production code is written.
 
 ### How this fits with haku's own workflow
 
-`/implement-spec` (step 4) is where the generic Pocock flow meets haku-specific mechanics. `/implement` is that same meeting point for a trivial task. "Task execution workflow" (below) is the detailed, repo-specific process — worktree isolation, Quality Gate, build, and local preview — that governs _how_ `/implement-spec`, `/implement`, and the surrounding steps are actually carried out in this repository. Read the two together: this section decides _which skills to invoke and when_; "Task execution workflow" defines _what happens inside each phase_ for haku specifically.
+`/implement-spec` (step 4), and `/implement` for a trivial task, are carried out with "Task execution workflow" below.
 
 ## Task execution workflow
 
@@ -382,32 +382,31 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
    - Do not replace `ravn-wt issue` or `ravn-wt create` with a raw `git worktree` command or an absolute path to the helper.
    - Record the base branch before implementation begins. That exact branch is the merge target later.
    - Do not implement or commit the issue directly in the base worktree.
-2. **Choose the implementation approach** for the requested task. Change only what is needed, in the folder that corresponds: `website/` for the site, the Worker, and the build; `vault/` for content; `dotfiles/` for chezmoi. If Roberto passed functional code, adapt it with minimal changes (see "Code embedded by the user").
+2. **Choose the implementation approach** for the requested task. Change only what is needed, in the folder that corresponds: `website/` for the site, the Worker, and the build; `vault/` for content; `dotfiles/` for chezmoi; `tui/` for the TUI. If Roberto passed functional code, adapt it with minimal changes (see "Code embedded by the user").
+   Done when: the worktree was created with `ravn-wt`, the base branch is recorded, and the folder for the change is named.
 
 ### Phase 2 — Content and configuration
 
 1. **Update the files for the change** in `website/`, `vault/`, `dotfiles/`, or `tui/`, according to the task. Make site edits in `website/` of this repository. Do not edit the site in `rf-2027/haku-fo_daybook-vault`.
+   Done when: the requested files are updated in that folder.
 
 ### Phase 3 — Testing and validation
 
-1. **Run `make verify`** (see "Quality Gate" and "Verification"). The commit already runs `shfmt` and `shellcheck` on shell scripts.
-2. **If the change touches the site or the vault**, build from `website/` with `npm run build`. Done when: the command exits with code 0. If the change is only in `dotfiles/`, `tui/`, or documentation, do not build the site.
-3. **If the change touches the site or the vault, validate in the local preview**:
-   - Open the page that changed. If no local server is listening, start one.
-   - Iterate until the change is confirmed and meets what Roberto asked for.
-   - If the request includes publishing, deploy and open that page's production URL.
-   - Ask Roberto before stopping the local preview server. Do not stop it until he says yes.
+1. **Follow "Verification".** The commit already runs `shfmt` and `shellcheck` on shell scripts.
+2. Iterate until the change is confirmed and meets what Roberto asked for.
+   Done when: "Verification" has passed for this change.
 
 ### Phase 4 — Merge, cleanup, and handoff
 
 1. **Do not run `/code-review` again.** `/implement` and `/implement-spec` already ran it. Use that review, with the standard review framing (see "Task planning and skills workflow" § The main build chain). Resolve any Blocker or Major findings before proceeding.
 2. **Commit, push, and open a pull request** from the task's remote branch (see "Branching and release policy"). Do not make direct commits to `main`. An auxiliary pull request targets `dev`. `main` receives `dev` as described in "Pull request history".
 3. **Synchronize the base worktree** after the pull request merges, then verify the merged result and its clean status.
-4. **Clean up only after the merge is confirmed.** Delete the merged branch, local and remote, and the issue worktree, unless Roberto says otherwise. Do not delete `dev`, `main`, the active base branch, or a branch that was not merged.
+4. **Clean up only after the merge is confirmed.** Follow "Cleanup after completing an issue".
 5. **Give Roberto the manual validation instructions before proposing the next issue.** Explain the file path and the preview link. If there was a deploy, the last link is production. Then report that the base branch is ready for the next issue. Do not silently start the next issue in the same handoff.
+   Done when: the pull request into `dev` is open, Blocker and Major findings are resolved, and Roberto has the validation instructions. After the merge, done when the base worktree is synchronized and the cleanup in "Cleanup after completing an issue" is finished.
 
 ## Git
 
 - Do not push to `main`.
-- Do not use `push --force`. To update an already published branch after a rebase, use `git push --force-with-lease`.
-- Merged branches are deleted, unless Roberto says otherwise.
+- After a rebase, update the remote branch as "Pull request history" says.
+- Delete merged branches as "Cleanup after completing an issue" says.
