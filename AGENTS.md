@@ -43,15 +43,6 @@ Si hay más de una forma de hacer lo mismo, usá la que indica este archivo. Si 
 6. Preguntale a Roberto si quiere que apagues el servidor local de la vista previa. No lo apagues hasta que diga que sí, porque puede seguir iterando sobre lo que está viendo. Si dice que sí, apagá solo ese proceso.
    Terminado: le preguntaste, y si dijo que sí, ese proceso ya no está escuchando.
 
-## Salida y configuración
-
-- Preferí la salida estructurada y corta: el comando, el código de salida y el error.
-- La configuración describe hechos del proyecto: rutas, nombre del Worker, idioma de entrada. No agregues opciones de gusto.
-
-## Búsqueda
-
-Buscá el símbolo o la ruta antes de leer archivos enteros. Abrí solo lo que la búsqueda señale.
-
 ## Git
 
 - No hagas push a `main`.
