@@ -11,7 +11,10 @@ Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. La
 3. [Ciclo](#ciclo)
 4. [Verificación](#verificación)
 5. [Historial de pull requests](#historial-de-pull-requests)
-6. [Código embebi## Estructura y propósito del repositorio
+6. [Código embebido por el usuario](#código-embebido-por-el-usuario)
+7. [Git](#git)
+
+## Estructura y propósito del repositorio
 
 - `website/`: proyecto Daybook. El build, la vista previa y el deploy se corren desde acá.
   - `scripts/build.sh`: prepara Daybook, construye el sitio y corre los tests. Lo invoca `npm run build`.
@@ -30,9 +33,6 @@ Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. La
 - `README.md`: presentación mínima del repositorio.
 - `AGENTS.md`: esta guía.
 - El fork `rf-2027/haku-fo_daybook-vault`, rama `personal`, es la fuente de las personalizaciones del sitio.
-- Sitio publicado: https://haku.25asab015.workers.dev/en_US/
-
-itio.
 - Sitio publicado: https://haku.25asab015.workers.dev/en_US/
 
 ## Una sola vía
