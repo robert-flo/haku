@@ -232,7 +232,7 @@ Todos los cambios se crean en ramas temporales, dentro de worktrees aislados. Es
 
 ## Planificación y flujo de skills (Matt Pocock)
 
-Este repositorio usa las [skills de ingeniería de Matt Pocock](https://github.com/mattpocock/skills) para planificar y revisar el trabajo. En Template, `/setup-matt-pocock-skills` deja el issue tracker, el vocabulario de triage y los documentos de dominio en `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` y `docs/agents/domain.md`. Antes de leerlos, comprobá que existan en este repo. Si no existen, no los des por configurados.
+Este repositorio usa las [skills de ingeniería de Matt Pocock](https://github.com/mattpocock/skills) para planificar y revisar el trabajo. `/setup-matt-pocock-skills` configura el issue tracker y el vocabulario de triage, que viven en `docs/agents/issue-tracker.md` y `docs/agents/triage-labels.md`.
 
 > [!NOTE]
 > Si no sabés qué skill corresponde, corré `/ask-matt`. Es el router de las skills instaladas.
