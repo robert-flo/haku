@@ -19,7 +19,8 @@ Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. La
 11. [Flujo de worktrees (desarrollo)](#flujo-de-worktrees-desarrollo)
 12. [Política de ramas y release](#política-de-ramas-y-release)
 13. [Planificación y flujo de skills (Matt Pocock)](#planificación-y-flujo-de-skills-matt-pocock)
-14. [Git](#git)
+14. [Flujo de ejecución de tareas](#flujo-de-ejecución-de-tareas)
+15. [Git](#git)
 
 ## Estructura y propósito del repositorio
 
@@ -357,6 +358,42 @@ Este es el flujo principal oficial de las skills de Matt Pocock (según la lógi
 ### Cómo encaja con el flujo propio de haku
 
 `/implement` (paso 4) es donde el flujo genérico de Pocock se encuentra con las mecánicas propias de haku. «Flujo de ejecución de tareas» (abajo) es el proceso detallado y específico del repo — aislamiento en worktrees, Quality Gate, build y vista previa local — que gobierna _cómo_ se llevan a cabo `/implement` y los pasos de alrededor en este repositorio. Leé las dos juntas: esta sección decide _qué skills invocar y cuándo_; «Flujo de ejecución de tareas» define _qué pasa dentro de cada fase_ para haku en particular.
+
+## Flujo de ejecución de tareas
+
+> [!IMPORTANT]
+> **Obligatorio y no negociable**: para tareas de ingeniería (ver «Planificación y flujo de skills» § Tamaño de la tarea), estas fases describen qué pasa durante `/implement` y alrededor de él. Cuando se pide una tarea o una feature nueva, el agente debe ejecutar estas fases en secuencia estricta. No se puede saltar ninguna fase. Cada fase remite a la sección que define sus reglas: no las repitas ni las saltees.
+
+### Fase 1 — Entorno y preparación de la tarea
+
+1. **Creá un worktree aislado del issue** cuando el usuario active `/implement` para un issue de GitHub. Usá `ravn-wt issue` con el número del issue. El worktree debe salir de la rama que se está desarrollando en ese momento, no automáticamente de `main` o de `dev`.
+   - No reemplaces `ravn-wt issue` con un `git worktree` directo ni con una ruta absoluta al helper.
+   - Anotá la rama base antes de empezar a implementar. Esa misma rama es el destino del merge después.
+   - No implementes ni hagas commit del issue directo en el worktree de la base.
+2. **Elegí el enfoque de implementación** para la tarea pedida. Cambiá solo lo necesario, en la carpeta que corresponde: `website/` para el sitio, el Worker y el build; `vault/` para el contenido; `dotfiles/` para chezmoi. Si Roberto pasó código funcional, adaptalo con cambios mínimos (ver «Código embebido por el usuario»).
+
+### Fase 2 — Contenido y configuración
+
+1. **Actualizá los archivos del cambio** en `website/`, `vault/` o `dotfiles/`, según lo que pida la tarea. Las personalizaciones del sitio salen del fork `rf-2027/haku-fo_daybook-vault`, rama `personal`. No edites el sitio en el fork y en este repo a la vez.
+2. **No hay sincronización de `Configs/` hacia `$HOME`** en este repo. No copies ese paso. Si el cambio es de dotfiles, dejalo en `dotfiles/` y validalo con la verificación de abajo.
+
+### Fase 3 — Pruebas y validación
+
+1. **Corré el Quality Gate y la verificación** sobre lo que tocaste. El commit ya corre `shfmt` y `shellcheck` en los scripts de shell. Para una auditoría de todo el repo, usá `make verify` (ver «Quality Gate» y «Verificación»).
+2. **Construí el sitio** desde `website/` con `npm run build`. Terminado: el comando sale con código 0.
+3. **Validá en la vista previa local**:
+   - Abrí la página que cambió. Si no hay un servidor local escuchando, levantalo.
+   - Iterá hasta que el cambio esté confirmado y cumpla lo que pidió Roberto.
+   - Si el pedido incluye publicar, desplegá y abrí la URL de producción de esa página.
+   - Preguntale a Roberto antes de apagar el servidor local de la vista previa. No lo apagues hasta que diga que sí.
+
+### Fase 4 — Merge, limpieza y entrega
+
+1. **Corré `/code-review`** contra el punto fijo desde el que salió el worktree, con el encuadre estándar de revisión (ver «Planificación y flujo de skills» § La cadena principal de construcción): revisión de Standards y de Spec. Resolvé los hallazgos Blocker o Major antes de seguir.
+2. **Hacé commit, push y abrí un pull request** desde la rama remota de la tarea (ver «Política de ramas y release»). No hagas commits directos a `main`. El destino del merge y la forma de mergear quedan pendientes de la decisión del final.
+3. **Sincronizá el worktree de la base** después de que el pull request se mergee, y verificá el resultado mergeado y que el estado esté limpio.
+4. **Limpiá solo después de confirmar el merge.** La limpieza queda pendiente de la decisión del final: «Git» dice que las ramas mergeadas se borran salvo que Roberto diga lo contrario, y «Flujo de worktrees» pide autorización explícita antes de borrar. No borres `dev`, `main`, la rama base activa, ni una rama que no se mergeó.
+5. **Dale a Roberto las instrucciones de validación manual antes de proponer el siguiente issue.** Explicá la ruta del archivo y el link de la vista previa. Si hubo deploy, el último link es el de producción. Después reportá que la rama base está lista para el siguiente issue. No empieces el siguiente issue en silencio en esa misma entrega.
 
 ## Git
 
