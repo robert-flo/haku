@@ -340,6 +340,20 @@ Este es el flujo principal oficial de las skills de Matt Pocock (según la lógi
                      «Política de ramas y release»)
 ```
 
+### Entradas
+
+- **Bugs o pedidos entrantes que no creaste vos** → primero `/triage` (los mueve por categorizar → verificar → entrevistar → brief listo para el agente), y eso alimenta `/implement`. Los tickets que `/to-tickets` ya produjo ya están listos para el agente: no los vuelvas a triagear.
+- **Un bug difícil y resistente** (intermitente, o que regresó entre estados que se sabían buenos) → `/diagnosing-bugs`, en vez de adivinar.
+
+### Reglas operativas estrictas y anti-racionalización
+
+- **Sin caminos paralelos**: la cadena de skills de Matt Pocock no es una sugerencia ni una opción entre varias. Es _el_ flujo de este repositorio. El agente no debe inventar, improvisar ni sustituir su propio proceso de planificación ad hoc (su secuencia informal de «déjame pensarlo», una checklist propia, otro orden de pasos) en lugar de `/grill-with-docs → /to-spec → /to-tickets → /implement → /code-review`. Si la tarea es de ingeniería, el camino ya está decidido: el trabajo del agente es recorrerlo, no diseñar una alternativa.
+- **Interno por defecto**: el agente debe recorrer esta cadena él mismo, por dentro, como su procedimiento operativo por defecto. No es algo que hace solo cuando le piden explícitamente «usá las skills» o «seguí el flujo de Matt Pocock». Tratá cada tarea aplicable como si la cadena ya se hubiera invocado en silencio al empezar el trabajo, igual que «Estilo» o «ShellCheck y seguridad de scripts» aplican sin que nadie las pida.
+- **Secuencialidad absoluta**: nunca corras `/implement` para una tarea de ingeniería si no existen ya una spec válida (`/to-spec`) y tickets desglosados (`/to-tickets`) que la respalden.
+- **No saltear bajo presión**: la presión de tiempo, un tono urgente del usuario, un «hacelo rápido» o la confianza del agente de que «ya entiende la tarea» no son razones válidas para saltarse un paso. Si un paso parece innecesario, esa sensación es la señal para consultarlo con el usuario (según «Tamaño de la tarea»), no para saltarlo en silencio.
+- **La verificación no se negocia**: no des una tarea por completa por intuición. Las puertas de salida de `/implement` y `/code-review` piden prueba determinista (tests que pasan, builds exitosos, confirmación explícita en la terminal). Ver «Verificación» para los comandos de build y las comprobaciones de este repo que lo respaldan.
+- **El mandato socrático**: durante `/grill-with-docs`, no seas complaciente. Buscá activamente fallas, requisitos faltantes y conflictos de arquitectura _antes_ de escribir una sola línea de código de producción.
+
 ## Git
 
 - No hagas push a `main`.
