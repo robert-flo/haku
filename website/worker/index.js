@@ -59,10 +59,10 @@ async function isWhitelisted(env, request, p) {
 
   if (cachedRoutes && cachedRoutes.length > 0) {
     if (cachedRoutes.includes(p)) return true;
-    
+
     // tags fallback
     if (p.startsWith('/tags/') || p.startsWith('/en_US/tags/')) return true;
-    
+
     return false;
   }
 
@@ -72,7 +72,7 @@ async function isWhitelisted(env, request, p) {
   if (p.startsWith('/tags/') && p.length > '/tags/'.length) return true;
   if (p.startsWith('/en_US/tags/') && p.length > '/en_US/tags/'.length) return true;
   if (p.startsWith('/en_US/') && p.length > '/en_US/'.length) return true;
-  
+
   return false;
 }
 
@@ -97,7 +97,7 @@ export default {
       if (request.method !== 'GET') {
         return new Response("Method Not Allowed", { status: 405 });
       }
-      
+
       const rawPath = url.searchParams.get("path");
       if (!rawPath) {
         return new Response("Bad Request", { status: 400 });
@@ -193,20 +193,20 @@ export default {
         return new Response("Internal Server Error", { status: 500 });
       }
     }
-    
+
     // GET /api/presence
     if (url.pathname === '/api/presence') {
       if (request.headers.get("Upgrade") !== "websocket") {
         return new Response("Expected Upgrade: websocket", { status: 426 });
       }
-      
+
       const rawPath = url.searchParams.get("path") || "/";
       const normalizedPath = normalizePath(rawPath);
 
       // Bot check
       const ua = (request.headers.get("user-agent") || "").toLowerCase();
       if (ua.includes("bot") || ua.includes("crawler") || ua.includes("spider") || ua.includes("headless")) {
-        return new Response("OK", { status: 200 }); 
+        return new Response("OK", { status: 200 });
       }
 
       // Basic origin check
@@ -216,7 +216,7 @@ export default {
           return new Response("Forbidden Origin", { status: 403 });
         }
       }
-      
+
       const id = env.SITE_PRESENCE.idFromName("global");
       const obj = env.SITE_PRESENCE.get(id);
 
@@ -277,10 +277,10 @@ export class SitePresence {
     for (const ws of this.state.getWebSockets()) {
       const attachment = ws.deserializeAttachment();
       if (!attachment) continue;
-      
+
       const currentPath = attachment.currentPath;
       let msg = messageCache.get(currentPath);
-      
+
       if (!msg) {
         msg = JSON.stringify({
           type: "presence",
@@ -290,7 +290,7 @@ export class SitePresence {
         });
         messageCache.set(currentPath, msg);
       }
-      
+
       try {
         ws.send(msg);
       } catch (e) {

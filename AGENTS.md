@@ -37,7 +37,7 @@ Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. La
 - `README.md`: presentación mínima del repositorio.
 - `AGENTS.md`: esta guía.
 - El fork `rf-2027/haku-fo_daybook-vault`, rama `personal`, es la fuente de las personalizaciones del sitio.
-- Sitio publicado: https://haku.25asab015.workers.dev/en_US/
+- Sitio publicado: <https://haku.25asab015.workers.dev/en_US/>
 
 ## Una sola vía
 
