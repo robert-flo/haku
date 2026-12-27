@@ -1,0 +1,19 @@
+site:
+  url: "https://example.com"
+  startedAt: "2026-12-04"
+
+profile:
+  author:
+    name: "Notebook author"
+    logoText: "Field Notes"
+
+stats:
+  enabled: true
+
+comment:
+  enabled: false
+
+privacy:
+  text:
+    zh_CN: 阅读偏好保存在浏览器中。本站统计页面浏览量和当前在线连接数。
+    en_US: Reading preferences are stored in your browser. This site counts page views and active connections.
