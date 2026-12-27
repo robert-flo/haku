@@ -261,7 +261,7 @@ This repository uses [Matt Pocock's engineering skills](https://github.com/mattp
 ### The main build chain
 
 ```txt
-/grill-with-docs → /to-spec → /to-tickets → /implement → /code-review
+/grill-with-docs → /to-spec → /to-tickets → /implement-spec → /code-review
 ```
 
 This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routing logic). Each step is user-invoked only (the agent does not reach for these on its own), but per "Strict operational rules" below, once a task is classified as an engineering task, the agent must drive this chain itself, in sequence, without waiting to be prompted step by step.
@@ -271,7 +271,7 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 |  1   | `/grill-with-docs` | A relentless interview to sharpen a plan or design. It writes resolved terms to `CONTEXT.md` and hard decisions as ADRs.                    | Design ambiguities resolved; glossary and ADRs updated. |
 |  2   | `/to-spec`         | Synthesizes the current conversation into a spec (no re-interviewing) and publishes it to the issue tracker with the `ready-for-agent` label. | Spec published to the tracker.                      |
 |  3   | `/to-tickets`      | Breaks the spec or conversation into tracer-bullet tickets, each declaring its blocking edges, and publishes them to the tracker.            | Atomic ticket set with blocking edges published.    |
-|  4   | `/implement`       | Implements a piece of work from a spec or ticket, driving `/tdd` internally at agreed seams. Runs typechecking and tests regularly.         | Working code and passing tests. No "vibe coding."   |
+|  4   | `/implement-spec`  | Implements a complete spec and its tickets. `/implement` stays for a trivial task, which has no spec.                                      | Working code and passing tests. No "vibe coding."   |
 |  5   | `/code-review`     | Two-axis parallel review of the diff since a fixed point: Standards (repo conventions) and Spec (whether it matches the ticket or PRD).     | Side-by-side Standards vs. Spec report.             |
 
 > [!IMPORTANT]
@@ -320,21 +320,13 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
               │              (same context                        /to-spec
               │               window;                                  │
               │               no /compact yet)                         ▼
-              │                                          Multi-session build?
-              │                                       (per ask-matt, NOT "how
-              │                                        many files touched")
+              │                                                   /to-tickets
               │                                                        │
-              │                                        ┌───────────────┴───────────────┐
-              │                                        ▼                               ▼
-              │                                       NO                              YES
-              │                                        │                               │
-              │                                        ▼                               ▼
-              │                                  /implement                     /to-tickets
-              │                                  (same context                        │
-              │                                   window)                    /implement per ticket
-              │                                        │                    (fresh context each,
-              │                                        │                     via /handoff if needed)
-              └────────────────────┬───────────────────┴───────────────────────────────┘
+              │                                                        ▼
+              │                                                 /implement-spec
+              │                                          (complete spec and tickets)
+              │                                                        │
+              └────────────────────┬───────────────────────────────────┘
                               ▼
                        /code-review
                           (Standards + Spec)
@@ -352,9 +344,9 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 
 ### Strict operational rules and anti-rationalization
 
-- **No parallel paths**: the Matt Pocock skills chain is not a suggestion or one option among several. It is _the_ workflow for this repository. The agent must not invent, improvise, or substitute its own ad-hoc planning process (its own informal "let me think through this" sequence, a custom checklist, a different ordering of steps) in place of `/grill-with-docs → /to-spec → /to-tickets → /implement → /code-review`. If the task is an engineering task, the path is already decided: the agent's job is to walk it, not to design an alternative.
+- **No parallel paths**: the Matt Pocock skills chain is not a suggestion or one option among several. It is _the_ workflow for this repository. The agent must not invent, improvise, or substitute its own ad-hoc planning process (its own informal "let me think through this" sequence, a custom checklist, a different ordering of steps) in place of `/grill-with-docs → /to-spec → /to-tickets → /implement-spec → /code-review`. If the task is an engineering task, the path is already decided: the agent's job is to walk it, not to design an alternative.
 - **Internal by default**: the agent must drive this chain itself, internally, as its own default operating procedure. It is not something it does only when explicitly asked to "use the skills" or "follow Matt Pocock's workflow." Treat every applicable task as if the chain were already silently invoked the moment work begins, the same way "Style" or "ShellCheck and script safety" apply without being requested.
-- **Absolute sequentiality**: never run `/implement` for an engineering task unless a valid spec (`/to-spec`) and broken-down tickets (`/to-tickets`) already exist to back it up.
+- **Absolute sequentiality**: if there is a spec, there must be `/to-tickets`. Never go from `/to-spec` to implementation without `/to-tickets`. Use `/implement-spec` for a complete spec. `/implement` is for a trivial task.
 - **No skipping under pressure**: time pressure, an urgent tone from the user, a "just do it quickly," or the agent's own confidence that it "already understands the task" are not valid reasons to bypass a step. If a step feels unnecessary, that feeling is itself the signal to check with the user (per "Task sizing"), rather than to quietly skip it.
 - **Verification is non-negotiable**: do not claim a task is complete based on intuition. The exit gates of `/implement` and `/code-review` require deterministic proof (passing tests, successful builds, explicit terminal confirmation). See "Verification" for the build commands and checks in this repo that back this up.
 - **The Socratic mandate**: during `/grill-with-docs`, do not be agreeable. Actively find flaws, missing requirements, and architectural conflicts _before_ a single line of production code is written.
