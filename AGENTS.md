@@ -45,7 +45,7 @@ Guide for any agent or developer working in `robert-flo/haku`. The sections are 
 
 If there is more than one way to do the same thing, use the one this file names. If this file does not name one, ask Roberto before choosing.
 
-- Make changes on a branch and open a pull request. Merge with squash.
+- Make changes on an auxiliary branch and open a pull request into `dev`. `dev` keeps those commits. `main` receives `dev` as one commit, through a merge commit.
 - Create the worktree with `ravn-wt`.
 - Write commits as Roberto Flores, with no tool or agent signature.
 
@@ -78,17 +78,22 @@ If the change is only in `dotfiles/`, `tui/`, or documentation, do not build the
 
 ## Pull request history
 
-Provisional. This will be refined later.
-
-- `main` receives only from `dev`, in one commit, with squash.
-- `dev` receives from any branch. That branch may have dozens of commits.
+- An auxiliary branch may have many commits. Keep it linear.
+- `dev` receives the auxiliary branch and keeps those commits. Do not squash them into `dev`.
+- `main` receives only from `dev`, as one commit, through a merge commit.
+- Before that merge, put the new work of `dev` into one commit on a release branch based on `main`.
+- Merge that release branch into `main` with `--no-ff`. Do not use GitHub squash merge: it leaves one commit with one parent, and the side tree does not appear.
+- Before merging, rebase the branch onto its remote base. Do not merge the base into the branch.
+- After a rebase, update the remote branch only with `git push --force-with-lease`.
+- If an automated branch cannot be safely rebased, recreate it from its remote base before merging.
+- After `main` has the merge commit, update `dev` to that same point.
 
 ```text
-*
+*    merge commit on main
 |\
-| * one commit from the dev branch
+| *  one commit, the squash of dev
 |/
-*
+*    main before the merge
 ```
 
 ## Code embedded by the user
@@ -226,8 +231,9 @@ When an issue merges successfully into the base branch its worktree was created 
 All changes are created on temporary branches, inside isolated worktrees. These rules are non-negotiable.
 
 - **Temporary branches**: create each change on its own branch with `ravn-wt create`. Push it to the remote and open a pull request.
-- **`main`**: the integration branch. It never receives direct commits. Changes enter `main` only through a pull request.
-- **Merge**: pending a decision at the end. The template asks to rebase the branch onto its remote base before merging, not to merge the base into the branch, and to update the remote only with `git push --force-with-lease`. This repo already has squash written down, and the ban on `push --force`. `git push --force-with-lease` is used to update an already published branch after a rebase. The merge method is still pending: do not apply squash or the template merge until that decision is closed.
+- **`dev`**: receives the auxiliary branch and keeps its commits. Open the auxiliary pull request into `dev`.
+- **`main`**: the published branch. It never receives direct commits. It receives only `dev`, as one commit, through a merge commit. See "Pull request history".
+- **Merge**: before merging, rebase the branch onto its remote base. Do not merge the base into the branch. After a rebase, update the remote only with `git push --force-with-lease`. Do not use `git push --force`. Do not squash the auxiliary branch into `dev`. Do not use GitHub squash merge into `main`.
 
 > [!WARNING]
 > This policy is enforced only by convention, not by a tool. The Quality Gate checks format and lint, but it does not block direct commits to `main`. Until branch protection exists, follow it as if it were blocked.
@@ -396,7 +402,7 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 ### Phase 4 — Merge, cleanup, and handoff
 
 1. **Do not run `/code-review` again.** `/implement` and `/implement-spec` already ran it. Use that review, with the standard review framing (see "Task planning and skills workflow" § The main build chain). Resolve any Blocker or Major findings before proceeding.
-2. **Commit, push, and open a pull request** from the task's remote branch (see "Branching and release policy"). Do not make direct commits to `main`. The merge target and the merge method stay pending the decision at the end.
+2. **Commit, push, and open a pull request** from the task's remote branch (see "Branching and release policy"). Do not make direct commits to `main`. An auxiliary pull request targets `dev`. `main` receives `dev` as described in "Pull request history".
 3. **Synchronize the base worktree** after the pull request merges, then verify the merged result and its clean status.
 4. **Clean up only after the merge is confirmed.** Delete the merged branch, local and remote, and the issue worktree, unless Roberto says otherwise. Do not delete `dev`, `main`, the active base branch, or a branch that was not merged.
 5. **Give Roberto the manual validation instructions before proposing the next issue.** Explain the file path and the preview link. If there was a deploy, the last link is production. Then report that the base branch is ready for the next issue. Do not silently start the next issue in the same handoff.
