@@ -64,8 +64,9 @@ try {
   assert.deepEqual(await json(await request('/api/stats?path=/')), { path: '/', pageViews: 947, totalViews: 3748 }, 'Migrations preserve historical statistics');
 
   const routes = await json(await request('/routes.json'));
-  const article = routes.find(path => /^\/notes\/.+\/$/.test(path));
-  assert.ok(article, 'Built vault needs a published note for the runtime check');
+  const article = routes.find(path => /^\/notes\/.+\/$/.test(path))
+    || routes.find(path => /^\/memos\/.+\/$/.test(path));
+  assert.ok(article, 'Built vault needs a published note or memo for the runtime check');
   for (const path of ['/', '/en_US/', article]) {
     const response = await request(path);
     assert.equal(response.status, 200, path);
