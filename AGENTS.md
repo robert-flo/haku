@@ -10,7 +10,8 @@ Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. La
 2. [Una sola vía](#una-sola-vía)
 3. [Ciclo](#ciclo)
 4. [Verificación](#verificación)
-5. [Git](#git)
+5. [Historial de pull requests](#historial-de-pull-requests)
+6. [Git](#git)
 
 ## Mapa
 
@@ -50,6 +51,21 @@ Si hay más de una forma de hacer lo mismo, usá la que indica este archivo. Si 
 5. Reportá la ruta del archivo y el link de la vista previa. Si hubo deploy, el último link es el de producción.
 6. Preguntale a Roberto si quiere que apagues el servidor local de la vista previa. No lo apagues hasta que diga que sí, porque puede seguir iterando sobre lo que está viendo. Si dice que sí, apagá solo ese proceso.
    Terminado: le preguntaste, y si dijo que sí, ese proceso ya no está escuchando.
+
+## Historial de pull requests
+
+Provisorio. Se va a afinar más adelante.
+
+- `main` recibe solo de `dev`, en un solo commit, con squash.
+- `dev` recibe de cualquier rama. Esa rama puede tener docenas de commits.
+
+```text
+*
+|\
+| * un solo commit desde la rama dev
+|/
+*
+```
 
 ## Git
 
