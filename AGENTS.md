@@ -12,7 +12,10 @@ Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. La
 4. [Verificación](#verificación)
 5. [Historial de pull requests](#historial-de-pull-requests)
 6. [Código embebido por el usuario](#código-embebido-por-el-usuario)
-7. [Git](#git)
+7. [Estilo](#estilo)
+8. [Manejo de errores](#manejo-de-errores)
+9. [ShellCheck y seguridad de scripts](#shellcheck-y-seguridad-de-scripts)
+10. [Git](#git)
 
 ## Estructura y propósito del repositorio
 
@@ -90,6 +93,42 @@ Conservá su diseño, arquitectura, lenguaje visual y comportamiento reconocible
 - Aplicá las mejoras de forma incremental y atómica, preservando primero el estado funcional.
 - No conviertas una integración en una reescritura sin autorización explícita.
 - Fuera de este caso, `to-tickets` sigue siendo el comportamiento normal esperado del repositorio.
+
+## Estilo
+
+Estas reglas aplican cuando escribís o modificás un script de shell. No reescribas un script existente solo para que cumpla el estilo.
+
+- Usá dos espacios para indentar. No uses tabs.
+- Usá condicionales de bash 5: `[[ ]]` para pruebas de texto o de archivos, y `(( ))` para pruebas numéricas.
+- Dentro de `[[ ]]`, no cites las variables, pero sí citá los literales de texto al comparar valores (por ejemplo, `[[ $branch == "dev" ]]`).
+  > Esto aplica solo dentro de `[[ ]]`. Fuera de `[[ ]]`, en los argumentos de un comando, citá siempre la variable. Ver SC2086 en «ShellCheck y seguridad de scripts».
+- Preferí `(( ))` antes que los operadores numéricos dentro de `[[ ]]` (por ejemplo, `(( count < 50 ))`, no `[[ $count -lt 50 ]]`).
+- Para textos o rutas con espacios, citalos. No escapes los espacios con una barra invertida (por ejemplo, `"$APP_DIR/Disk Usage.desktop"`).
+- Los scripts de bash usan `#!/usr/bin/env bash`. No uses `#!/usr/bin/env sh` ni `#!/bin/bash`.
+- **`local` en funciones**: toda variable de una función se declara con `local`. Si el valor viene de un comando, declará la variable vacía primero y asignala en otra línea. No uses `local var=$(cmd)` en una sola línea, porque oculta el código de salida del comando (SC2155). Ejemplo correcto:
+
+  ```bash
+  local key_id=""
+  key_id=$(gpg --list-secret-keys ... || true)
+  ```
+
+- **Nombres**:
+  - Variables y funciones: `snake_case`.
+  - Constantes de solo lectura (colores, iconos, configuración del script): `UPPER_SNAKE_CASE` + `readonly`.
+  - Funciones: prefijo de verbo o categoría según la responsabilidad, no según el archivo (por ejemplo, `print_*`, `verify_*`, `setup_*`, `configure_*`, `get_*`, `do_*`).
+
+## Manejo de errores
+
+- En scripts con manejo estricto de errores (`set -e` / `pipefail`), protegé las tuberías o las sustituciones de comando en asignaciones que puedan devolver un estado distinto de cero (por ejemplo, un `grep` sin resultados). Agregá `|| true` o `|| echo ""` para que el shell no termine antes de tiempo.
+
+## ShellCheck y seguridad de scripts
+
+- **Cero advertencias**: todo script de shell nuevo o modificado tiene que pasar `shellcheck` sin advertencias ni errores antes del commit. En este repo no hay un hook de pre-commit que lo bloquee: corré `shellcheck` vos.
+- **Sin lista de exclusión**: entra todo archivo de shell (`*.sh` o con shebang de shell).
+- **Comprobación directa (SC2181/SC2319)**: no revises `$?` de forma indirecta (por ejemplo, `if [ $? -eq 0 ]`). Comprobá el comando directamente (por ejemplo, `if my_command; then`) o usá una variable de seguimiento (`success=0; my_command || success=1; if (( success == 0 )); then`).
+- **Citar expansiones (SC2086)**: citá siempre las expansiones de variables cuando son argumentos de un comando, para evitar que se partan (por ejemplo, `"$var"`). La excepción es dentro de `[[ ]]`, donde la expansión es segura.
+- **Expansión de parámetros (SC2001)**: no llames herramientas externas como `sed` o `awk` para reemplazos simples sobre una variable. Preferí la expansión de parámetros de bash (por ejemplo, `${var//search/replace}`).
+- **Falsos positivos**: no ignores un archivo entero por una advertencia del linter. Usá `# shellcheck disable=SCxxxx` solo en la línea donde ocurre el falso positivo.
 
 ## Git
 
