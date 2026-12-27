@@ -242,12 +242,16 @@ This repository uses [Matt Pocock's engineering skills](https://github.com/mattp
 > [!NOTE]
 > If you are unsure which skill fits, run `/ask-matt`. It is the router over the installed skills.
 
+### Session start
+
+Every session starts with `/ro-restate-goals`, before classifying the task or choosing a path. Restate the goal and the problem, then wait for Roberto's OK. Do not start the chain in the same reply.
+
 ### Task sizing (before choosing a path)
 
 > This classification is a local convention. It does not come from the Matt Pocock skills repo, which splits by single session or multiple sessions, not by trivial or engineering. It is layered on the official flow below; it does not replace it. Do not confuse it with `/triage`: `/triage` moves incoming issues or pull requests through a state machine. It does not size a task you are about to start.
 
 1. **Trivial or administrative tasks**: simple configuration changes (for example, `.gitignore`), documentation typo fixes, or minor dependency bumps.
-   - **Fast track**: go straight to `/implement` and close with `/code-review`.
+   - **Fast track**: go straight to `/implement`. `/implement` already runs `/code-review`. Do not run `/code-review` again after it.
 2. **Engineering tasks**: anything that alters, adds, or removes behavior of the site, the vault, the Worker, the dotfiles, or the architecture.
    - **Full pipeline**: run the 5-step chain below, in order, without exceptions.
 
@@ -261,7 +265,7 @@ This repository uses [Matt Pocock's engineering skills](https://github.com/mattp
 ### The main build chain
 
 ```txt
-/grill-with-docs → /to-spec → /to-tickets → /implement-spec → /code-review
+/ro-restate-goals → /grill-with-docs → /to-spec → /to-tickets → /implement-spec
 ```
 
 This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routing logic). Each step is user-invoked only (the agent does not reach for these on its own), but per "Strict operational rules" below, once a task is classified as an engineering task, the agent must drive this chain itself, in sequence, without waiting to be prompted step by step.
@@ -271,8 +275,7 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 |  1   | `/grill-with-docs` | A relentless interview to sharpen a plan or design. It writes resolved terms to `CONTEXT.md` and hard decisions as ADRs.                    | Design ambiguities resolved; glossary and ADRs updated. |
 |  2   | `/to-spec`         | Synthesizes the current conversation into a spec (no re-interviewing) and publishes it to the issue tracker with the `ready-for-agent` label. | Spec published to the tracker.                      |
 |  3   | `/to-tickets`      | Breaks the spec or conversation into tracer-bullet tickets, each declaring its blocking edges, and publishes them to the tracker.            | Atomic ticket set with blocking edges published.    |
-|  4   | `/implement-spec`  | Implements a complete spec and its tickets. `/implement` stays for a trivial task, which has no spec.                                      | Working code and passing tests. No "vibe coding."   |
-|  5   | `/code-review`     | Two-axis parallel review of the diff since a fixed point: Standards (repo conventions) and Spec (whether it matches the ticket or PRD).     | Side-by-side Standards vs. Spec report.             |
+|  4   | `/implement-spec`  | Implements a complete spec and its tickets, then runs `/code-review` once on the integration branch. `/implement` stays for a trivial task, which has no spec, and it also runs `/code-review` itself. | Working code, passing tests, and that one review. Do not run `/code-review` again. |
 
 > [!IMPORTANT]
 > **Standard review framing**: every invocation of `/code-review` in this repository must be framed with this literal instruction:
@@ -281,7 +284,7 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 > Review this repository as if you are blocking or approving a production PR.
 > ```
 >
-> This framing is mandatory and non-negotiable. It produces a stricter, higher-signal review than a neutral "review this" prompt, and it is the framing used everywhere `/code-review` is invoked in this repo (including "Task execution workflow", phase 4).
+> This framing is mandatory and non-negotiable. It produces a stricter, higher-signal review than a neutral "review this" prompt, and it is the framing used everywhere `/code-review` is invoked in this repo, including the review that `/implement` and `/implement-spec` run themselves.
 >
 > [!NOTE]
 > **Context hygiene** (per `ask-matt`): keep steps 1–3 in one unbroken context window. Do not `/compact` or clear context until after `/to-tickets`, so the interview, the spec, and the tickets build on the same reasoning. Each `/implement` then starts fresh from the ticket. If a session approaches the model's effective reasoning window before `/to-tickets` is done, use `/handoff` rather than pushing on with degraded context.
@@ -290,6 +293,11 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 
 ```txt
                               New request
+                                   │
+                                   ▼
+                         /ro-restate-goals
+                     (restate the goal and the
+                      problem, then wait for OK)
                                    │
                                    ▼
                     Classify: trivial or engineering?
@@ -308,6 +316,8 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
               │ (no objection)                           │ (no objection)
               ▼                                          ▼
         /implement                              /grill-with-docs
+   (/implement already                                   │
+    runs /code-review)                                   │
               │                                          │
               │                            ┌─────────────┴─────────────┐
               │                            ▼                           │
@@ -326,12 +336,10 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
               │                                                 /implement-spec
               │                                          (complete spec and tickets)
               │                                                        │
+              │                                          (/implement-spec already
+              │                                           runs /code-review once)
               └────────────────────┬───────────────────────────────────┘
-                              ▼
-                       /code-review
-                          (Standards + Spec)
-                                    │
-                                    ▼
+                                   ▼
                        Commit → push → open a PR
                     (never direct commits; see
                      "Branching and release policy")
@@ -344,9 +352,10 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 
 ### Strict operational rules and anti-rationalization
 
-- **No parallel paths**: the Matt Pocock skills chain is not a suggestion or one option among several. It is _the_ workflow for this repository. The agent must not invent, improvise, or substitute its own ad-hoc planning process (its own informal "let me think through this" sequence, a custom checklist, a different ordering of steps) in place of `/grill-with-docs → /to-spec → /to-tickets → /implement-spec → /code-review`. If the task is an engineering task, the path is already decided: the agent's job is to walk it, not to design an alternative.
+- **No parallel paths**: the Matt Pocock skills chain is not a suggestion or one option among several. It is _the_ workflow for this repository. The agent must not invent, improvise, or substitute its own ad-hoc planning process (its own informal "let me think through this" sequence, a custom checklist, a different ordering of steps) in place of `/ro-restate-goals → /grill-with-docs → /to-spec → /to-tickets → /implement-spec`. If the task is an engineering task, the path is already decided: the agent's job is to walk it, not to design an alternative.
 - **Internal by default**: the agent must drive this chain itself, internally, as its own default operating procedure. It is not something it does only when explicitly asked to "use the skills" or "follow Matt Pocock's workflow." Treat every applicable task as if the chain were already silently invoked the moment work begins, the same way "Style" or "ShellCheck and script safety" apply without being requested.
-- **Absolute sequentiality**: if there is a spec, there must be `/to-tickets`. Never go from `/to-spec` to implementation without `/to-tickets`. Use `/implement-spec` for a complete spec. `/implement` is for a trivial task.
+- **Absolute sequentiality**: every session starts with `/ro-restate-goals`. If there is a spec, there must be `/to-tickets`. Never go from `/to-spec` to implementation without `/to-tickets`. Use `/implement-spec` for a complete spec. `/implement` is for a trivial task.
+- **One `/code-review`**: `/implement` and `/implement-spec` already call `/code-review`. Do not run `/code-review` again after either skill finishes. A second review spends quota on the same diff.
 - **No skipping under pressure**: time pressure, an urgent tone from the user, a "just do it quickly," or the agent's own confidence that it "already understands the task" are not valid reasons to bypass a step. If a step feels unnecessary, that feeling is itself the signal to check with the user (per "Task sizing"), rather than to quietly skip it.
 - **Verification is non-negotiable**: do not claim a task is complete based on intuition. The exit gates of `/implement` and `/code-review` require deterministic proof (passing tests, successful builds, explicit terminal confirmation). See "Verification" for the build commands and checks in this repo that back this up.
 - **The Socratic mandate**: during `/grill-with-docs`, do not be agreeable. Actively find flaws, missing requirements, and architectural conflicts _before_ a single line of production code is written.
@@ -386,7 +395,7 @@ This is the official main flow of the Matt Pocock skills (per `ask-matt`'s routi
 
 ### Phase 4 — Merge, cleanup, and handoff
 
-1. **Run `/code-review`** against the fixed point where the worktree branched off, using the standard review framing (see "Task planning and skills workflow" § The main build chain): Standards and Spec review. Resolve any Blocker or Major findings before proceeding.
+1. **Do not run `/code-review` again.** `/implement` and `/implement-spec` already ran it. Use that review, with the standard review framing (see "Task planning and skills workflow" § The main build chain). Resolve any Blocker or Major findings before proceeding.
 2. **Commit, push, and open a pull request** from the task's remote branch (see "Branching and release policy"). Do not make direct commits to `main`. The merge target and the merge method stay pending the decision at the end.
 3. **Synchronize the base worktree** after the pull request merges, then verify the merged result and its clean status.
 4. **Clean up only after the merge is confirmed.** Delete the merged branch, local and remote, and the issue worktree, unless Roberto says otherwise. Do not delete `dev`, `main`, the active base branch, or a branch that was not merged.
