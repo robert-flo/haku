@@ -18,7 +18,8 @@ Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. La
 10. [Quality Gate](#quality-gate)
 11. [Flujo de worktrees (desarrollo)](#flujo-de-worktrees-desarrollo)
 12. [Política de ramas y release](#política-de-ramas-y-release)
-13. [Git](#git)
+13. [Planificación y flujo de skills (Matt Pocock)](#planificación-y-flujo-de-skills-matt-pocock)
+14. [Git](#git)
 
 ## Estructura y propósito del repositorio
 
@@ -228,6 +229,29 @@ Todos los cambios se crean en ramas temporales, dentro de worktrees aislados. Es
 >
 > [!TIP]
 > Para operaciones de GitHub (issues, pull requests, releases, metadatos del repo), preferí `gh`. No uses `gh repo sync`: puede pisar cambios locales y saltarse el aislamiento de worktrees. Para actualizar una rama, usá `git fetch` y `git rebase`.
+
+## Planificación y flujo de skills (Matt Pocock)
+
+Este repositorio usa las [skills de ingeniería de Matt Pocock](https://github.com/mattpocock/skills) para planificar y revisar el trabajo. En Template, `/setup-matt-pocock-skills` deja el issue tracker, el vocabulario de triage y los documentos de dominio en `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` y `docs/agents/domain.md`. Antes de leerlos, comprobá que existan en este repo. Si no existen, no los des por configurados.
+
+> [!NOTE]
+> Si no sabés qué skill corresponde, corré `/ask-matt`. Es el router de las skills instaladas.
+
+### Tamaño de la tarea (antes de elegir un camino)
+
+> Esta clasificación es una convención local. No viene del repo de skills de Matt Pocock, que separa por sesión única o varias sesiones, no por trivial o ingeniería. Se suma al flujo oficial de abajo; no lo reemplaza. No la confundas con `/triage`: `/triage` mueve issues o pull requests entrantes por una máquina de estados. No sirve para medir una tarea que estás por empezar.
+
+1. **Tareas triviales o administrativas**: cambios simples de configuración (por ejemplo, `.gitignore`), correcciones de tipeo en documentación, o subidas menores de dependencias.
+   - **Vía rápida**: pasá directo a `/implement` y cerrá con `/code-review`.
+2. **Tareas de ingeniería**: cualquier cosa que altere, agregue o quite comportamiento del sitio, del vault, del Worker, de los dotfiles o de la arquitectura.
+   - **Pipeline completo**: ejecutá la cadena de 5 pasos de abajo, en orden, sin excepciones.
+
+> [!IMPORTANT]
+> **Clasificá en voz alta. No decidas en silencio.** `/grill-with-docs` tiene `disable-model-invocation: true` a propósito: Matt Pocock reservó para la persona la decisión de empezar una entrevista, no para el agente. Clasificar una tarea como trivial en silencio y saltar a `/implement` anula esa decisión. En cambio:
+>
+> 1. Clasificá la tarea con los criterios de arriba.
+> 2. **Decí la clasificación y el camino antes de escribir código.** Por ejemplo: _"Clasifico esto como trivial y voy directo a `/implement`. Decime si preferís empezar con `/grill-with-docs`."_ Así Roberto puede frenarlo antes de empezar, no después.
+> 3. **Si hay duda, usá el pipeline completo**, no el atajo. La vía rápida es para cambios realmente claros y de bajo riesgo. Si hay ambigüedad de diseño o de dominio, esa ambigüedad es justo lo que `/grill-with-docs` resuelve.
 
 ## Git
 
