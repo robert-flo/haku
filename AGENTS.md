@@ -354,6 +354,10 @@ Este es el flujo principal oficial de las skills de Matt Pocock (según la lógi
 - **La verificación no se negocia**: no des una tarea por completa por intuición. Las puertas de salida de `/implement` y `/code-review` piden prueba determinista (tests que pasan, builds exitosos, confirmación explícita en la terminal). Ver «Verificación» para los comandos de build y las comprobaciones de este repo que lo respaldan.
 - **El mandato socrático**: durante `/grill-with-docs`, no seas complaciente. Buscá activamente fallas, requisitos faltantes y conflictos de arquitectura _antes_ de escribir una sola línea de código de producción.
 
+### Cómo encaja con el flujo propio de haku
+
+`/implement` (paso 4) es donde el flujo genérico de Pocock se encuentra con las mecánicas propias de haku. «Flujo de ejecución de tareas» (abajo) es el proceso detallado y específico del repo — aislamiento en worktrees, Quality Gate, build y vista previa local — que gobierna _cómo_ se llevan a cabo `/implement` y los pasos de alrededor en este repositorio. Leé las dos juntas: esta sección decide _qué skills invocar y cuándo_; «Flujo de ejecución de tareas» define _qué pasa dentro de cada fase_ para haku en particular.
+
 ## Git
 
 - No hagas push a `main`.
