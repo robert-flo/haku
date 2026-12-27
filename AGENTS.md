@@ -24,11 +24,11 @@ Si hay más de una forma de hacer lo mismo, usá la que indica este archivo. Si 
 
 ## Ciclo
 
-1. Leé el pedido y nombrá los archivos que vas a tocar.
-2. Hacé el cambio más chico que cumpla el pedido.
-3. Verificá.
-4. Si la verificación falla, leé el fallo, corregí y volvé a verificar.
-5. Terminá solo cuando la verificación pase, o cuando el fallo quede dicho con su salida.
+1. Del pedido, sacá qué tiene que quedar hecho y qué archivos alcanza.
+2. Cambiá solo lo necesario para eso.
+3. Corré la verificación.
+4. Si falla, usá esa salida para corregir y corré la verificación otra vez.
+5. Parás cuando la verificación pasa. Si no puede pasar, dejá la salida del fallo.
 
 ## Verificación
 
