@@ -70,7 +70,9 @@ Provisorio. Se va a afinar más adelante.
 
 ## Código embebido por el usuario
 
-Esta convención aplica solo cuando Roberto señala código nuevo o archivos sin seguimiento que acaba de agregar al repositorio. En ese caso, asumí que la implementación ya funciona, que se probó en el uso diario y que está lista para integrarse. Empezá desde ese código y conservá su diseño, arquitectura, lenguaje visual y comportamiento reconocible.
+Esta convención aplica cuando Roberto te pasa código funcional, muchas veces de un repositorio anterior, o señala código nuevo o archivos sin seguimiento que acaba de agregar. Asumí que ese código ya funciona y que está listo para integrarse. Adaptalo con los cambios mínimos. No lo reinventes ni lo reescribas. Muchas veces alcanza con cambiar una ruta.
+
+Conservá su diseño, arquitectura, lenguaje visual y comportamiento reconocible.
 
 - `to-tickets <ruta>` pide integrar el código señalado. Se permiten mejoras incrementales, pero hay que conservar la esencia de la implementación. La integración no puede convertirse en una reescritura.
 - `grill-with-docs <ruta>` pide evaluar una refactorización del código señalado mediante una sesión `grill-me`. No la implementes hasta llegar a un acuerdo explícito con Roberto sobre el alcance, las decisiones y los puntos de validación.
