@@ -11,7 +11,8 @@ Guía para cualquier agente o desarrollador que trabaje en `robert-flo/haku`. La
 3. [Ciclo](#ciclo)
 4. [Verificación](#verificación)
 5. [Historial de pull requests](#historial-de-pull-requests)
-6. [Git](#git)
+6. [Código embebido por el usuario](#código-embebido-por-el-usuario)
+7. [Git](#git)
 
 ## Mapa
 
@@ -66,6 +67,16 @@ Provisorio. Se va a afinar más adelante.
 |/
 *
 ```
+
+## Código embebido por el usuario
+
+Esta convención aplica solo cuando Roberto señala código nuevo o archivos sin seguimiento que acaba de agregar al repositorio. En ese caso, asumí que la implementación ya funciona, que se probó en el uso diario y que está lista para integrarse. Empezá desde ese código y conservá su diseño, arquitectura, lenguaje visual y comportamiento reconocible.
+
+- `to-tickets <ruta>` pide integrar el código señalado. Se permiten mejoras incrementales, pero hay que conservar la esencia de la implementación. La integración no puede convertirse en una reescritura.
+- `grill-with-docs <ruta>` pide evaluar una refactorización del código señalado mediante una sesión `grill-me`. No la implementes hasta llegar a un acuerdo explícito con Roberto sobre el alcance, las decisiones y los puntos de validación.
+- Aplicá las mejoras de forma incremental y atómica, preservando primero el estado funcional.
+- No conviertas una integración en una reescritura sin autorización explícita.
+- Fuera de este caso, `to-tickets` sigue siendo el comportamiento normal esperado del repositorio.
 
 ## Git
 
