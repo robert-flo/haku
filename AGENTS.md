@@ -253,6 +253,34 @@ Este repositorio usa las [skills de ingeniería de Matt Pocock](https://github.c
 > 2. **Decí la clasificación y el camino antes de escribir código.** Por ejemplo: _"Clasifico esto como trivial y voy directo a `/implement`. Decime si preferís empezar con `/grill-with-docs`."_ Así Roberto puede frenarlo antes de empezar, no después.
 > 3. **Si hay duda, usá el pipeline completo**, no el atajo. La vía rápida es para cambios realmente claros y de bajo riesgo. Si hay ambigüedad de diseño o de dominio, esa ambigüedad es justo lo que `/grill-with-docs` resuelve.
 
+### La cadena principal de construcción
+
+```txt
+/grill-with-docs → /to-spec → /to-tickets → /implement → /code-review
+```
+
+Este es el flujo principal oficial de las skills de Matt Pocock (según la lógica de ruteo de `ask-matt`). Cada paso se invoca solo por el usuario (el agente no los toma por su cuenta), pero según «Reglas operativas estrictas» de abajo, una vez que una tarea se clasifica como tarea de ingeniería, el agente debe recorrer esta cadena él mismo, en secuencia, sin esperar que se le pida paso por paso.
+
+| Paso | Comando            | Propósito                                                                                                                                  | Puerta de salida                                      |
+| :--: | :----------------- | :----------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------- |
+|  1   | `/grill-with-docs` | Una entrevista exigente para afinar un plan o un diseño. Escribe los términos resueltos en `CONTEXT.md` y las decisiones duras como ADRs.   | Ambigüedades de diseño resueltas; glosario y ADRs actualizados. |
+|  2   | `/to-spec`         | Sintetiza la conversación actual en una spec (sin volver a entrevistar) y la publica en el issue tracker con la etiqueta `ready-for-agent`. | Spec publicada en el tracker.                         |
+|  3   | `/to-tickets`      | Parte la spec o la conversación en tickets tracer-bullet, cada uno con sus bloqueos, y los publica en el tracker.                            | Conjunto de tickets atómicos con sus bloqueos publicado. |
+|  4   | `/implement`       | Implementa una pieza de trabajo desde una spec o un ticket, y usa `/tdd` por dentro en los puntos acordados. Corre typecheck y tests con regularidad. | Código funcionando y tests pasando. Nada de «vibe coding». |
+|  5   | `/code-review`     | Revisión paralela en dos ejes del diff desde un punto fijo: Standards (convenciones del repo) y Spec (si coincide con el ticket o el PRD).  | Informe lado a lado de Standards contra Spec.         |
+
+> [!IMPORTANT]
+> **Encuadre estándar de la revisión**: cada invocación de `/code-review` en este repositorio debe llevar esta instrucción literal:
+>
+> ```text
+> Review this repository as if you are blocking or approving a production PR.
+> ```
+>
+> Este encuadre es obligatorio y no se negocia. Produce una revisión más estricta y con más señal que un «revisá esto» neutral, y es el que se usa en todo lugar donde se invoca `/code-review` en este repo (incluido «Flujo de ejecución de tareas», fase 4).
+>
+> [!NOTE]
+> **Higiene de contexto** (según `ask-matt`): mantené los pasos 1 a 3 en una sola ventana de contexto, sin cortes. No hagas `/compact` ni limpies el contexto hasta terminar `/to-tickets`, para que la entrevista, la spec y los tickets se apoyen en el mismo razonamiento. Cada `/implement` empieza de cero desde el ticket. Si una sesión se acerca a la ventana efectiva de razonamiento del modelo antes de terminar `/to-tickets`, usá `/handoff` en vez de seguir con el contexto degradado.
+
 ## Git
 
 - No hagas push a `main`.
