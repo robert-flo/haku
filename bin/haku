@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # haku launcher. It loads the runtime base and runs the command entry:
-# help, flags, role, users, and privileges. Later stages are not called yet.
+# help, flags, role, users, privileges, and stage 0.1 (sudoers). Later stages
+# are not called yet.
 
 set -Eeuo pipefail
 
