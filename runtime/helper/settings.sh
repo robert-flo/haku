@@ -42,3 +42,20 @@ setting() {
   fi
   printf '%s\n' "$value"
 }
+
+# setting_list <jq path> prints each string of a required list, one per line.
+# An empty list is valid and prints nothing. A missing value, a value that is
+# not a list, or an item that is not a non-empty string aborts.
+setting_list() {
+  local path="$1"
+
+  if ! jq -e --arg path "$path" '
+    getpath($path | split(".")) | arrays and all(.[]; type == "string" and length > 0)
+  ' "$HAKU_CONFIG_FILE" > /dev/null; then
+    log_err "The runtime setting $path is missing or is not a list of non-empty strings in $HAKU_CONFIG_FILE."
+    return 1
+  fi
+  jq -r --arg path "$path" '
+    getpath($path | split("."))[]
+  ' "$HAKU_CONFIG_FILE"
+}
