@@ -55,14 +55,9 @@ EOF
 assert_stdout "the run state starts clean, except the SKIP_FORK_SYNC switch" $'false\n[]\n0\ntrue\n0\n0'
 
 capture with_runtime << 'EOF'
-printf '%s\n' "$FORKHUB_BIN" "$FORKHUB_REPO_CONFS" "$SECRETS_UNLOCK_BIN"
-if [[ -v VENDORED_KEY ]]; then
-  printf 'VENDORED_KEY is set\n'
-else
-  printf 'VENDORED_KEY is unset\n'
-fi
+printf '%s\n' "$FORKHUB_BIN" "$FORKHUB_REPO_CONFS" "$SECRETS_UNLOCK_BIN" "$VENDORED_KEY"
 EOF
-assert_stdout "forkhub and secrets point at the installed duo commands" $'/usr/bin/forkhub\n/etc/forkhub/repos.d\n/usr/bin/aur-secrets\nVENDORED_KEY is unset'
+assert_stdout "forkhub and secrets point at the installed duo commands, and the vendored key is the repository asset" $'/usr/bin/forkhub\n/etc/forkhub/repos.d\n/usr/bin/aur-secrets\n'"$HAKU_ROOT/assets/keys/omarchy-personal-repo.pub.asc"
 
 capture with_runtime << 'EOF'
 source "$HAKU_ROOT/runtime/lib/load.sh"
@@ -109,3 +104,18 @@ printf 'resumed\n'
 EOF
 assert_status "a missing settings file aborts" 1
 assert_stderr_has "the missing settings file is reported" "does not exist"
+
+jq '.runtime.paths.vendored_key = "assets/keys/missing.pub.asc"' "$settings" > "$SANDBOX/missing-key-path.json"
+capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/missing-key-path.json" << 'EOF'
+printf 'resumed\n'
+EOF
+assert_status "a missing vendored key aborts" 1
+assert_stdout "nothing runs after a missing vendored key" ""
+assert_stderr_has "the missing vendored key is reported" "The vendored public key $HAKU_ROOT/assets/keys/missing.pub.asc does not exist."
+
+jq 'del(.runtime.paths.vendored_key)' "$settings" > "$SANDBOX/no-vendored-setting.json"
+capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/no-vendored-setting.json" << 'EOF'
+printf 'resumed\n'
+EOF
+assert_status "a missing vendored key setting aborts" 1
+assert_stderr_has "the missing vendored key setting is named" "runtime.paths.vendored_key"

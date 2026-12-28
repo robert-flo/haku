@@ -76,14 +76,38 @@ WORKSPACE_DIR="$(workspace_path OMARCHY_WORKSPACE_DIR runtime.paths.workspace_di
 DEV_DIR="$(workspace_path DEV_DIR runtime.paths.dev_dir)" || return 1
 
 # Installed duo commands. Chezmoi orchestrates them; their files are not
-# copied into haku. The vendored signing key is not reserved here: this block
-# does not read it, and its home is decided when that file is brought in.
+# copied into haku.
 # shellcheck disable=SC2034 # read by the modules that load the runtime
 FORKHUB_BIN="$(configured_or_env FORKHUB_BIN runtime.duos.forkhub_bin)" || return 1
 # shellcheck disable=SC2034 # read by the modules that load the runtime
 FORKHUB_REPO_CONFS="$(configured_or_env FORKHUB_REPO_CONFS runtime.duos.forkhub_repos_dir)" || return 1
 # shellcheck disable=SC2034 # read by the modules that load the runtime
 SECRETS_UNLOCK_BIN="$(configured_or_env SECRETS_UNLOCK_BIN runtime.duos.secrets_unlock_bin)" || return 1
+
+# Vendored public signing key. The settings file stores a path relative to
+# the repository root; an absolute path is used as written. The environment
+# may override it, like the other path settings. A missing key aborts.
+vendored_key_path() {
+  local configured=""
+  local chosen=""
+
+  configured="$(setting runtime.paths.vendored_key)" || return 1
+  chosen="$configured"
+  if [[ -n ${VENDORED_KEY:-} ]]; then
+    chosen="$VENDORED_KEY"
+  fi
+  if [[ $chosen != /* ]]; then
+    chosen="$HAKU_ROOT/$chosen"
+  fi
+  if [[ ! -f $chosen ]]; then
+    log_err "The vendored public key $chosen does not exist."
+    return 1
+  fi
+  printf '%s\n' "$chosen"
+}
+
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+VENDORED_KEY="$(vendored_key_path)" || return 1
 
 # Temporary root used when TMPDIR is empty or /tmp. Read by configure_tmpdir.
 # shellcheck disable=SC2034 # read by runtime/lib/tmpdir.sh

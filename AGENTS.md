@@ -167,6 +167,14 @@ Every entry and every module uses `set -Eeuo pipefail`. If a step fails, abort.
 
 `runtime/` and `tests/` stay outside `dotfiles/`, so chezmoi does not copy them into the home directory.
 
+### Repository assets
+
+- Put repository assets in `assets/` at the repository root.
+- Keep `assets/` outside `dotfiles/` and outside `runtime/`.
+- Store the public signing key at `assets/keys/omarchy-personal-repo.pub.asc`.
+- Read asset paths from `dotfiles/.chezmoidata/runtime.json`.
+- Keep duo package files, such as forkhub configs and the secrets suite, in their installed packages. Chezmoi orchestrates those installed commands.
+
 ## Style
 
 These rules apply when you write or modify a shell script. Do not rewrite an existing script only to match the style.
