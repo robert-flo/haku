@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# haku launcher. It loads the runtime base and finishes; the menu arrives with
+# the first command in runtime/commands.tsv.
+
+set -Eeuo pipefail
+
+HAKU_ROOT="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.."
+# shellcheck source=runtime/lib/load.sh
+source "$HAKU_ROOT/runtime/lib/load.sh"
