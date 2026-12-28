@@ -86,6 +86,28 @@ SECRETS_UNLOCK_BIN="$(configured_or_env SECRETS_UNLOCK_BIN runtime.duos.secrets_
 # shellcheck disable=SC2034 # read by runtime/lib/sudoers.sh
 WORKSTATION_CONVERGE_BIN="$(configured_or_env WORKSTATION_CONVERGE_BIN runtime.duos.workstation_converge_bin)" || return 1
 
+# Duo packages installed from their Arch packaging repositories, in order.
+# The repository of each one is runtime.duos.pkgbuild_repos.<package>.
+# shellcheck disable=SC2034 # read by runtime/lib/duos.sh
+declare -ga DUO_PACKAGES=()
+duo_packages_text="$(setting_list runtime.duos.packages)" || return 1
+if [[ -n $duo_packages_text ]]; then
+  # shellcheck disable=SC2034 # read by runtime/lib/duos.sh
+  mapfile -t DUO_PACKAGES <<< "$duo_packages_text"
+fi
+unset duo_packages_text
+
+# Agent stack (stage 2). RF_SUBQ_SETUP_DIR is the same variable rf-stack-update
+# reads, so both find haku-subq-setup in the same place.
+# shellcheck disable=SC2034 # read by runtime/lib/stack.sh
+STACK_UPDATE_TIMER="$(configured_or_env STACK_UPDATE_TIMER runtime.duos.stack_update_timer)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/stack.sh
+SUBQ_SETUP_REPO_URL="$(configured_or_env SUBQ_SETUP_REPO_URL runtime.subq_setup.repo_url)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/stack.sh
+SUBQ_SETUP_DIR="$(configured_or_env RF_SUBQ_SETUP_DIR runtime.subq_setup.dir)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/stack.sh
+SUBQ_SETUP_TARGET="$(configured_or_env SUBQ_SETUP_TARGET runtime.subq_setup.make_target)" || return 1
+
 # Vendored public signing key. The settings file stores a path relative to
 # the repository root; an absolute path is used as written. The environment
 # may override it, like the other path settings. A missing key aborts.
