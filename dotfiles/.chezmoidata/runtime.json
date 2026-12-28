@@ -24,6 +24,8 @@
       "forkhub_bin": "/usr/bin/forkhub",
       "forkhub_repos_dir": "/etc/forkhub/repos.d",
       "secrets_unlock_bin": "/usr/bin/aur-secrets"
-    }
+    },
+    "users": [],
+    "admin_group": "wheel"
   }
 }
