@@ -41,6 +41,14 @@
       "repo_url": "https://github.com/rf-2027/haku-subq-setup.git",
       "dir": "/z-home-repos/repos/haku-subq-setup/master",
       "make_target": "install"
+    },
+    "omarchy_theme": {
+      "name": "tokyo-night",
+      "current_dir": ".local/state/omarchy/current",
+      "name_file": "theme.name",
+      "skin_file": "theme/hermes.yaml",
+      "set_bin": "omarchy-theme-set",
+      "headless_var": "OMARCHY_THEME_HEADLESS"
     }
   }
 }

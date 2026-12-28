@@ -108,6 +108,21 @@ SUBQ_SETUP_DIR="$(configured_or_env RF_SUBQ_SETUP_DIR runtime.subq_setup.dir)" |
 # shellcheck disable=SC2034 # read by runtime/lib/stack.sh
 SUBQ_SETUP_TARGET="$(configured_or_env SUBQ_SETUP_TARGET runtime.subq_setup.make_target)" || return 1
 
+# Omarchy theme state seeded for a user who never selected a theme. The
+# directory is relative to that user's home.
+# shellcheck disable=SC2034 # read by runtime/lib/theme.sh
+OMARCHY_THEME_NAME="$(configured_or_env OMARCHY_THEME_NAME runtime.omarchy_theme.name)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/theme.sh
+OMARCHY_THEME_CURRENT_DIR="$(configured_or_env OMARCHY_THEME_CURRENT_DIR runtime.omarchy_theme.current_dir)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/theme.sh
+OMARCHY_THEME_NAME_FILE="$(configured_or_env OMARCHY_THEME_NAME_FILE runtime.omarchy_theme.name_file)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/theme.sh
+OMARCHY_THEME_SKIN_FILE="$(configured_or_env OMARCHY_THEME_SKIN_FILE runtime.omarchy_theme.skin_file)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/theme.sh
+OMARCHY_THEME_SET_BIN="$(configured_or_env OMARCHY_THEME_SET_BIN runtime.omarchy_theme.set_bin)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/theme.sh
+OMARCHY_THEME_HEADLESS_VAR="$(configured_or_env OMARCHY_THEME_HEADLESS_VAR runtime.omarchy_theme.headless_var)" || return 1
+
 # Vendored public signing key. The settings file stores a path relative to
 # the repository root; an absolute path is used as written. The environment
 # may override it, like the other path settings. A missing key aborts.
