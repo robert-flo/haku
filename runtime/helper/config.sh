@@ -113,6 +113,19 @@ VENDORED_KEY="$(vendored_key_path)" || return 1
 # shellcheck disable=SC2034 # read by runtime/lib/tmpdir.sh
 TMP_ROOT="$(configured_or_env RF_TMP_ROOT runtime.paths.tmp_root)" || return 1
 
+# Base users and the administrator group come from the settings file.
+# An empty user list is valid: the command then uses only the invoking user.
+# shellcheck disable=SC2034 # read by the command module
+ADMIN_GROUP="$(setting runtime.admin_group)" || return 1
+# shellcheck disable=SC2034 # read by runtime/scripts/onboard.sh
+declare -ga BASE_USERS=()
+base_users_text="$(setting_list runtime.users)" || return 1
+if [[ -n $base_users_text ]]; then
+  # shellcheck disable=SC2034 # read by runtime/scripts/onboard.sh
+  mapfile -t BASE_USERS <<< "$base_users_text"
+fi
+unset base_users_text
+
 # Run state. SKIP_FORK_SYNC keeps its environment switch; the rest is reset.
 # shellcheck disable=SC2034 # read by the modules that load the runtime
 declare -g \

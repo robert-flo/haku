@@ -6,12 +6,13 @@ set -Eeuo pipefail
 # shellcheck source=tests/lib/assert.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
 
-capture "$HAKU_ROOT/bin/haku"
-assert_status "bin/haku loads the runtime and finishes" 0
-assert_stdout "bin/haku prints nothing without commands" ""
+capture "$HAKU_ROOT/bin/haku" --help
+assert_status "bin/haku loads the runtime and prints help" 0
+assert_stdout_has() { assert_has "$1" "$captured_stdout" "$2"; }
+assert_stdout_has "bin/haku help names the launcher" "sudo haku [OPCIONES]"
 
 ln -s -- "$HAKU_ROOT/bin/haku" "$SANDBOX/haku"
-capture "$SANDBOX/haku"
+capture "$SANDBOX/haku" --help
 assert_status "bin/haku works through a symlink" 0
 
 entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/00-runtime/run_before_00-load-runtime.sh"

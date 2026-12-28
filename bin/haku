@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# haku launcher. It loads the runtime base and finishes; the menu arrives with
-# the first command in runtime/commands.tsv.
+# haku launcher. It loads the runtime base and runs the command entry:
+# help, flags, role, users, and privileges. Later stages are not called yet.
 
 set -Eeuo pipefail
 
 HAKU_ROOT="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.."
 # shellcheck source=runtime/lib/load.sh
 source "$HAKU_ROOT/runtime/lib/load.sh"
+# shellcheck source=runtime/scripts/onboard.sh
+source "$HAKU_ROOT/runtime/scripts/onboard.sh"
+onboard_main "$@"
