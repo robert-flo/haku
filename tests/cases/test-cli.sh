@@ -4,7 +4,16 @@
 set -Eeuo pipefail
 
 # shellcheck source=tests/lib/assert.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
+
+# capture and the assertions share these variables. Shellcheck does not follow
+# the sourced helper, so declare them here.
+captured_stdout=""
+# shellcheck disable=SC2034 # read by assert_stderr_has
+captured_stderr=""
+# shellcheck disable=SC2034 # read by assert_status
+captured_status=0
 
 haku="$HAKU_ROOT/bin/haku"
 
@@ -19,6 +28,7 @@ capture "$haku" -h < /dev/null
 assert_status "-h exits successfully" 0
 
 capture with_runtime ZROOT=/sandbox/z << 'EOF'
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/scripts/onboard.sh"
 show_help
 EOF
@@ -47,12 +57,18 @@ assert_stderr_has "the missing --only-user value is reported" "La opción --only
 capture "$haku" --only-user --padre --dry-run < /dev/null
 assert_status "--only-user followed by a flag exits 2" 2
 
+admin_group="$(id -gn)"
+jq --arg group "$admin_group" '.runtime.admin_group = $group' \
+  "$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json" > "$SANDBOX/admin-group.json"
+
 for flag in --padre --dev --hija --client --hijas; do
-  capture "$haku" "$flag" --dry-run --skip-fork-sync --full --only-user niri < /dev/null
+  capture env HAKU_CONFIG_FILE="$SANDBOX/admin-group.json" \
+    "$haku" "$flag" --dry-run --skip-fork-sync --full --only-user niri < /dev/null
   assert_status "$flag with the other accepted flags succeeds in dry-run" 0
 done
 
 capture with_runtime << 'EOF'
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/scripts/onboard.sh"
 parse_args --dev --dry-run --full --skip-fork-sync --only-user niri --users "niri niri"
 printf '%s\n' "$ROLE" "$DRY_RUN" "$FULL_CONVERGENCE" "$SKIP_FORK_SYNC" "$ONLY_USER" "${EXTRA_USERS[*]}"
@@ -61,6 +77,7 @@ assert_status "valid flags are stored" 0
 assert_stdout "valid flags set the run state" $'padre\ntrue\ntrue\ntrue\nniri\nniri niri'
 
 capture with_runtime << 'EOF'
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/scripts/onboard.sh"
 parse_args --client --only-user niri
 printf '%s\n' "$ROLE" "$ONLY_USER" "${#UNIQUE_USERS[@]}"

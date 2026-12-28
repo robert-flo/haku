@@ -4,7 +4,11 @@
 set -Eeuo pipefail
 
 # shellcheck source=tests/lib/assert.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
+
+# capture sets this. Shellcheck does not follow the sourced helper.
+captured_stdout=""
 
 capture "$HAKU_ROOT/bin/haku" --help
 assert_status "bin/haku loads the runtime and prints help" 0
@@ -61,6 +65,7 @@ EOF
 assert_stdout "forkhub and secrets point at the installed duo commands, and the vendored key is the repository asset" $'/usr/bin/forkhub\n/etc/forkhub/repos.d\n/usr/bin/aur-secrets\n'"$HAKU_ROOT/assets/keys/omarchy-personal-repo.pub.asc"
 
 capture with_runtime << 'EOF'
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/lib/load.sh"
 configure_tmpdir
 configure_tmpdir
