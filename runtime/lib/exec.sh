@@ -13,6 +13,16 @@ run() {
   fi
 }
 
+# Runs a command as root: directly when the runtime already is root, through
+# sudo otherwise (a chezmoi entry runs as the person at the keyboard).
+as_root() {
+  if is_root; then
+    "$@"
+  else
+    sudo "$@"
+  fi
+}
+
 # Runs a command as the invoking user, with that user's HOME. Root under sudo
 # drops back to the caller; anyone else runs the command as is. Both branches
 # go through env, so leading VAR=value words work the same way.

@@ -12,25 +12,37 @@ if [[ -v HAKU_RUNTIME_LOADED ]]; then
 fi
 
 # shellcheck source=runtime/helper/paths.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "${HAKU_ROOT:?the entry must set HAKU_ROOT before loading the runtime}/runtime/helper/paths.sh"
 
 # shellcheck source=runtime/lib/log.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/log.sh"
 # shellcheck source=runtime/helper/settings.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/helper/settings.sh"
 # shellcheck source=runtime/helper/constants.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/helper/constants.sh"
 # shellcheck source=runtime/helper/config.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/helper/config.sh"
 
 # shellcheck source=runtime/lib/user.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/user.sh"
 # shellcheck source=runtime/lib/tmpdir.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/tmpdir.sh"
 # shellcheck source=runtime/lib/exec.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/exec.sh"
 # shellcheck source=runtime/lib/cleanup.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/cleanup.sh"
+# shellcheck source=runtime/lib/sudoers.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/sudoers.sh"
 
 configure_tmpdir
 resolve_invoking_user

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Command entry for haku onboarding: help, flags, role, users, and privileges.
-# Later stages are not part of this module. The runtime must already be loaded.
+# Command entry for haku onboarding: help, flags, role, users, privileges, and
+# stage 0.1 (sudoers, through the workstation-converge duo). Later stages are
+# not part of this module yet. The runtime must already be loaded.
 
 set -Eeuo pipefail
 
-# shellcheck disable=SC2034 # UNIQUE_USERS is read by later onboarding stages
 declare -ga UNIQUE_USERS=()
 
 show_help() {
@@ -237,4 +237,5 @@ onboard_main() {
   collect_unique_users
   validate_users
   require_privileges
+  converge_sudoers "${UNIQUE_USERS[@]}"
 }

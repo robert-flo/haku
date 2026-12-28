@@ -23,7 +23,8 @@
     "duos": {
       "forkhub_bin": "/usr/bin/forkhub",
       "forkhub_repos_dir": "/etc/forkhub/repos.d",
-      "secrets_unlock_bin": "/usr/bin/aur-secrets"
+      "secrets_unlock_bin": "/usr/bin/aur-secrets",
+      "workstation_converge_bin": "/usr/bin/workstation-converge"
     },
     "users": [],
     "admin_group": "wheel"
