@@ -1,0 +1,3 @@
+# Placeholders that keep empty directories in git. They are not applied to the home.
+.gitkeep
+**/.gitkeep
