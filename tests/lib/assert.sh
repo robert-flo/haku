@@ -17,6 +17,14 @@ export SANDBOX TMPDIR="$SANDBOX/tmp" LC_ALL=C
 mkdir -- "$TMPDIR"
 trap 'chmod -R u+w -- "$SANDBOX" && rm -rf -- "$SANDBOX"' EXIT
 
+# No scenario needs the workstation-converge duo installed or reaches the real
+# sudoers directory: stage 0.1 calls this stub, which reports sudoers as
+# converged, and SUDOERS_D points inside the sandbox.
+mkdir -- "$SANDBOX/duo-bin"
+printf '%s\n' '#!/usr/bin/env bash' 'exit 0' > "$SANDBOX/duo-bin/workstation-converge"
+chmod +x "$SANDBOX/duo-bin/workstation-converge"
+export WORKSTATION_CONVERGE_BIN="$SANDBOX/duo-bin/workstation-converge" SUDOERS_D="$SANDBOX/sudoers.d"
+
 pass() { printf '  ✓ %s\n' "$1"; }
 fail() {
   printf '  ✗ %s\n' "$1" >&2

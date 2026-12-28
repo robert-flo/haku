@@ -83,6 +83,8 @@ FORKHUB_BIN="$(configured_or_env FORKHUB_BIN runtime.duos.forkhub_bin)" || retur
 FORKHUB_REPO_CONFS="$(configured_or_env FORKHUB_REPO_CONFS runtime.duos.forkhub_repos_dir)" || return 1
 # shellcheck disable=SC2034 # read by the modules that load the runtime
 SECRETS_UNLOCK_BIN="$(configured_or_env SECRETS_UNLOCK_BIN runtime.duos.secrets_unlock_bin)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/sudoers.sh
+WORKSTATION_CONVERGE_BIN="$(configured_or_env WORKSTATION_CONVERGE_BIN runtime.duos.workstation_converge_bin)" || return 1
 
 # Vendored public signing key. The settings file stores a path relative to
 # the repository root; an absolute path is used as written. The environment
