@@ -17,8 +17,8 @@ get_invoking_user() {
 }
 
 # Home from the passwd database. A user the database does not know (getent
-# exit 2), or an entry without a home, falls back to HOME, then to
-# /home/<user>. Any other getent failure aborts.
+# exit 2), or an entry without a home, falls back to HOME. If HOME is also
+# unset or empty, the lookup aborts. Any other getent failure aborts.
 get_user_home() {
   local user="$1"
   local entry=""
@@ -32,11 +32,20 @@ get_user_home() {
   fi
 
   IFS=: read -r _ _ _ _ _ home _ <<< "$entry"
-  printf '%s\n' "${home:-${HOME:-/home/$user}}"
+  if [[ -n $home ]]; then
+    printf '%s\n' "$home"
+    return 0
+  fi
+  if [[ -n ${HOME:-} ]]; then
+    printf '%s\n' "$HOME"
+    return 0
+  fi
+  log_err "Cannot resolve the home of $user: passwd has no home and HOME is unset."
+  return 1
 }
 
 resolve_invoking_user() {
   INVOKING_USER="$(get_invoking_user)"
   # shellcheck disable=SC2034 # read by as_invoker in runtime/lib/exec.sh
-  USER_HOME="$(get_user_home "$INVOKING_USER")"
+  USER_HOME="$(get_user_home "$INVOKING_USER")" || return 1
 }

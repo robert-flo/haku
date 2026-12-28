@@ -55,8 +55,18 @@ capture with_runtime << 'EOF'
 getent() { printf 'alice:x:1000:1000:::/bin/bash\n'; }
 unset HOME
 get_user_home alice
+printf 'resumed\n'
 EOF
-assert_stdout "an entry without a home and no HOME falls back to /home/<user>" "/home/alice"
+assert_status "an entry without a home and no HOME aborts" 1
+assert_stdout "nothing runs after the missing home" ""
+assert_stderr_has "the missing home is reported" "[ERROR] Cannot resolve the home of alice: passwd has no home and HOME is unset."
+
+capture with_runtime << 'EOF'
+getent() { printf 'alice:x:1000:1000:::/bin/bash\n'; }
+HOME=/srv/fallback
+get_user_home alice
+EOF
+assert_stdout "an entry without a home falls back to HOME" "/srv/fallback"
 
 capture with_runtime << 'EOF'
 getent() { return 1; }
