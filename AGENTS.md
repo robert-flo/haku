@@ -113,6 +113,32 @@ Keep its design, architecture, visual language, and recognizable behavior.
 - Apply improvements incrementally and atomically, preserving the working state first.
 - Do not turn an integration into a rewrite without explicit authorization.
 
+### Block-by-block migration workflow
+
+Use this workflow when a block moves into this repository.
+
+Name each repository together with the branch in use. Resolve the real path in the workspace. If the path is not obvious, ask Roberto.
+
+- Destination: `robert-flo/haku`, branches `dev` and `main`.
+- Ancestor: `rf-2027/PJ-NIRI-rf-omarchy-workstation`, branch `master`.
+- Legacy reference: `haku-os/haku_legacy`, branch `master`.
+
+For each block:
+
+1. Input. Roberto pastes a block of code from the ancestor, or points at one file or section of it.
+2. Legacy check. Before implementing, look in the legacy reference for a refactored version of that ancestor code.
+3. Base decision. The pasted block is the ancestor. A refactored version in the legacy reference is a base, not a required copy, even when it is newer. Adapt the result to what `haku` is building: keep the best of the ancestor and the best of the legacy reference, with modular code and a clear design. `ravn-wt` is the example of that modularity and organization for the chezmoi scripts.
+4. Adaptation. Apply the migration in the matching folder of `haku`, with the minimum changes required by the current layout and conventions. Work on an isolated branch created with `ravn-wt`.
+5. Verification. Follow "Verification". Confirm that no broken references remain to files or scripts that were not migrated.
+6. Merge. Open a pull request into `dev`. `main` receives `dev` only as "Pull request history" says, and only when Roberto asks for that merge.
+7. Before the first prune, save the current `master` of the ancestor and of the legacy reference on a historical branch, for example `history/pre-migration`. Do not keep editing that branch.
+8. Prune the ancestor and the legacy reference only after the migration is confirmed and verified in `haku`. Create a new branch from the current `master`. Do not reuse an old migration branch.
+   - If the file was migrated completely, remove it.
+   - If only part was migrated, remove only the migrated part and leave the pending part intact.
+   - Commit, push, and merge that prune into `master`, so those repositories stay a live inventory of what is still left to migrate, and `haku` becomes the only source of truth.
+
+Never delete code that has not been migrated. Never prune before verifying that the block already works in `haku`.
+
 ## Style
 
 These rules apply when you write or modify a shell script. Do not rewrite an existing script only to match the style.
