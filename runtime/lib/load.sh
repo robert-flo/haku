@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Loads the haku runtime base: paths and configuration, the shared functions,
-# then the process setup every command needs. It runs no stage.
+# Loads the haku runtime base: paths, editable settings, configuration, the
+# shared functions, then the process setup every command needs. It runs no
+# stage.
 #
 # An entry sets HAKU_ROOT and sources this file. Loading twice is a no-op.
 
@@ -12,13 +13,16 @@ fi
 
 # shellcheck source=runtime/helper/paths.sh
 source "${HAKU_ROOT:?the entry must set HAKU_ROOT before loading the runtime}/runtime/helper/paths.sh"
+
+# shellcheck source=runtime/lib/log.sh
+source "$HAKU_RUNTIME_DIR/lib/log.sh"
+# shellcheck source=runtime/helper/settings.sh
+source "$HAKU_RUNTIME_DIR/helper/settings.sh"
 # shellcheck source=runtime/helper/constants.sh
 source "$HAKU_RUNTIME_DIR/helper/constants.sh"
 # shellcheck source=runtime/helper/config.sh
 source "$HAKU_RUNTIME_DIR/helper/config.sh"
 
-# shellcheck source=runtime/lib/log.sh
-source "$HAKU_RUNTIME_DIR/lib/log.sh"
 # shellcheck source=runtime/lib/user.sh
 source "$HAKU_RUNTIME_DIR/lib/user.sh"
 # shellcheck source=runtime/lib/tmpdir.sh

@@ -7,13 +7,5 @@ set -Eeuo pipefail
 
 HAKU_ROOT="$(cd "${HAKU_ROOT:?the entry must set HAKU_ROOT before loading the runtime}" && pwd -P)"
 readonly HAKU_ROOT
+# shellcheck disable=SC2034 # read by runtime/lib/load.sh
 readonly HAKU_RUNTIME_DIR="$HAKU_ROOT/runtime"
-
-# Reserved homes of the files that later blocks migrate. Nothing reads them
-# yet: the block that migrates each file creates it at this path.
-# shellcheck disable=SC2034 # read by the modules that load the runtime
-readonly \
-  VENDORED_KEY="$HAKU_RUNTIME_DIR/assets/keys/omarchy-personal-repo.pub.asc" \
-  FORKHUB_BIN="$HAKU_RUNTIME_DIR/scripts/forkhub" \
-  FORKHUB_REPO_CONFS="$HAKU_RUNTIME_DIR/assets/forkhub/repos.d" \
-  SECRETS_UNLOCK_BIN="$HAKU_RUNTIME_DIR/scripts/desbloquear-secretos"

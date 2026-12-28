@@ -37,12 +37,12 @@ assert_status "a constant cannot be reassigned" 1
 capture with_runtime -u ZROOT -u OMARCHY_WORKSPACE_DIR -u DEV_DIR -u PACMAN_CONF -u PACMAN_D -u SUDOERS_D -u FORKHUB_CONF_DIR << 'EOF'
 printf '%s\n' "$ZROOT" "$WORKSPACE_DIR" "$DEV_DIR" "$PACMAN_CONF" "$PACMAN_D" "$SUDOERS_D" "$FORKHUB_SYS_DIR"
 EOF
-assert_stdout "the system paths have their defaults" $'/z\n/z/pj-omarchy\n/z/fo-omarchy\n/etc/pacman.conf\n/etc/pacman.d\n/etc/sudoers.d\n/etc/forkhub/repos.d'
+assert_stdout "the system paths come from the settings file" $'/z\n/z/pj-omarchy\n/z/fo-omarchy\n/etc/pacman.conf\n/etc/pacman.d\n/etc/sudoers.d\n/etc/forkhub/repos.d'
 
 capture with_runtime ZROOT=/sandbox/z FORKHUB_CONF_DIR=/sandbox/forkhub << 'EOF'
 printf '%s\n' "$WORKSPACE_DIR" "$DEV_DIR" "$FORKHUB_SYS_DIR"
 EOF
-assert_stdout "the workspaces follow ZROOT" $'/sandbox/z/pj-omarchy\n/sandbox/z/fo-omarchy\n/sandbox/forkhub'
+assert_stdout "the workspaces follow an overridden ZROOT" $'/sandbox/z/pj-omarchy\n/sandbox/z/fo-omarchy\n/sandbox/forkhub'
 
 capture with_runtime OMARCHY_WORKSPACE_DIR=/sandbox/workspace << 'EOF'
 printf '%s\n' "$WORKSPACE_DIR"
@@ -55,16 +55,57 @@ EOF
 assert_stdout "the run state starts clean, except the SKIP_FORK_SYNC switch" $'false\n[]\n0\ntrue\n0\n0'
 
 capture with_runtime << 'EOF'
-printf '%s\n' "$HAKU_ROOT" "$VENDORED_KEY" "$FORKHUB_BIN" "$FORKHUB_REPO_CONFS" "$SECRETS_UNLOCK_BIN"
+printf '%s\n' "$FORKHUB_BIN" "$FORKHUB_REPO_CONFS" "$SECRETS_UNLOCK_BIN"
+if [[ -v VENDORED_KEY ]]; then
+  printf 'VENDORED_KEY is set\n'
+else
+  printf 'VENDORED_KEY is unset\n'
+fi
 EOF
-assert_stdout "the reserved paths live inside the haku repository" "$HAKU_ROOT
-$HAKU_ROOT/runtime/assets/keys/omarchy-personal-repo.pub.asc
-$HAKU_ROOT/runtime/scripts/forkhub
-$HAKU_ROOT/runtime/assets/forkhub/repos.d
-$HAKU_ROOT/runtime/scripts/desbloquear-secretos"
+assert_stdout "forkhub and secrets point at the installed duo commands" $'/usr/bin/forkhub\n/etc/forkhub/repos.d\n/usr/bin/aur-secrets\nVENDORED_KEY is unset'
 
 capture with_runtime << 'EOF'
 source "$HAKU_ROOT/runtime/lib/load.sh"
+configure_tmpdir
+configure_tmpdir
 printf 'loaded twice\n'
+printf '%s\n' "$CHANGES"
 EOF
-assert_stdout "loading the runtime twice is a no-op" "loaded twice"
+assert_status "loading twice and preparing TMPDIR twice succeeds" 0
+assert_stdout "loading twice does not repeat work or count a change" $'loaded twice\n0'
+
+settings="$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json"
+
+cp -- "$settings" "$SANDBOX/edited.json"
+jq '.runtime.signing_key.key_id = "EDITEDKEY"' "$SANDBOX/edited.json" > "$SANDBOX/edited-next.json"
+mv -- "$SANDBOX/edited-next.json" "$SANDBOX/edited.json"
+capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/edited.json" KEY_ID=forged << 'EOF'
+printf '%s\n' "$KEY_ID"
+EOF
+assert_stdout "an edited settings file changes a fixed constant, and the environment still cannot" "EDITEDKEY"
+
+jq 'del(.runtime.paths.zroot)' "$settings" > "$SANDBOX/missing-zroot.json"
+capture with_runtime -u ZROOT HAKU_CONFIG_FILE="$SANDBOX/missing-zroot.json" << 'EOF'
+printf 'resumed\n'
+EOF
+assert_status "a missing required setting aborts" 1
+assert_stdout "nothing runs after a missing setting" ""
+assert_stderr_has "the missing setting is named" "runtime.paths.zroot"
+
+capture with_runtime ZROOT=/sandbox/z HAKU_CONFIG_FILE="$SANDBOX/missing-zroot.json" << 'EOF'
+printf '%s\n' "$ZROOT"
+EOF
+assert_status "an environment override still needs the settings file to be complete" 1
+
+printf '{not json\n' > "$SANDBOX/broken.json"
+capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/broken.json" << 'EOF'
+printf 'resumed\n'
+EOF
+assert_status "invalid JSON aborts" 1
+assert_stderr_has "the invalid settings file is reported" "not a valid JSON object"
+
+capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/absent.json" << 'EOF'
+printf 'resumed\n'
+EOF
+assert_status "a missing settings file aborts" 1
+assert_stderr_has "the missing settings file is reported" "does not exist"

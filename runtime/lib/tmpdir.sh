@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # /tmp is a small tmpfs on the workstation, and large clones and builds fill
-# it. When TMPDIR is empty or /tmp, the runtime moves it to RF_TMP_ROOT
-# (default /zt/.tmp, on real disk).
+# it. When TMPDIR is empty or /tmp, the runtime moves it to RF_TMP_ROOT, or to
+# TMP_ROOT from the editable settings file when RF_TMP_ROOT is unset.
 #
 # That root is required, not best effort: if it cannot be created or written,
-# the run aborts instead of staying on /tmp. On a machine without /zt, set
-# RF_TMP_ROOT or TMPDIR to a writable directory.
+# the run aborts instead of staying on /tmp. On a machine without that root,
+# set RF_TMP_ROOT or TMPDIR to a writable directory.
 
 set -Eeuo pipefail
 
 configure_tmpdir() {
-  local tmp_root="${RF_TMP_ROOT:-/zt/.tmp}"
+  local tmp_root="${RF_TMP_ROOT:-$TMP_ROOT}"
 
   if [[ -n ${TMPDIR:-} && $TMPDIR != "/tmp" ]]; then
     return 0

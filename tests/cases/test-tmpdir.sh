@@ -56,3 +56,23 @@ EOF
   assert_status "a root that is not writable aborts" 1
   assert_stderr_has "the read-only root is reported" "[ERROR] The temporary root $SANDBOX/read-only is not writable."
 fi
+
+jq '.runtime.paths.tmp_root = "'"$SANDBOX"'/roots/from-config"' "$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json" > "$SANDBOX/tmp-root.json"
+capture with_runtime -u RF_TMP_ROOT HAKU_CONFIG_FILE="$SANDBOX/tmp-root.json" << 'EOF'
+TMPDIR=""
+configure_tmpdir
+printf '%s\n' "$TMPDIR"
+EOF
+assert_stdout "an empty TMPDIR moves to the temporary root in the settings file" "$SANDBOX/roots/from-config"
+assert_exists "the configured temporary root is created" "$SANDBOX/roots/from-config"
+
+capture with_runtime -u RF_TMP_ROOT HAKU_CONFIG_FILE="$SANDBOX/tmp-root.json" << 'EOF'
+TMPDIR=/tmp
+configure_tmpdir
+before="$(stat -c %Y "$TMPDIR")"
+configure_tmpdir
+printf '%s\n' "$TMPDIR" "$before" "$(stat -c %Y "$TMPDIR")"
+EOF
+assert_stdout "preparing TMPDIR twice keeps the configured root" "$SANDBOX/roots/from-config
+$(stat -c %Y "$SANDBOX/roots/from-config")
+$(stat -c %Y "$SANDBOX/roots/from-config")"

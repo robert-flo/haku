@@ -1,25 +1,93 @@
 #!/usr/bin/env bash
-# Runtime configuration. Every system path can be overridden from the
-# environment, so tests and containers point the runtime at a sandbox instead
-# of the real machine. The run state starts clean on every load; later stages
-# set it from their own flags.
+# Runtime configuration. System paths come from the editable settings file.
+# Every one of them can be overridden from the environment, so tests and
+# containers point the runtime at a sandbox instead of the real machine.
+# The run state starts clean on every load; later stages set it from their
+# own flags.
 
 set -Eeuo pipefail
 
+# configured_or_env <environment variable name> <jq path>
+# The environment wins when it is set and not empty; otherwise the settings
+# file supplies the value. A missing setting aborts.
+configured_or_env() {
+  local env_name="$1"
+  local path="$2"
+  local configured=""
+
+  # The settings file is required even when the environment overrides the
+  # value, so a missing setting always aborts.
+  configured="$(setting "$path")" || return 1
+  if [[ -n ${!env_name:-} ]]; then
+    printf '%s\n' "${!env_name}"
+  else
+    printf '%s\n' "$configured"
+  fi
+}
+
+# Shared workspaces are full paths in the settings file. When the environment
+# moves ZROOT and does not name the workspace, a workspace that lived under
+# the configured ZROOT keeps that place under the new ZROOT.
+workspace_path() {
+  local env_name="$1"
+  local path="$2"
+  local configured=""
+  local configured_zroot=""
+
+  configured="$(setting "$path")" || return 1
+  if [[ -n ${!env_name:-} ]]; then
+    printf '%s\n' "${!env_name}"
+    return 0
+  fi
+
+  if [[ $ZROOT_OVERRIDDEN != "true" ]]; then
+    printf '%s\n' "$configured"
+    return 0
+  fi
+
+  configured_zroot="$(setting runtime.paths.zroot)" || return 1
+  if [[ $configured == "$configured_zroot"/* ]]; then
+    printf '%s\n' "$ZROOT/${configured#"$configured_zroot"/}"
+  else
+    printf '%s\n' "$configured"
+  fi
+}
+
+ZROOT_OVERRIDDEN=false
+if [[ -n ${ZROOT:-} ]]; then
+  ZROOT_OVERRIDDEN=true
+fi
+
 # System locations.
 # shellcheck disable=SC2034 # read by the modules that load the runtime
-declare -g \
-  ZROOT="${ZROOT:-/z}" \
-  PACMAN_CONF="${PACMAN_CONF:-/etc/pacman.conf}" \
-  PACMAN_D="${PACMAN_D:-/etc/pacman.d}" \
-  SUDOERS_D="${SUDOERS_D:-/etc/sudoers.d}" \
-  FORKHUB_SYS_DIR="${FORKHUB_CONF_DIR:-/etc/forkhub/repos.d}"
-
-# Shared workspaces, under ZROOT unless the environment says otherwise.
+ZROOT="$(configured_or_env ZROOT runtime.paths.zroot)" || return 1
 # shellcheck disable=SC2034 # read by the modules that load the runtime
-declare -g \
-  WORKSPACE_DIR="${OMARCHY_WORKSPACE_DIR:-$ZROOT/pj-omarchy}" \
-  DEV_DIR="${DEV_DIR:-$ZROOT/fo-omarchy}"
+PACMAN_CONF="$(configured_or_env PACMAN_CONF runtime.paths.pacman_conf)" || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+PACMAN_D="$(configured_or_env PACMAN_D runtime.paths.pacman_d)" || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+SUDOERS_D="$(configured_or_env SUDOERS_D runtime.paths.sudoers_d)" || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+FORKHUB_SYS_DIR="$(configured_or_env FORKHUB_CONF_DIR runtime.duos.forkhub_repos_dir)" || return 1
+
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+WORKSPACE_DIR="$(workspace_path OMARCHY_WORKSPACE_DIR runtime.paths.workspace_dir)" || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+DEV_DIR="$(workspace_path DEV_DIR runtime.paths.dev_dir)" || return 1
+
+# Installed duo commands. Chezmoi orchestrates them; their files are not
+# copied into haku. The vendored signing key is not reserved here: this block
+# does not read it, and its home is decided when that file is brought in.
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+FORKHUB_BIN="$(configured_or_env FORKHUB_BIN runtime.duos.forkhub_bin)" || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+FORKHUB_REPO_CONFS="$(configured_or_env FORKHUB_REPO_CONFS runtime.duos.forkhub_repos_dir)" || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+SECRETS_UNLOCK_BIN="$(configured_or_env SECRETS_UNLOCK_BIN runtime.duos.secrets_unlock_bin)" || return 1
+
+# Temporary root used when TMPDIR is empty or /tmp. Read by configure_tmpdir.
+# shellcheck disable=SC2034 # read by runtime/lib/tmpdir.sh
+TMP_ROOT="$(configured_or_env RF_TMP_ROOT runtime.paths.tmp_root)" || return 1
 
 # Run state. SKIP_FORK_SYNC keeps its environment switch; the rest is reset.
 # shellcheck disable=SC2034 # read by the modules that load the runtime
