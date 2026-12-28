@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# TMPDIR fallback: runtime/lib/tmpdir.sh.
+
+set -Eeuo pipefail
+
+# shellcheck source=tests/lib/assert.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
+
+capture with_runtime << 'EOF'
+TMPDIR="$SANDBOX/custom"
+configure_tmpdir
+printf '%s\n' "$TMPDIR"
+EOF
+assert_stdout "a custom TMPDIR is kept" "$SANDBOX/custom"
+
+capture with_runtime << 'EOF'
+TMPDIR=""
+RF_TMP_ROOT="$SANDBOX/roots/empty"
+configure_tmpdir
+bash -c 'printf "%s\n" "$TMPDIR"'
+EOF
+assert_stdout "an empty TMPDIR moves to RF_TMP_ROOT and is exported" "$SANDBOX/roots/empty"
+assert_exists "RF_TMP_ROOT is created" "$SANDBOX/roots/empty"
+
+capture with_runtime << 'EOF'
+TMPDIR=/tmp
+RF_TMP_ROOT="$SANDBOX/roots/tmp"
+configure_tmpdir
+printf '%s\n' "$TMPDIR"
+EOF
+assert_stdout "TMPDIR=/tmp moves to RF_TMP_ROOT" "$SANDBOX/roots/tmp"
+
+touch -- "$SANDBOX/blocker"
+capture with_runtime << 'EOF'
+TMPDIR=/tmp
+RF_TMP_ROOT="$SANDBOX/blocker/tmp"
+configure_tmpdir
+printf 'resumed\n'
+EOF
+assert_status "a root that cannot be created aborts" 1
+assert_stdout "nothing runs after the creation failure" ""
+assert_stderr_has "the creation failure is reported" "[ERROR] Cannot create the temporary root $SANDBOX/blocker/tmp."
+
+if is_test_root; then
+  skip "a root that is not writable aborts" "root can write anywhere"
+else
+  mkdir -- "$SANDBOX/read-only"
+  chmod 555 "$SANDBOX/read-only"
+  capture with_runtime << 'EOF'
+TMPDIR=""
+RF_TMP_ROOT="$SANDBOX/read-only"
+configure_tmpdir
+printf 'resumed\n'
+EOF
+  chmod 755 "$SANDBOX/read-only"
+  assert_status "a root that is not writable aborts" 1
+  assert_stderr_has "the read-only root is reported" "[ERROR] The temporary root $SANDBOX/read-only is not writable."
+fi
