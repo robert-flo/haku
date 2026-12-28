@@ -127,7 +127,7 @@ For each block:
 
 1. Input. Roberto pastes a block of code from the ancestor, or points at one file or section of it.
 2. Legacy check. Before implementing, look in the legacy reference for a refactored version of that ancestor code.
-3. Base decision. The pasted block is the ancestor. A refactored version in the legacy reference is a base, not a required copy, even when it is newer. Adapt the result to what `haku` is building: keep the best of the ancestor and the best of the legacy reference, with modular code and a clear design. `ravn-wt` is the example of that modularity and organization for the chezmoi scripts.
+3. Base decision. The pasted block is the ancestor. A refactored version in the legacy reference is a base, not a required copy, even when it is newer. Adapt the result to what `haku` is building: keep the best of the ancestor and the best of the legacy reference, with modular code and a clear design. Follow "Chezmoi script design".
 4. Adaptation. Apply the migration in the matching folder of `haku`, with the minimum changes required by the current layout and conventions. Work on an isolated branch created with `ravn-wt`.
 5. Verification. Follow "Verification". Confirm that no broken references remain to files or scripts that were not migrated.
 6. Merge. Open a pull request into `dev`. `main` receives `dev` only as "Pull request history" says, and only when Roberto asks for that merge.
@@ -138,6 +138,34 @@ For each block:
    - Commit, push, and merge that prune into `master`, so those repositories stay a live inventory of what is still left to migrate, and `haku` becomes the only source of truth.
 
 Never delete code that has not been migrated. Never prune before verifying that the block already works in `haku`.
+
+### Chezmoi script design
+
+Use this design for every script migrated into chezmoi, and for every script that calls those modules. Do not introduce another layout.
+
+Language: bash.
+
+Layout, at the repository root, outside `dotfiles/`:
+
+- `bin/`: thin launchers. A launcher starts the menu or forwards one command. It does not contain the migrated logic.
+- `runtime/commands.tsv`: the command catalog. The menu and the launchers read it.
+- `runtime/scripts/`: one module per migrated command. The module contains that command's logic.
+- `runtime/lib/`: shared functions.
+- `runtime/helper/`: shared variables.
+- `tests/`: tests. `tests/run.sh` runs them.
+
+`dotfiles/.chezmoiscripts/` contains only thin `run_` entries. Each entry calls one module in `runtime/scripts/`. The folder prefixes set the order chezmoi uses.
+
+Two entries, one runtime:
+
+- The launcher in `bin/` may show the interactive menu built from `runtime/commands.tsv`, and may run one command by name. This entry works without chezmoi.
+- `chezmoi apply` runs the `run_` entries. Those entries call the module and finish. They do not show the menu and do not wait for input.
+
+A chezmoi entry locates `runtime/` through `CHEZMOI_SOURCE_DIR`. It does not locate `runtime/` from its own path, because chezmoi runs the entry from a temporary file. `CHEZMOI_SOURCE_DIR` is `dotfiles/`, so the repository root is its parent.
+
+Every entry and every module uses `set -Eeuo pipefail`. If a step fails, abort.
+
+`runtime/` and `tests/` stay outside `dotfiles/`, so chezmoi does not copy them into the home directory.
 
 ## Style
 
