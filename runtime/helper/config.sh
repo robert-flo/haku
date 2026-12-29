@@ -97,6 +97,36 @@ if [[ -n $duo_packages_text ]]; then
 fi
 unset duo_packages_text
 
+# Bootstrap prerequisites and GitHub CLI auth (stage 0.2a).
+# Fixed domain values come only from runtime.json; binaries and the TTY path
+# can be overridden from the environment for sandboxed tests.
+# shellcheck disable=SC2034 # read by runtime/lib/bootstrap.sh
+declare -ga BOOTSTRAP_PREREQ_PACKAGES=()
+bootstrap_prereqs_text="$(setting_list runtime.bootstrap.prereq_packages)" || return 1
+if [[ -n $bootstrap_prereqs_text ]]; then
+  # shellcheck disable=SC2034 # read by runtime/lib/bootstrap.sh
+  mapfile -t BOOTSTRAP_PREREQ_PACKAGES <<< "$bootstrap_prereqs_text"
+fi
+unset bootstrap_prereqs_text
+
+# shellcheck disable=SC2034 # read by runtime/lib/bootstrap.sh
+declare -ga BOOTSTRAP_TOOL_ORDER=()
+bootstrap_tools_text="$(setting_list runtime.bootstrap.tool_order)" || return 1
+if [[ -n $bootstrap_tools_text ]]; then
+  # shellcheck disable=SC2034 # read by runtime/lib/bootstrap.sh
+  mapfile -t BOOTSTRAP_TOOL_ORDER <<< "$bootstrap_tools_text"
+fi
+unset bootstrap_tools_text
+
+# shellcheck disable=SC2034 # read by runtime/lib/bootstrap.sh
+BOOTSTRAP_GH_BIN="$(configured_or_env BOOTSTRAP_GH_BIN runtime.bootstrap.gh_bin)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/bootstrap.sh
+BOOTSTRAP_GIT_SETUP_BIN="$(configured_or_env BOOTSTRAP_GIT_SETUP_BIN runtime.bootstrap.git_setup_bin)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/bootstrap.sh
+BOOTSTRAP_GIT_SETUP_SUBCOMMAND="$(setting runtime.bootstrap.git_setup_subcommand)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/bootstrap.sh
+BOOTSTRAP_TTY="$(configured_or_env BOOTSTRAP_TTY runtime.bootstrap.tty_device)" || return 1
+
 # Agent stack (stage 2). RF_SUBQ_SETUP_DIR is the same variable rf-stack-update
 # reads, so both find haku-subq-setup in the same place.
 # shellcheck disable=SC2034 # read by runtime/lib/stack.sh

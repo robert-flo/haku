@@ -36,6 +36,32 @@
       },
       "stack_update_timer": "rf-stack-update.timer"
     },
+    "bootstrap": {
+      "prereq_packages": [
+        "git",
+        "base-devel"
+      ],
+      "tool_order": [
+        "ravn-git-bare-clone",
+        "git-setup"
+      ],
+      "tools": {
+        "ravn-git-bare-clone": {
+          "package": "ravn-git-bare-clone",
+          "repo_url": "https://github.com/rf-2027/ravn-git-bare-clone-arch.git",
+          "binary": "ravn-wt"
+        },
+        "git-setup": {
+          "package": "git-setup",
+          "repo_url": "https://github.com/rf-2027/pj-domina-rf-git-setup-arch.git",
+          "binary": "git-setup"
+        }
+      },
+      "gh_bin": "gh",
+      "git_setup_bin": "git-setup",
+      "git_setup_subcommand": "setup",
+      "tty_device": "/dev/tty"
+    },
     "users": [],
     "admin_group": "wheel",
     "subq_setup": {
