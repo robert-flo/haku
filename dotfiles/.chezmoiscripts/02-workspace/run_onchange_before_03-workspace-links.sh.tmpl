@@ -16,4 +16,6 @@ source "$HAKU_ROOT/runtime/lib/load.sh"
 # shellcheck source=runtime/scripts/workspace-links.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/scripts/workspace-links.sh"
+# shellcheck disable=SC2034 # read by workspace_links_main
+ROLE="${HAKU_ROLE:-$DEFAULT_ROLE}"
 workspace_links_main
