@@ -81,6 +81,7 @@ omarchy_preflight:
   update_command: preflight-update-stub
   login_bin: sudo
   login_args: [-i, -u]
+  omarchy_conf: /etc/omarchy.conf
 EOF
 disabled_preflight_dir="$(< "$SANDBOX/disabled-preflight.dir")"
 
@@ -95,6 +96,7 @@ omarchy_preflight:
   update_command: preflight-update-stub
   login_bin: $login_bin
   login_args: [-H, -u]
+  omarchy_conf: /etc/omarchy.conf
 EOF
 custom_preflight_dir="$(< "$SANDBOX/custom-preflight.dir")"
 
