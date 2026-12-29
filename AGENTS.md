@@ -35,6 +35,8 @@ Guide for any agent or developer working in `robert-flo/haku`.
   - `attachments/`: attachments.
   - `_templates/`: Daybook templates.
 - `dotfiles/`: chezmoi. `.chezmoiroot` contains `dotfiles`.
+- `Dockerfile`, `.dockerignore`, `make/docker.mk`: privileged Arch + systemd sandbox for end-to-end checks of `dotfiles/`; see "Verification".
+- `tests/docker/`: checks that run inside the sandbox (`make docker-test`), not in `tests/run.sh`.
 - `tui/`: reserved.
 - `README.md`: minimal repository presentation.
 - `AGENTS.md`: this guide.
@@ -81,6 +83,12 @@ If the change touches the site or the vault:
    Done when: you asked, and if he said yes, that process is no longer listening.
 
 If the change is only in `dotfiles/`, `tui/`, or documentation, do not build the site and do not start the preview. `make verify` is enough. Report the file path and that command's output. `tui/` does not have its own check yet.
+
+If the change touches `dotfiles/` or `runtime/`, also run `make docker-test`. It builds the Arch sandbox image and runs `tests/docker/e2e.sh` inside a throwaway container as the unprivileged `tester` user: every `.tmpl` entry renders, the managed files apply into a clean home, the runtime base loads, and the repository test suite passes. It needs Docker on the host; it is not part of `make verify`.
+
+For a manual trial of the full `chezmoi apply` — the system-mutating stages (duos, sudoers, bootstrap, forkhub, stack) — run `make docker-run`. It boots the same image with systemd, applies the managed files, and opens a `tester` shell where `chezmoi --source /opt/haku/dotfiles apply --force` runs the stages for real inside the sandbox. Exiting the shell destroys the container.
+
+Both targets set `HAKU_SKIP_FORK_SYNC=1` inside the container, so a full apply skips the forkhub `sync-upstream` and never writes to real forks. It is the environment form of `bin/haku --skip-fork-sync`, and the only switch the chezmoi `run_` entries can see. Unset it inside the sandbox to trial the real sync.
 
 ## Pull request history
 

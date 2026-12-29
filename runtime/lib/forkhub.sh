@@ -76,8 +76,9 @@ parse_forkhub_summary() {
 
 # sync_forkhub_upstream audits and synchronizes the fork fleet against
 # upstream in a single pass using the forkhub contract documented in
-# haku-os/aur-forkhub. Only --skip-fork-sync skips execution; in DRY_RUN it
-# verifies tools and runs the read-only check flag. Missing tools or
+# haku-os/aur-forkhub. Only --skip-fork-sync / HAKU_SKIP_FORK_SYNC skips
+# execution; in DRY_RUN it verifies tools and runs the read-only check flag.
+# Missing tools or
 # unauthenticated gh abort fail-fast outside dry-run, while forkhub command
 # failures or failed>0 are logged as warnings and do not stop onboarding.
 sync_forkhub_upstream() {
@@ -87,7 +88,7 @@ sync_forkhub_upstream() {
   local -a args=()
 
   if [[ $SKIP_FORK_SYNC == "true" ]]; then
-    log_info "Omitiendo auditoría y sincronización previa de forks (--skip-fork-sync)."
+    log_info "Omitiendo auditoría y sincronización previa de forks (--skip-fork-sync / HAKU_SKIP_FORK_SYNC)."
     return 0
   fi
 

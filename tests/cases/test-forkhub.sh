@@ -141,7 +141,7 @@ sync_forkhub_upstream
 printf 'CHANGES=%s\n' "$CHANGES"
 EOF
 assert_status "--skip-fork-sync succeeds" 0
-assert_has "--skip-fork-sync logs omission" "$captured_stdout" "Omitiendo auditoría y sincronización previa de forks (--skip-fork-sync)."
+assert_has "--skip-fork-sync logs omission" "$captured_stdout" "Omitiendo auditoría y sincronización previa de forks (--skip-fork-sync / HAKU_SKIP_FORK_SYNC)."
 assert_has "--skip-fork-sync leaves CHANGES at 0" "$captured_stdout" "CHANGES=0"
 assert_eq "--skip-fork-sync does not call gh" 0 "$(line_count "$gh_calls")"
 assert_eq "--skip-fork-sync does not call forkhub" 0 "$(line_count "$forkhub_calls")"
