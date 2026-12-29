@@ -95,6 +95,9 @@ source "$HAKU_RUNTIME_DIR/lib/pacman-repo.sh"
 # shellcheck source=runtime/lib/pacman-hook.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/pacman-hook.sh"
+# shellcheck source=runtime/lib/workspace.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/workspace.sh"
 # shellcheck source=runtime/lib/duos.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/duos.sh"
