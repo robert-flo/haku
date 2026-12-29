@@ -1,0 +1,12 @@
+# Only the payload the sandbox image needs reaches the build context:
+# dotfiles/ (the chezmoi source) plus the repository siblings the runtime
+# entries call. vault/, website/, docs/ and .git stay out.
+*
+!dotfiles
+!runtime
+!bin
+!assets
+!tests
+!scripts
+!.chezmoiroot
+!README.md
