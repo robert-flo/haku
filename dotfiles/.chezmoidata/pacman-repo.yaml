@@ -10,3 +10,10 @@ pacman_repo:
     fingerprint: CD92AB07B1D24DC9A74EB60E76AFFCC217DB9FC4
   pacman_conf: /etc/pacman.conf
   pacman_d: /etc/pacman.d
+  repo_name: omarchy-personal
+  sig_level: Required DatabaseOptional
+  servers:
+    - 'https://rf-2027.github.io/omarchy-personal-repo/stable/$arch'
+    - 'https://github.com/rf-2027/omarchy-personal-repo/releases/download/pkg-stable'
+  dropin_file: omarchy-personal.conf
+  dev_flag_file: omarchy-personal-dev.flag

@@ -44,6 +44,13 @@ printf 'DEV_DIR=%s\n' "$DEV_DIR"
 printf 'RF_DOTFILES_DIR=%s\n' "$rf_dotfiles_dir"
 printf 'PACMAN_CONF=%s\n' "$PACMAN_CONF"
 printf 'PACMAN_D=%s\n' "$PACMAN_D"
+printf 'PACMAN_REPO_NAME=%s\n' "$PACMAN_REPO_NAME"
+printf 'PACMAN_REPO_SIG_LEVEL=%s\n' "$PACMAN_REPO_SIG_LEVEL"
+printf 'PACMAN_DROPIN_FILE=%s\n' "$PACMAN_DROPIN_FILE"
+printf 'PACMAN_DEV_FLAG_FILE=%s\n' "$PACMAN_DEV_FLAG_FILE"
+for server in "${PACMAN_REPO_SERVERS[@]}"; do
+  printf 'PACMAN_REPO_SERVER=%s\n' "$server"
+done
 printf 'SUDOERS_D=%s\n' "$SUDOERS_D"
 printf 'TMP_ROOT=%s\n' "$TMP_ROOT"
 printf 'PACKAGING_STATE_DIR=%s\n' "$(normalize_home "$PACKAGING_STATE_DIR")"
