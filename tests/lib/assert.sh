@@ -48,6 +48,19 @@ with_runtime() {
   env "$@" bash "$TESTS_DIR/lib/with-runtime.sh"
 }
 
+# sandbox_data <name> <file>: copies the real data to $SANDBOX/<name>, replaces
+# <file> with stdin, and prints the directory to pass as HAKU_DATA_DIR.
+sandbox_data() {
+  local dir="$SANDBOX/$1/.chezmoidata"
+
+  if [[ ! -d $dir ]]; then
+    mkdir -p -- "${dir%/*}"
+    cp -R -- "$HAKU_ROOT/dotfiles/.chezmoidata" "$dir"
+  fi
+  cat > "$dir/$2"
+  printf '%s\n' "$dir"
+}
+
 # Runs a command and keeps its stdout, stderr, and exit status for the
 # assert_status, assert_stdout, and assert_stderr_has checks.
 capture() {

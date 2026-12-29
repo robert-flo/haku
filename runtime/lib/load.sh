@@ -18,6 +18,16 @@ source "${HAKU_ROOT:?the entry must set HAKU_ROOT before loading the runtime}/ru
 # shellcheck source=runtime/lib/log.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/log.sh"
+# shellcheck source=runtime/lib/user.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/user.sh"
+resolve_invoking_user
+
+# shellcheck source=runtime/lib/config.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/config.sh"
+config_load
+
 # shellcheck source=runtime/helper/settings.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/helper/settings.sh"
@@ -28,9 +38,6 @@ source "$HAKU_RUNTIME_DIR/helper/constants.sh"
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/helper/config.sh"
 
-# shellcheck source=runtime/lib/user.sh
-# shellcheck disable=SC1091 # the sourced file is resolved at runtime
-source "$HAKU_RUNTIME_DIR/lib/user.sh"
 # shellcheck source=runtime/lib/tmpdir.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/tmpdir.sh"
@@ -58,7 +65,6 @@ source "$HAKU_RUNTIME_DIR/lib/stack.sh"
 source "$HAKU_RUNTIME_DIR/lib/preflight.sh"
 
 configure_tmpdir
-resolve_invoking_user
 register_cleanup
 
 readonly HAKU_RUNTIME_LOADED=true
