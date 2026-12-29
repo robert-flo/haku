@@ -16,4 +16,6 @@ source "$HAKU_ROOT/runtime/lib/load.sh"
 # shellcheck source=runtime/scripts/omarchy-dev-link.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/scripts/omarchy-dev-link.sh"
+# shellcheck disable=SC2034 # read by omarchy_dev_link_main
+ROLE="${HAKU_ROLE:-$DEFAULT_ROLE}"
 omarchy_dev_link_main

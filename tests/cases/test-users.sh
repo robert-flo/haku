@@ -40,6 +40,7 @@ assert_has "UNIQUE_USERS includes an extra user" "$captured_stdout" "zeta"
 
 sandbox_data base-users workstation.yaml > "$SANDBOX/base-users.dir" << 'EOF'
 workstation:
+  role: padre
   bin: /usr/bin/workstation-converge
   admin_group: wheel
   users:
@@ -88,6 +89,7 @@ assert_status "hija does not require wheel" 0
 admin_group="$(id -gn)"
 sandbox_data admin-group workstation.yaml > "$SANDBOX/admin-group.dir" << EOF
 workstation:
+  role: padre
   bin: /usr/bin/workstation-converge
   admin_group: ${admin_group}
   users: []

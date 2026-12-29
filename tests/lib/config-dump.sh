@@ -74,6 +74,7 @@ printf 'TMP_ROOT=%s\n' "$TMP_ROOT"
 printf 'PACKAGING_STATE_DIR=%s\n' "$(normalize_home "$PACKAGING_STATE_DIR")"
 printf 'VENDORED_KEY=%s\n' "$(normalize_root "$VENDORED_KEY")"
 
+printf 'DEFAULT_ROLE=%s\n' "$DEFAULT_ROLE"
 printf 'ADMIN_GROUP=%s\n' "$ADMIN_GROUP"
 printf 'BASE_USERS_COUNT=%d\n' "${#BASE_USERS[@]}"
 for user in "${BASE_USERS[@]}"; do

@@ -4,6 +4,8 @@
 
 set -Eeuo pipefail
 
+# shellcheck disable=SC2034 # read by chezmoi entry scripts
+DEFAULT_ROLE="$(config_get --env HAKU_ROLE workstation.role)" || return 1
 # shellcheck disable=SC2034 # read by runtime/lib/sudoers.sh
 WORKSTATION_CONVERGE_BIN="$(config_get --env WORKSTATION_CONVERGE_BIN workstation.bin)" || return 1
 # shellcheck disable=SC2034 # read by runtime/scripts/onboard.sh

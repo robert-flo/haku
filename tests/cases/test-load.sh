@@ -59,6 +59,16 @@ printf '%s\n' "$DRY_RUN" "[$ROLE]" "$CHANGES" "$SKIP_FORK_SYNC" "${#EXTRA_USERS[
 EOF
 assert_stdout "the run state starts clean, except the SKIP_FORK_SYNC switch" $'false\n[]\n0\ntrue\n0\n0'
 
+capture with_runtime HAKU_SKIP_FORK_SYNC=1 << 'EOF'
+printf '%s\n' "$SKIP_FORK_SYNC"
+EOF
+assert_stdout "HAKU_SKIP_FORK_SYNC=1 enables the fork-sync skip" "true"
+
+capture with_runtime HAKU_SKIP_FORK_SYNC=0 << 'EOF'
+printf '%s\n' "$SKIP_FORK_SYNC"
+EOF
+assert_stdout "HAKU_SKIP_FORK_SYNC=0 leaves fork sync enabled" "false"
+
 capture with_runtime << 'EOF'
 printf '%s\n' "$FORKHUB_BIN" "$FORKHUB_REPOS_DIR" "$SECRETS_UNLOCK_BIN" "$VENDORED_KEY"
 EOF

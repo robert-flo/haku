@@ -23,6 +23,15 @@ haku_source_dir="${HAKU_SOURCE_DIR:-}"
 # shellcheck disable=SC2034 # read by config_read in runtime/lib/config.sh
 CHEZMOI_EXECUTABLE="${CHEZMOI_EXECUTABLE:-$chezmoi_bin}"
 config_load
+role="$(config_get --env HAKU_ROLE workstation.role)"
+case "$role" in
+  padre | hija) ;;
+  *)
+    printf '✗ invalid role: %s (expected: padre or hija)\n' "$role" >&2
+    exit 1
+    ;;
+esac
+export HAKU_ROLE="$role"
 rf_dotfiles_dir="$(config_get --env RF_DOTFILES_DIR install.rf_dotfiles_dir)"
 haku_config="${HAKU_CHEZMOI_CONFIG:-${HOME}/.config/chezmoi/haku.toml}"
 haku_state="${HAKU_CHEZMOI_STATE:-${HOME}/.config/chezmoi/haku-state.boltdb}"
@@ -104,9 +113,9 @@ fi
 apply_args=(apply --force)
 if [[ $dry_run == 1 ]]; then
   apply_args+=(--dry-run)
-  printf '▶ [dry-run] applying haku from %s\n' "$haku_source_dir"
+  printf '▶ [dry-run] applying haku (%s) from %s\n' "$role" "$haku_source_dir"
 else
-  printf '▶ applying haku from %s\n' "$haku_source_dir"
+  printf '▶ applying haku (%s) from %s\n' "$role" "$haku_source_dir"
 fi
 
 haku_chezmoi "${apply_args[@]}"
