@@ -31,6 +31,14 @@ printf 'OLD_FINGERPRINT=%s\n' "$OLD_FINGERPRINT"
 printf 'META_REPO_URL=%s\n' "$META_REPO_URL"
 
 printf 'ZROOT=%s\n' "$ZROOT"
+printf 'STORAGE_BIN=%s\n' "$STORAGE_BIN"
+printf 'STORAGE_OWNER=%s\n' "$STORAGE_OWNER"
+printf 'STORAGE_GROUP=%s\n' "$STORAGE_GROUP"
+printf 'STORAGE_MODE=%s\n' "$STORAGE_MODE"
+printf 'STORAGE_MONITORING=%s\n' "$STORAGE_MONITORING"
+for pkg in "${STORAGE_BASE_PACKAGES[@]}"; do
+  printf 'STORAGE_BASE_PACKAGE=%s\n' "$pkg"
+done
 printf 'WORKSPACE_DIR=%s\n' "$WORKSPACE_DIR"
 printf 'DEV_DIR=%s\n' "$DEV_DIR"
 printf 'RF_DOTFILES_DIR=%s\n' "$rf_dotfiles_dir"

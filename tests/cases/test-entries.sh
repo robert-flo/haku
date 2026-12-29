@@ -88,9 +88,9 @@ assert_eq "changing stack.yaml changes only the rendered 01-stack entry" \
   "02-stack/run_onchange_after_01-stack.sh.tmpl" \
   "$changed"
 
-changed="$(changed_entries storage-comment storage.yaml "# no stage hashes storage")"
-assert_eq "changing storage.yaml changes no rendered entry" \
-  "" \
+changed="$(changed_entries storage-comment storage.yaml "# trigger storage re-run")"
+assert_eq "changing storage.yaml changes only the rendered 01-storage entry" \
+  "01-system/run_onchange_before_01-storage.sh.tmpl" \
   "$changed"
 
 changed="$(changed_entries preflight-comment omarchy-preflight.yaml "# no stage hashes omarchy-preflight")"
