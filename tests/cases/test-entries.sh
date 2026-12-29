@@ -103,7 +103,7 @@ assert_eq "changing pacman-repo.yaml changes only the rendered 02-keyring, 03-pa
   $'01-system/run_onchange_before_02-keyring.sh.tmpl\n01-system/run_onchange_before_03-pacman-repo.sh.tmpl\n01-system/run_onchange_before_04-pacman-hook.sh.tmpl' \
   "$changed"
 
-changed="$(changed_entries preflight-comment omarchy-preflight.yaml "# trigger omarchy-dev-link re-run")"
-assert_eq "changing omarchy-preflight.yaml changes only the rendered 04-omarchy-dev-link entry" \
-  "02-workspace/run_onchange_before_04-omarchy-dev-link.sh.tmpl" \
+changed="$(changed_entries preflight-comment omarchy-preflight.yaml "# trigger omarchy-dev-link and omarchy-hija re-run")"
+assert_eq "changing omarchy-preflight.yaml changes only the rendered 04-omarchy-dev-link and 05-omarchy-hija entries" \
+  $'02-workspace/run_onchange_before_04-omarchy-dev-link.sh.tmpl\n02-workspace/run_onchange_before_05-omarchy-hija.sh.tmpl' \
   "$changed"

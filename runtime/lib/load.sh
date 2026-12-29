@@ -117,6 +117,9 @@ source "$HAKU_RUNTIME_DIR/lib/preflight.sh"
 # shellcheck source=runtime/lib/omarchy-dev-link.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/omarchy-dev-link.sh"
+# shellcheck source=runtime/lib/omarchy-hija.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/omarchy-hija.sh"
 
 configure_tmpdir
 register_cleanup
