@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Command entry for haku onboarding: help, flags, role, users, privileges,
-# stage 0.1 (sudoers, through the workstation-converge duo), and stage 0.2a
-# (bootstrap tools and GitHub CLI auth). Later stages are not part of this
-# module yet. The runtime must already be loaded.
+# stage 0.1 (sudoers, through the workstation-converge duo), stage 0.2a
+# (bootstrap tools and GitHub CLI auth), and stage 0.3 (forkhub upstream audit
+# and sync). Later stages are not part of this module yet. The runtime must
+# already be loaded.
 
 set -Eeuo pipefail
 
@@ -83,7 +84,7 @@ parse_args() {
         shift 2
         ;;
       --skip-fork-sync)
-        # shellcheck disable=SC2034 # read by later onboarding stages
+        # shellcheck disable=SC2034 # read by runtime/lib/forkhub.sh
         SKIP_FORK_SYNC=true
         shift
         ;;
@@ -241,4 +242,5 @@ onboard_main() {
   converge_sudoers "${UNIQUE_USERS[@]}"
   ensure_bootstrap_tools
   ensure_gh_auth
+  sync_forkhub_upstream
 }

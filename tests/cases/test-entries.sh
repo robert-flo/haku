@@ -78,6 +78,11 @@ assert_eq "changing bootstrap.yaml changes only the rendered 02-bootstrap entry"
   "00-auth/run_onchange_before_02-bootstrap.sh.tmpl" \
   "$changed"
 
+changed="$(changed_entries forkhub-comment forkhub.yaml "# trigger forkhub re-run")"
+assert_eq "changing forkhub.yaml changes only the rendered 03-forkhub entry" \
+  "00-auth/run_onchange_before_03-forkhub.sh.tmpl" \
+  "$changed"
+
 changed="$(changed_entries stack-comment stack.yaml "# trigger stack re-run")"
 assert_eq "changing stack.yaml changes only the rendered 01-stack entry" \
   "02-stack/run_onchange_after_01-stack.sh.tmpl" \

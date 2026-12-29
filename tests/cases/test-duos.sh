@@ -134,4 +134,4 @@ capture stage STUB_INSTALLED="" << 'EOF'
 install_duo_packages
 EOF
 assert_status "every duo package from duos.yaml is installed" 0
-assert_eq "each duo package is built once" 2 "$(line_count "$calls")"
+assert_eq "each duo package is built once" 3 "$(line_count "$calls")"

@@ -27,4 +27,5 @@ print_log() {
 log_info() { print_log 1 34 "[INFO]" "$@"; }
 log_ok() { print_log 1 32 "[✓]" "$@"; }
 log_change() { print_log 1 33 "[CAMBIO]" "$@"; }
+log_warn() { print_log 2 33 "[WARN]" "$@"; }
 log_err() { print_log 2 31 "[ERROR]" "$@"; }
