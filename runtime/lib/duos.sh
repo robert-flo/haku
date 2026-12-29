@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Duo packages: the commands haku orchestrates (workstation-converge,
 # rf-stack-update, ...). Each duo ships its own Arch packaging repository, and
-# runtime.json names both the packages and those repositories. haku clones the
+# duos.yaml names both the packages and those repositories. haku clones the
 # packaging repository, compares its PKGBUILD version with the installed
 # package, and builds it with makepkg only when it is missing or older. The
 # duo logic itself never lives in haku.
@@ -26,17 +26,16 @@ installed_version() {
   printf '%s\n' "${line#* }"
 }
 
-# install_duo_package <package> installs or upgrades one duo package. An
+# install_duo_package <name> <repo> installs or upgrades one duo package. An
 # installed version equal to or newer than the PKGBUILD stays as it is. A clone
 # or build that fails aborts.
 install_duo_package() {
   local name="$1"
-  local repo_url=""
+  local repo_url="$2"
   local build_dir=""
   local wanted=""
   local current=""
 
-  repo_url="$(setting "runtime.duos.pkgbuild_repos.$name")" || exit 1
   build_dir="$(as_invoker mktemp -d)"
   CLEANUP_FILES+=("$build_dir")
 
@@ -61,11 +60,14 @@ install_duo_package() {
   (cd "$build_dir/$name" && as_invoker makepkg --syncdeps --install --needed --noconfirm)
 }
 
-# install_duo_packages installs every duo package from runtime.json, in order.
+# install_duo_packages installs every duo package from duos.yaml, in order.
 install_duo_packages() {
+  local entry=""
   local name=""
+  local repo_url=""
 
-  for name in "${DUO_PACKAGES[@]}"; do
-    install_duo_package "$name"
+  for entry in "${DUO_CATALOG[@]}"; do
+    IFS=$'\t' read -r name repo_url <<< "$entry"
+    install_duo_package "$name" "$repo_url"
   done
 }

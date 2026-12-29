@@ -167,28 +167,35 @@ stage() {
 }
 
 # Settings validation and overrides.
-settings="$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json"
-
-jq 'del(.runtime.bootstrap.tool_order)' "$settings" > "$SANDBOX/missing-tool-order.json"
-capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/missing-tool-order.json" << 'EOF'
+sandbox_data missing-bootstrap-tools bootstrap.yaml > "$SANDBOX/missing-bootstrap-tools.dir" << 'EOF'
+bootstrap:
+  prereq_packages: [git, base-devel]
+  gh_bin: gh
+  git_setup_bin: git-setup
+  git_setup_subcommand: setup
+  tty_device: /dev/tty
+EOF
+missing_tools_dir="$(< "$SANDBOX/missing-bootstrap-tools.dir")"
+capture with_runtime HAKU_DATA_DIR="$missing_tools_dir" << 'EOF'
 printf 'resumed\n'
 EOF
-assert_status "missing runtime.bootstrap.tool_order aborts" 1
-assert_stderr_has "the missing bootstrap setting is named" "runtime.bootstrap.tool_order"
+assert_status "missing bootstrap.tools aborts" 1
+assert_stderr_has "the missing bootstrap setting is named" "bootstrap.tools"
+assert_stderr_has "the missing bootstrap file is named" "bootstrap.yaml"
 
 capture with_runtime \
   -u BOOTSTRAP_GH_BIN -u BOOTSTRAP_GIT_SETUP_BIN -u BOOTSTRAP_TTY \
   BOOTSTRAP_GIT_SETUP_SUBCOMMAND=forged << 'EOF'
 printf '%s\n' "$BOOTSTRAP_GH_BIN" "$BOOTSTRAP_GIT_SETUP_BIN" "$BOOTSTRAP_GIT_SETUP_SUBCOMMAND" "$BOOTSTRAP_TTY"
 EOF
-assert_status "bootstrap defaults come from runtime.json and fixed subcommand ignores env" 0
-assert_stdout "bootstrap defaults match runtime.json" $'gh\ngit-setup\nsetup\n/dev/tty'
+assert_status "bootstrap defaults come from bootstrap.yaml and fixed subcommand ignores env" 0
+assert_stdout "bootstrap defaults match bootstrap.yaml" $'gh\ngit-setup\nsetup\n/dev/tty'
 
 # Idempotency: installed binary does nothing and keeps CHANGES at 0.
 capture stage << 'EOF'
 printf '%s\n' '#!/usr/bin/env bash' 'exit 0' > "$SANDBOX/installed-bin/fake-wt"
 chmod +x "$SANDBOX/installed-bin/fake-wt"
-ensure_bootstrap_tool "ravn-git-bare-clone" "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
+ensure_bootstrap_tool "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
 printf 'CHANGES=%s\n' "$CHANGES"
 EOF
 assert_status "already installed bootstrap tool succeeds" 0
@@ -200,7 +207,7 @@ assert_eq "already installed bootstrap tool never calls makepkg" 0 "$(line_count
 # Dry-run: missing binary counts a change without cloning or building.
 capture stage << 'EOF'
 DRY_RUN=true
-ensure_bootstrap_tool "ravn-git-bare-clone" "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
+ensure_bootstrap_tool "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
 printf 'CHANGES=%s\n' "$CHANGES"
 EOF
 assert_status "missing bootstrap tool in dry-run succeeds" 0
@@ -218,7 +225,7 @@ as_invoker() {
   printf '%s\n' "$*" >> "$as_invoker_log"
   env "$@"
 }
-ensure_bootstrap_tool "ravn-git-bare-clone" "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
+ensure_bootstrap_tool "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
 printf 'CHANGES=%s\n' "$CHANGES"
 EOF
 assert_status "missing bootstrap tool installs cleanly" 0
@@ -233,7 +240,7 @@ assert_missing "temporary build directory is removed on exit" "$(< "$last_build_
 
 # Real run when all prereqs exist: pacman -S is not called.
 capture stage STUB_INSTALL_BINARY="$install_bin/fake-wt" << 'EOF'
-ensure_bootstrap_tool "ravn-git-bare-clone" "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
+ensure_bootstrap_tool "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
 EOF
 assert_status "install with prereqs already present succeeds" 0
 if grep -q -- '-S --needed' "$pacman_calls"; then
@@ -243,50 +250,59 @@ pass "pacman -S is skipped when all prereqs are installed"
 
 # Fail-fast: pacman, git clone, makepkg, or missing binary after install.
 capture stage STUB_MISSING_PREREQS="git" STUB_PACMAN_FAILS=1 << 'EOF'
-ensure_bootstrap_tool "ravn-git-bare-clone" "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
+ensure_bootstrap_tool "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
 EOF
 assert_status "failing pacman prereq install aborts" 1
 assert_stderr_has "failing pacman prereq reports missing package" "No se pudieron instalar los prerrequisitos de bootstrap: git"
 assert_eq "failing pacman never clones" 0 "$(line_count "$git_calls")"
 
 capture stage STUB_GIT_FAILS=1 << 'EOF'
-ensure_bootstrap_tool "ravn-git-bare-clone" "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
+ensure_bootstrap_tool "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
 EOF
 assert_status "failing git clone aborts" 1
 assert_stderr_has "failing git clone reports repo URL" "No se pudo clonar el empaquetado de ravn-git-bare-clone"
 assert_eq "failing git clone never runs makepkg" 0 "$(line_count "$makepkg_calls")"
 
 capture stage STUB_MAKEPKG_FAILS=1 << 'EOF'
-ensure_bootstrap_tool "ravn-git-bare-clone" "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
+ensure_bootstrap_tool "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
 EOF
 assert_status "failing makepkg aborts" 1
 assert_stderr_has "failing makepkg is reported" "No se pudo construir e instalar ravn-git-bare-clone con makepkg"
 assert_missing "build directory is cleaned up after makepkg failure" "$(< "$last_build_dir")"
 
 capture stage << 'EOF'
-ensure_bootstrap_tool "ravn-git-bare-clone" "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
+ensure_bootstrap_tool "ravn-git-bare-clone" "https://example.invalid/wt.git" "fake-wt"
 EOF
 assert_status "missing binary after makepkg aborts" 1
 assert_stderr_has "missing binary after makepkg is reported" "fake-wt no quedó disponible"
 
-# ensure_bootstrap_tools reads tool_order and tools.* from runtime.json.
-jq '
-  .runtime.bootstrap.tool_order = ["tool-a", "tool-b"]
-  | .runtime.bootstrap.tools = {
-      "tool-a": {"package": "pkg-a", "repo_url": "https://example.invalid/a.git", "binary": "fake-wt"},
-      "tool-b": {"package": "pkg-b", "repo_url": "https://example.invalid/b.git", "binary": "fake-git-setup"}
-    }
-' "$settings" > "$SANDBOX/custom-tools.json"
+# ensure_bootstrap_tools reads tools as a list from bootstrap.yaml.
+sandbox_data custom-bootstrap-tools bootstrap.yaml > "$SANDBOX/custom-bootstrap-tools.dir" << 'EOF'
+bootstrap:
+  prereq_packages: [git, base-devel]
+  tools:
+    - package: pkg-a
+      repo: https://example.invalid/a.git
+      binary: fake-wt
+    - package: pkg-b
+      repo: https://example.invalid/b.git
+      binary: fake-git-setup
+  gh_bin: gh
+  git_setup_bin: git-setup
+  git_setup_subcommand: setup
+  tty_device: /dev/tty
+EOF
+custom_tools_dir="$(< "$SANDBOX/custom-bootstrap-tools.dir")"
 
-capture stage HAKU_CONFIG_FILE="$SANDBOX/custom-tools.json" << 'EOF'
+capture stage HAKU_DATA_DIR="$custom_tools_dir" << 'EOF'
 DRY_RUN=true
 ensure_bootstrap_tools
 printf 'CHANGES=%s\n' "$CHANGES"
 EOF
-assert_status "ensure_bootstrap_tools iterates custom runtime.json tools" 0
+assert_status "ensure_bootstrap_tools iterates custom bootstrap.yaml tools" 0
 assert_has "ensure_bootstrap_tools counts both missing tools" "$captured_stdout" "CHANGES=2"
-assert_has "ensure_bootstrap_tools processes tool-a" "$captured_stdout" "tool-a"
-assert_has "ensure_bootstrap_tools processes tool-b" "$captured_stdout" "tool-b"
+assert_has "ensure_bootstrap_tools processes pkg-a" "$captured_stdout" "pkg-a"
+assert_has "ensure_bootstrap_tools processes pkg-b" "$captured_stdout" "pkg-b"
 
 # ensure_gh_auth: already authenticated.
 capture stage << 'EOF'
@@ -422,7 +438,7 @@ else
 fi
 
 # Chezmoi entry: runs from a temporary copy, requires CHEZMOI_SOURCE_DIR,
-# and hashes runtime.json when rendered with chezmoi.
+# and hashes bootstrap.yaml when rendered with chezmoi.
 entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/00-auth/run_onchange_before_02-bootstrap.sh.tmpl"
 cp -- "$entry" "$SANDBOX/chezmoi-bootstrap"
 reset_calls
@@ -437,7 +453,7 @@ capture env \
   STUB_GH_AUTH_FILE="$SANDBOX/gh-authenticated" \
   BOOTSTRAP_GH_BIN="$stub_dir/gh" \
   BOOTSTRAP_GIT_SETUP_BIN="$stub_dir/git-setup" \
-  HAKU_CONFIG_FILE="$SANDBOX/custom-tools.json" \
+  HAKU_DATA_DIR="$custom_tools_dir" \
   CHEZMOI_SOURCE_DIR="$HAKU_ROOT/dotfiles" \
   bash "$SANDBOX/chezmoi-bootstrap" < /dev/null
 assert_status "the chezmoi entry runs from a temporary copy without a TTY when converged" 0
@@ -448,5 +464,5 @@ assert_status "the chezmoi entry outside chezmoi exits 1" 1
 assert_stderr_has "the chezmoi entry asks for chezmoi apply" "run this entry through chezmoi apply"
 
 rendered="$(chezmoi --source "$HAKU_ROOT" --config "$SANDBOX/no-chezmoi.toml" execute-template < "$entry")"
-settings_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json")"
-assert_has "the rendered entry carries the hash of runtime.json" "$rendered" "runtime.json hash: ${settings_hash%% *}"
+settings_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/bootstrap.yaml")"
+assert_has "the rendered entry carries the hash of bootstrap.yaml" "$rendered" "bootstrap.yaml hash: ${settings_hash%% *}"

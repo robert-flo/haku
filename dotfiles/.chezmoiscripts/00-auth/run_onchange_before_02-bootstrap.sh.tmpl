@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # chezmoi entry, stage 0.2a: bootstrap tools (ravn-git-bare-clone, git-setup)
 # and GitHub CLI authentication. It runs after sudoers (0.1) so makepkg does
-# not prompt for a password, and again whenever runtime.json changes.
+# not prompt for a password, and again whenever bootstrap.yaml changes.
 # chezmoi runs this file from a temporary copy, so the runtime is found through
 # CHEZMOI_SOURCE_DIR (dotfiles/), whose parent is the repository root.
-# runtime.json hash: {{ include ".chezmoidata/runtime.json" | sha256sum }}
+# bootstrap.yaml hash: {{ include ".chezmoidata/bootstrap.yaml" | sha256sum }}
 
 set -Eeuo pipefail
 

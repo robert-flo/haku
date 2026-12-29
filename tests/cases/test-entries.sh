@@ -63,9 +63,19 @@ changed_entries() {
   done
 }
 
+changed="$(changed_entries duos-comment duos.yaml "# trigger duos re-run")"
+assert_eq "changing duos.yaml changes only the rendered 00-duos entry" \
+  "00-auth/run_onchange_before_00-duos.sh.tmpl" \
+  "$changed"
+
 changed="$(changed_entries workstation-comment workstation.yaml "# trigger re-run")"
 assert_eq "changing workstation.yaml changes only the rendered 01-sudoers entry" \
   "00-auth/run_onchange_before_01-sudoers.sh.tmpl" \
+  "$changed"
+
+changed="$(changed_entries bootstrap-comment bootstrap.yaml "# trigger bootstrap re-run")"
+assert_eq "changing bootstrap.yaml changes only the rendered 02-bootstrap entry" \
+  "00-auth/run_onchange_before_02-bootstrap.sh.tmpl" \
   "$changed"
 
 changed="$(changed_entries storage-comment storage.yaml "# no stage hashes storage")"
