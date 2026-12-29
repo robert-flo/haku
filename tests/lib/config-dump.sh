@@ -8,6 +8,7 @@ set -Eeuo pipefail
 
 HAKU_ROOT="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.."
 # shellcheck source=runtime/lib/load.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/lib/load.sh"
 
 normalize_root() {
