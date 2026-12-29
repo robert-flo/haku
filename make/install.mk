@@ -26,7 +26,7 @@ help-install: ## Show the install target
 	@printf "\n"
 	@printf "$(CYAN)📦 Install targets$(NC)\n"
 	@printf "$(CYAN)────────────────────────────────────────────────────────────────────────────────$(NC)\n"
-	@printf "  make install              Apply haku chezmoi, then the full rf-dotfiles apply\n"
+	@printf "  make install              Run the Omarchy preflight, then apply haku chezmoi and the full rf-dotfiles apply\n"
 	@printf "\n  Set DRY_RUN=1 to preview without modifying the home.\n"
 	@printf "\n$(GREEN)  ✓ done$(NC)\n"
 	@printf "\n$(YELLOW)📋 Quick Actions:$(NC)\n"
