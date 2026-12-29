@@ -14,6 +14,7 @@
       "zroot": "/z",
       "workspace_dir": "/z/pj-omarchy",
       "dev_dir": "/z/fo-omarchy",
+      "rf_dotfiles_dir": "/z/rf-dotfiles",
       "pacman_conf": "/etc/pacman.conf",
       "pacman_d": "/etc/pacman.d",
       "sudoers_d": "/etc/sudoers.d",

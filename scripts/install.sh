@@ -3,9 +3,20 @@
 # Stops before either apply when both sources own the same destination.
 set -euo pipefail
 
+HAKU_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd -P)"
+# shellcheck source=runtime/lib/log.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/lib/log.sh"
+# shellcheck source=runtime/helper/settings.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/helper/settings.sh"
+
 chezmoi_bin="${CHEZMOI_BIN:-chezmoi}"
 haku_source_dir="${HAKU_SOURCE_DIR:-}"
-rf_dotfiles_dir="${RF_DOTFILES_DIR:-/z/rf-dotfiles}"
+rf_dotfiles_dir="$(setting runtime.paths.rf_dotfiles_dir)"
+if [[ -n ${RF_DOTFILES_DIR:-} ]]; then
+  rf_dotfiles_dir="$RF_DOTFILES_DIR"
+fi
 haku_config="${HAKU_CHEZMOI_CONFIG:-${HOME}/.config/chezmoi/haku.toml}"
 haku_state="${HAKU_CHEZMOI_STATE:-${HOME}/.config/chezmoi/haku-state.boltdb}"
 dry_run="${DRY_RUN:-0}"
