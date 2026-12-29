@@ -16,7 +16,6 @@ captured_stderr=""
 captured_status=0
 
 haku="$HAKU_ROOT/bin/haku"
-settings="$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json"
 
 capture with_runtime << 'EOF'
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
@@ -39,8 +38,16 @@ assert_eq "UNIQUE_USERS is sorted and unique" "$sorted" "$captured_stdout"
 assert_has "UNIQUE_USERS includes the invoking user" "$captured_stdout" "$(id -un)"
 assert_has "UNIQUE_USERS includes an extra user" "$captured_stdout" "zeta"
 
-jq '.runtime.users = ["root"]' "$settings" > "$SANDBOX/base-users.json"
-capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/base-users.json" << 'EOF'
+sandbox_data base-users workstation.yaml > "$SANDBOX/base-users.dir" << 'EOF'
+workstation:
+  bin: /usr/bin/workstation-converge
+  admin_group: wheel
+  users:
+    - root
+  sudoers_dir: /etc/sudoers.d
+EOF
+base_users_dir="$(< "$SANDBOX/base-users.dir")"
+capture with_runtime HAKU_DATA_DIR="$base_users_dir" << 'EOF'
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/scripts/onboard.sh"
 collect_unique_users
@@ -49,7 +56,7 @@ EOF
 assert_status "the base user list is read when --users is absent" 0
 assert_has "the configured base user is included" "$captured_stdout" "root"
 
-capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/base-users.json" << 'EOF'
+capture with_runtime HAKU_DATA_DIR="$base_users_dir" << 'EOF'
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/scripts/onboard.sh"
 parse_args --users "niri"
@@ -79,16 +86,22 @@ capture "$haku" --hija --dry-run --users nobody < /dev/null
 assert_status "hija does not require wheel" 0
 
 admin_group="$(id -gn)"
-jq --arg group "$admin_group" '.runtime.admin_group = $group' \
-  "$settings" > "$SANDBOX/admin-group.json"
+sandbox_data admin-group workstation.yaml > "$SANDBOX/admin-group.dir" << EOF
+workstation:
+  bin: /usr/bin/workstation-converge
+  admin_group: ${admin_group}
+  users: []
+  sudoers_dir: /etc/sudoers.d
+EOF
+admin_group_dir="$(< "$SANDBOX/admin-group.dir")"
 
 if ((EUID == 0)); then
   skip "missing privileges abort outside dry-run" "the test is running as root"
 else
-  capture env HAKU_CONFIG_FILE="$SANDBOX/admin-group.json" "$haku" --padre < /dev/null
+  capture env HAKU_DATA_DIR="$admin_group_dir" "$haku" --padre < /dev/null
   assert_status "a non-root run without dry-run exits 1" 1
   assert_stderr_has "the privilege check asks for sudo" "privilegios administrativos"
 fi
 
-capture env HAKU_CONFIG_FILE="$SANDBOX/admin-group.json" "$haku" --padre --dry-run < /dev/null
+capture env HAKU_DATA_DIR="$admin_group_dir" "$haku" --padre --dry-run < /dev/null
 assert_status "dry-run does not require root" 0

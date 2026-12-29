@@ -41,6 +41,21 @@ jobs:
       - name: Install Shell Quality Gate tools
         run: sudo apt-get update && sudo apt-get install --yes shellcheck shfmt
 
+      - name: Install chezmoi v2.75.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl -fsSL "https://github.com/twpayne/chezmoi/releases/download/v2.75.0/chezmoi_2.75.0_linux_amd64.tar.gz" \
+            -o "$tmp/chezmoi_2.75.0_linux_amd64.tar.gz"
+          printf '%s  %s\n' \
+            "b98d9f3b398399417924a8f999b36a3bad6f970d0758897f7299abf437e18f84" \
+            "$tmp/chezmoi_2.75.0_linux_amd64.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/chezmoi_2.75.0_linux_amd64.tar.gz" -C "$tmp" chezmoi
+          sudo install -m 0755 "$tmp/chezmoi" /usr/local/bin/chezmoi
+          chezmoi --version
+
       - name: Run Pre-Commit Hooks
         uses: pre-commit/action@v3.0.1
 

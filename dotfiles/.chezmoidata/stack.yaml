@@ -1,0 +1,8 @@
+# stack.yaml — Etapa 2: el timer del dúo rf-stack-update y la instalación de haku-subq-setup.
+stack:
+  update_timer: rf-stack-update.timer
+  subq_setup:
+    repo: https://github.com/rf-2027/haku-subq-setup.git
+    dir: /z-home-repos/repos/haku-subq-setup/master
+    make_target: install
+    check_script: bin/check-convergence.sh

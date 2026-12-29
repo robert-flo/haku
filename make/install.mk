@@ -12,7 +12,6 @@
 
 CHEZMOI_BIN ?= chezmoi
 HAKU_SOURCE_DIR ?= $(CURDIR)
-RF_DOTFILES_DIR ?= $(shell HAKU_ROOT="$(CURDIR)" bash -c 'source "$$HAKU_ROOT/runtime/lib/log.sh" && source "$$HAKU_ROOT/runtime/helper/settings.sh" && setting runtime.paths.rf_dotfiles_dir')
 HAKU_CHEZMOI_CONFIG ?= $(HOME)/.config/chezmoi/haku.toml
 HAKU_CHEZMOI_STATE ?= $(HOME)/.config/chezmoi/haku-state.boltdb
 DRY_RUN ?= 0

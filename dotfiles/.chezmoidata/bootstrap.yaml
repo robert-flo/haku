@@ -1,0 +1,16 @@
+# bootstrap.yaml — Etapa 0.2a: herramientas base y sesión de GitHub CLI.
+bootstrap:
+  prereq_packages: [git, base-devel]
+  tools:               # en orden de instalación
+    - package: ravn-git-bare-clone
+      repo: https://github.com/rf-2027/ravn-git-bare-clone-arch.git
+      binary: ravn-wt
+      ref: HEAD
+    - package: git-setup
+      repo: https://github.com/rf-2027/pj-domina-rf-git-setup-arch.git
+      binary: git-setup
+      ref: HEAD
+  gh_bin: gh
+  git_setup_bin: git-setup
+  git_setup_subcommand: setup
+  tty_device: /dev/tty

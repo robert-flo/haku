@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # chezmoi entry, stage 0.1: sudoers. It runs before packages and duos are
-# installed, and again whenever runtime.json changes. chezmoi runs this file
+# installed, and again whenever workstation.yaml changes. chezmoi runs this file
 # from a temporary copy, so the runtime is found through CHEZMOI_SOURCE_DIR
 # (dotfiles/), whose parent is the repository root.
-# runtime.json hash: {{ include ".chezmoidata/runtime.json" | sha256sum }}
+# workstation.yaml hash: {{ include ".chezmoidata/workstation.yaml" | sha256sum }}
 
 set -Eeuo pipefail
 

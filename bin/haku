@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # haku launcher. It loads the runtime base and runs the command entry:
-# help, flags, role, users, privileges, stage 0.1 (sudoers), and stage 0.2a
-# (bootstrap tools and GitHub CLI auth). Later stages are not called yet.
+# help, flags, role, users, privileges, stage 0.1 (sudoers), stage 0.2a
+# (bootstrap tools and GitHub CLI auth), and stage 0.3 (forkhub upstream audit
+# and sync). Later stages are not called yet.
 
 set -Eeuo pipefail
 
