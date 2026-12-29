@@ -1,0 +1,5 @@
+# workspace.yaml — Workspace de desarrollo del rol PADRE.
+workspace:
+  meta_repo: https://github.com/rf-2027/pj-omarchy.git
+  dir: pj-omarchy      # relativa a storage.zroot
+  dev_dir: fo-omarchy  # relativa a storage.zroot

@@ -7,15 +7,14 @@ set -Eeuo pipefail
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
 
-# capture sets these. Shellcheck does not follow the sourced helper.
+# capture sets this. Shellcheck does not follow the sourced helper.
 captured_stdout=""
-captured_stderr=""
 
 # 1. Real data loads cleanly and ignores hidden files such as .gitkeep.
 capture with_runtime << 'EOF'
 printf '%s\n' \
   "$(config_get runtime.admin_group)" \
-  "$(config_get runtime.paths.zroot)" \
+  "$(config_get storage.zroot)" \
   "$(config_file runtime.admin_group)"
 EOF
 assert_status "real data loads cleanly" 0

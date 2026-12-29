@@ -1,0 +1,3 @@
+# install.yaml — make install: la segunda fuente de chezmoi, que se aplica después de haku.
+install:
+  rf_dotfiles_dir: /z/rf-dotfiles

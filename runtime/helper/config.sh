@@ -25,42 +25,7 @@ configured_or_env() {
   fi
 }
 
-# Shared workspaces are full paths in the settings file. When the environment
-# moves ZROOT and does not name the workspace, a workspace that lived under
-# the configured ZROOT keeps that place under the new ZROOT.
-workspace_path() {
-  local env_name="$1"
-  local path="$2"
-  local configured=""
-  local configured_zroot=""
-
-  configured="$(setting "$path")" || return 1
-  if [[ -n ${!env_name:-} ]]; then
-    printf '%s\n' "${!env_name}"
-    return 0
-  fi
-
-  if [[ $ZROOT_OVERRIDDEN != "true" ]]; then
-    printf '%s\n' "$configured"
-    return 0
-  fi
-
-  configured_zroot="$(setting runtime.paths.zroot)" || return 1
-  if [[ $configured == "$configured_zroot"/* ]]; then
-    printf '%s\n' "$ZROOT/${configured#"$configured_zroot"/}"
-  else
-    printf '%s\n' "$configured"
-  fi
-}
-
-ZROOT_OVERRIDDEN=false
-if [[ -n ${ZROOT:-} ]]; then
-  ZROOT_OVERRIDDEN=true
-fi
-
 # System locations.
-# shellcheck disable=SC2034 # read by the modules that load the runtime
-ZROOT="$(configured_or_env ZROOT runtime.paths.zroot)" || return 1
 # shellcheck disable=SC2034 # read by the modules that load the runtime
 PACMAN_CONF="$(configured_or_env PACMAN_CONF runtime.paths.pacman_conf)" || return 1
 # shellcheck disable=SC2034 # read by the modules that load the runtime
@@ -69,11 +34,6 @@ PACMAN_D="$(configured_or_env PACMAN_D runtime.paths.pacman_d)" || return 1
 SUDOERS_D="$(configured_or_env SUDOERS_D runtime.paths.sudoers_d)" || return 1
 # shellcheck disable=SC2034 # read by the modules that load the runtime
 FORKHUB_SYS_DIR="$(configured_or_env FORKHUB_CONF_DIR runtime.duos.forkhub_repos_dir)" || return 1
-
-# shellcheck disable=SC2034 # read by the modules that load the runtime
-WORKSPACE_DIR="$(workspace_path OMARCHY_WORKSPACE_DIR runtime.paths.workspace_dir)" || return 1
-# shellcheck disable=SC2034 # read by the modules that load the runtime
-DEV_DIR="$(workspace_path DEV_DIR runtime.paths.dev_dir)" || return 1
 
 # Installed duo commands. Chezmoi orchestrates them; their files are not
 # copied into haku.
@@ -181,10 +141,6 @@ vendored_key_path() {
 
 # shellcheck disable=SC2034 # read by the modules that load the runtime
 VENDORED_KEY="$(vendored_key_path)" || return 1
-
-# Temporary root used when TMPDIR is empty or /tmp. Read by configure_tmpdir.
-# shellcheck disable=SC2034 # read by runtime/lib/tmpdir.sh
-TMP_ROOT="$(configured_or_env RF_TMP_ROOT runtime.paths.tmp_root)" || return 1
 
 # Base users and the administrator group come from the settings file.
 # An empty user list is valid: the command then uses only the invoking user.

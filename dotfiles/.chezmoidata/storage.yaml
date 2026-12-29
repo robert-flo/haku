@@ -1,0 +1,4 @@
+# storage.yaml — Raíces compartidas. Las crea el dúo shared_dir; haku las lee.
+storage:
+  zroot: /z            # las rutas relativas de workspace.yaml cuelgan de aquí
+  tmp_root: /zt/.tmp   # TMPDIR cuando el entorno trae /tmp o nada

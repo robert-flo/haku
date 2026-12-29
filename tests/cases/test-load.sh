@@ -85,15 +85,19 @@ printf '%s\n' "$KEY_ID"
 EOF
 assert_stdout "an edited settings file changes a fixed constant, and the environment still cannot" "EDITEDKEY"
 
-jq 'del(.runtime.paths.zroot)' "$settings" > "$SANDBOX/missing-zroot.json"
-capture with_runtime -u ZROOT HAKU_CONFIG_FILE="$SANDBOX/missing-zroot.json" << 'EOF'
+sandbox_data missing-zroot storage.yaml > "$SANDBOX/missing-zroot.dir" << 'EOF'
+storage:
+  tmp_root: /zt/.tmp
+EOF
+missing_zroot_dir="$(< "$SANDBOX/missing-zroot.dir")"
+capture with_runtime -u ZROOT HAKU_DATA_DIR="$missing_zroot_dir" << 'EOF'
 printf 'resumed\n'
 EOF
 assert_status "a missing required setting aborts" 1
 assert_stdout "nothing runs after a missing setting" ""
-assert_stderr_has "the missing setting is named" "runtime.paths.zroot"
+assert_stderr_has "the missing setting is named" "storage.zroot"
 
-capture with_runtime ZROOT=/sandbox/z HAKU_CONFIG_FILE="$SANDBOX/missing-zroot.json" << 'EOF'
+capture with_runtime ZROOT=/sandbox/z HAKU_DATA_DIR="$missing_zroot_dir" << 'EOF'
 printf '%s\n' "$ZROOT"
 EOF
 assert_status "an environment override still needs the settings file to be complete" 1
