@@ -6,8 +6,8 @@
 #
 # When the caller already is the Omarchy user, the update runs directly.
 # Otherwise it runs in a login context of that user, through the login
-# command and flags from runtime.json. Every value comes from runtime.json or
-# its environment override; a failure aborts.
+# command and flags from omarchy-preflight.yaml. Every value comes from
+# omarchy-preflight.yaml or its environment override; a failure aborts.
 
 set -Eeuo pipefail
 
@@ -31,7 +31,7 @@ preflight_flag() {
 # exist on this machine.
 require_preflight_user() {
   if ! getent passwd "$OMARCHY_PREFLIGHT_USER" > /dev/null; then
-    log_err "The Omarchy preflight user $OMARCHY_PREFLIGHT_USER does not exist. Set runtime.omarchy_preflight.user or RF_OMARCHY_USER."
+    log_err "The Omarchy preflight user $OMARCHY_PREFLIGHT_USER does not exist. Set omarchy_preflight.user or RF_OMARCHY_USER."
     exit 1
   fi
 }
@@ -57,7 +57,7 @@ preflight_main() {
     log_info "Omarchy preflight skipped by RF_SKIP_PREFLIGHT."
     return 0
   fi
-  if ! preflight_flag runtime.omarchy_preflight.enabled "$OMARCHY_PREFLIGHT_ENABLED"; then
+  if ! preflight_flag omarchy_preflight.enabled "$OMARCHY_PREFLIGHT_ENABLED"; then
     log_info "Omarchy preflight is disabled in the runtime settings."
     return 0
   fi

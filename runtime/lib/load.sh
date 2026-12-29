@@ -43,6 +43,12 @@ source "$HAKU_RUNTIME_DIR/helper/config/duos.sh"
 # shellcheck source=runtime/helper/config/bootstrap.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/helper/config/bootstrap.sh"
+# shellcheck source=runtime/helper/config/stack.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/stack.sh"
+# shellcheck source=runtime/helper/config/omarchy-preflight.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/omarchy-preflight.sh"
 
 # shellcheck source=runtime/helper/settings.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime

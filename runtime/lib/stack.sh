@@ -6,7 +6,7 @@
 # never writes a key, a harness config, or an updater rule itself.
 #
 # rf-stack-update looks for haku-subq-setup in RF_SUBQ_SETUP_DIR, so the
-# checkout lives where runtime.json says and the same variable overrides it.
+# checkout lives where stack.yaml says and the same variable overrides it.
 
 set -Eeuo pipefail
 

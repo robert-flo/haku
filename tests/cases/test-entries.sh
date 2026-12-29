@@ -78,7 +78,17 @@ assert_eq "changing bootstrap.yaml changes only the rendered 02-bootstrap entry"
   "00-auth/run_onchange_before_02-bootstrap.sh.tmpl" \
   "$changed"
 
+changed="$(changed_entries stack-comment stack.yaml "# trigger stack re-run")"
+assert_eq "changing stack.yaml changes only the rendered 01-stack entry" \
+  "02-stack/run_onchange_after_01-stack.sh.tmpl" \
+  "$changed"
+
 changed="$(changed_entries storage-comment storage.yaml "# no stage hashes storage")"
 assert_eq "changing storage.yaml changes no rendered entry" \
+  "" \
+  "$changed"
+
+changed="$(changed_entries preflight-comment omarchy-preflight.yaml "# no stage hashes omarchy-preflight")"
+assert_eq "changing omarchy-preflight.yaml changes no rendered entry" \
   "" \
   "$changed"

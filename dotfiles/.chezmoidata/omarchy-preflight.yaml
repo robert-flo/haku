@@ -1,0 +1,7 @@
+# omarchy-preflight.yaml — Omarchy se actualiza solo como este usuario, nunca en niri.
+omarchy_preflight:
+  enabled: true
+  user: omarchy
+  update_command: omarchy-update
+  login_bin: sudo
+  login_args: [-i, -u]

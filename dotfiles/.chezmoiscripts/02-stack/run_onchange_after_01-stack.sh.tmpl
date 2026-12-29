@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # chezmoi entry, stage 2: the agent stack (rf-stack-update timer and
 # haku-subq-setup install). It runs after the files are applied, and again
-# whenever runtime.json changes.
+# whenever stack.yaml changes.
 # chezmoi runs this file from a temporary copy, so the runtime is found through
 # CHEZMOI_SOURCE_DIR (dotfiles/), whose parent is the repository root.
-# runtime.json hash: {{ include ".chezmoidata/runtime.json" | sha256sum }}
+# stack.yaml hash: {{ include ".chezmoidata/stack.yaml" | sha256sum }}
 
 set -Eeuo pipefail
 

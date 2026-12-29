@@ -17,23 +17,7 @@
     "duos": {
       "forkhub_bin": "/usr/bin/forkhub",
       "forkhub_repos_dir": "/etc/forkhub/repos.d",
-      "secrets_unlock_bin": "/usr/bin/aur-secrets",
-      "stack_update_timer": "rf-stack-update.timer"
-    },
-    "subq_setup": {
-      "repo_url": "https://github.com/rf-2027/haku-subq-setup.git",
-      "dir": "/z-home-repos/repos/haku-subq-setup/master",
-      "make_target": "install"
-    },
-    "omarchy_preflight": {
-      "enabled": "true",
-      "user": "omarchy",
-      "update_command": "omarchy-update",
-      "login_bin": "sudo",
-      "login_args": [
-        "-i",
-        "-u"
-      ]
+      "secrets_unlock_bin": "/usr/bin/aur-secrets"
     }
   }
 }
