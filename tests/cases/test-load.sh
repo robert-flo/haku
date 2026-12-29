@@ -39,13 +39,13 @@ KEY_ID=forged
 EOF
 assert_status "a constant cannot be reassigned" 1
 
-capture with_runtime -u ZROOT -u OMARCHY_WORKSPACE_DIR -u DEV_DIR -u PACMAN_CONF -u PACMAN_D -u SUDOERS_D -u FORKHUB_CONF_DIR << 'EOF'
-printf '%s\n' "$ZROOT" "$WORKSPACE_DIR" "$DEV_DIR" "$PACMAN_CONF" "$PACMAN_D" "$SUDOERS_D" "$FORKHUB_SYS_DIR"
+capture with_runtime -u ZROOT -u OMARCHY_WORKSPACE_DIR -u DEV_DIR -u PACMAN_CONF -u PACMAN_D -u SUDOERS_D -u FORKHUB_REPOS_DIR << 'EOF'
+printf '%s\n' "$ZROOT" "$WORKSPACE_DIR" "$DEV_DIR" "$PACMAN_CONF" "$PACMAN_D" "$SUDOERS_D" "$FORKHUB_REPOS_DIR"
 EOF
-assert_stdout "the system paths come from the settings file" $'/z\n/z/pj-omarchy\n/z/fo-omarchy\n/etc/pacman.conf\n/etc/pacman.d\n/etc/sudoers.d\n/etc/forkhub/repos.d'
+assert_stdout "the system paths come from the configuration files" $'/z\n/z/pj-omarchy\n/z/fo-omarchy\n/etc/pacman.conf\n/etc/pacman.d\n/etc/sudoers.d\n/etc/forkhub/repos.d'
 
-capture with_runtime ZROOT=/sandbox/z FORKHUB_CONF_DIR=/sandbox/forkhub << 'EOF'
-printf '%s\n' "$WORKSPACE_DIR" "$DEV_DIR" "$FORKHUB_SYS_DIR"
+capture with_runtime ZROOT=/sandbox/z FORKHUB_REPOS_DIR=/sandbox/forkhub << 'EOF'
+printf '%s\n' "$WORKSPACE_DIR" "$DEV_DIR" "$FORKHUB_REPOS_DIR"
 EOF
 assert_stdout "the workspaces follow an overridden ZROOT" $'/sandbox/z/pj-omarchy\n/sandbox/z/fo-omarchy\n/sandbox/forkhub'
 
@@ -60,7 +60,7 @@ EOF
 assert_stdout "the run state starts clean, except the SKIP_FORK_SYNC switch" $'false\n[]\n0\ntrue\n0\n0'
 
 capture with_runtime << 'EOF'
-printf '%s\n' "$FORKHUB_BIN" "$FORKHUB_REPO_CONFS" "$SECRETS_UNLOCK_BIN" "$VENDORED_KEY"
+printf '%s\n' "$FORKHUB_BIN" "$FORKHUB_REPOS_DIR" "$SECRETS_UNLOCK_BIN" "$VENDORED_KEY"
 EOF
 assert_stdout "forkhub and secrets point at the installed duo commands, and the vendored key is the repository asset" $'/usr/bin/forkhub\n/etc/forkhub/repos.d\n/usr/bin/aur-secrets\n'"$HAKU_ROOT/assets/keys/omarchy-personal-repo.pub.asc"
 
@@ -75,15 +75,24 @@ EOF
 assert_status "loading twice and preparing TMPDIR twice succeeds" 0
 assert_stdout "loading twice does not repeat work or count a change" $'loaded twice\n0'
 
-settings="$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json"
-
-cp -- "$settings" "$SANDBOX/edited.json"
-jq '.runtime.signing_key.key_id = "EDITEDKEY"' "$SANDBOX/edited.json" > "$SANDBOX/edited-next.json"
-mv -- "$SANDBOX/edited-next.json" "$SANDBOX/edited.json"
-capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/edited.json" KEY_ID=forged << 'EOF'
+sandbox_data edited-key pacman-repo.yaml > "$SANDBOX/edited-key.dir" << 'EOF'
+pacman_repo:
+  signing_key:
+    key_id: EDITEDKEY
+    fingerprint: 14EDEAC8B295BB30CA6249A9E954119B629B58F6
+    key_url: https://rf-2027.github.io/omarchy-personal-repo/keys/omarchy-personal-repo.pub.asc
+    vendored: assets/keys/omarchy-personal-repo.pub.asc
+  retired_key:
+    key_id: 76AFFCC217DB9FC4
+    fingerprint: CD92AB07B1D24DC9A74EB60E76AFFCC217DB9FC4
+  pacman_conf: /etc/pacman.conf
+  pacman_d: /etc/pacman.d
+EOF
+edited_key_dir="$(< "$SANDBOX/edited-key.dir")"
+capture with_runtime HAKU_DATA_DIR="$edited_key_dir" KEY_ID=forged << 'EOF'
 printf '%s\n' "$KEY_ID"
 EOF
-assert_stdout "an edited settings file changes a fixed constant, and the environment still cannot" "EDITEDKEY"
+assert_stdout "an edited data file changes a fixed constant, and the environment still cannot" "EDITEDKEY"
 
 sandbox_data missing-zroot storage.yaml > "$SANDBOX/missing-zroot.dir" << 'EOF'
 storage:
@@ -93,39 +102,52 @@ missing_zroot_dir="$(< "$SANDBOX/missing-zroot.dir")"
 capture with_runtime -u ZROOT HAKU_DATA_DIR="$missing_zroot_dir" << 'EOF'
 printf 'resumed\n'
 EOF
-assert_status "a missing required setting aborts" 1
-assert_stdout "nothing runs after a missing setting" ""
-assert_stderr_has "the missing setting is named" "storage.zroot"
+assert_status "a missing required value aborts" 1
+assert_stdout "nothing runs after a missing value" ""
+assert_stderr_has "the missing value is named" "storage.zroot"
 
 capture with_runtime ZROOT=/sandbox/z HAKU_DATA_DIR="$missing_zroot_dir" << 'EOF'
 printf '%s\n' "$ZROOT"
 EOF
-assert_status "an environment override still needs the settings file to be complete" 1
+assert_status "an environment override still needs the data file to be complete" 1
 
-printf '{not json\n' > "$SANDBOX/broken.json"
-capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/broken.json" << 'EOF'
-printf 'resumed\n'
+sandbox_data missing-key-path pacman-repo.yaml > "$SANDBOX/missing-key-path.dir" << 'EOF'
+pacman_repo:
+  signing_key:
+    key_id: E954119B629B58F6
+    fingerprint: 14EDEAC8B295BB30CA6249A9E954119B629B58F6
+    key_url: https://rf-2027.github.io/omarchy-personal-repo/keys/omarchy-personal-repo.pub.asc
+    vendored: assets/keys/missing.pub.asc
+  retired_key:
+    key_id: 76AFFCC217DB9FC4
+    fingerprint: CD92AB07B1D24DC9A74EB60E76AFFCC217DB9FC4
+  pacman_conf: /etc/pacman.conf
+  pacman_d: /etc/pacman.d
 EOF
-assert_status "invalid JSON aborts" 1
-assert_stderr_has "the invalid settings file is reported" "not a valid JSON object"
-
-capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/absent.json" << 'EOF'
-printf 'resumed\n'
-EOF
-assert_status "a missing settings file aborts" 1
-assert_stderr_has "the missing settings file is reported" "does not exist"
-
-jq '.runtime.paths.vendored_key = "assets/keys/missing.pub.asc"' "$settings" > "$SANDBOX/missing-key-path.json"
-capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/missing-key-path.json" << 'EOF'
+missing_key_dir="$(< "$SANDBOX/missing-key-path.dir")"
+capture with_runtime HAKU_DATA_DIR="$missing_key_dir" << 'EOF'
 printf 'resumed\n'
 EOF
 assert_status "a missing vendored key aborts" 1
 assert_stdout "nothing runs after a missing vendored key" ""
-assert_stderr_has "the missing vendored key is reported" "The vendored public key $HAKU_ROOT/assets/keys/missing.pub.asc does not exist."
+assert_stderr_has "the missing vendored key is reported" "the vendored public key $HAKU_ROOT/assets/keys/missing.pub.asc does not exist."
 
-jq 'del(.runtime.paths.vendored_key)' "$settings" > "$SANDBOX/no-vendored-setting.json"
-capture with_runtime HAKU_CONFIG_FILE="$SANDBOX/no-vendored-setting.json" << 'EOF'
+sandbox_data no-vendored-key pacman-repo.yaml > "$SANDBOX/no-vendored-key.dir" << 'EOF'
+pacman_repo:
+  signing_key:
+    key_id: E954119B629B58F6
+    fingerprint: 14EDEAC8B295BB30CA6249A9E954119B629B58F6
+    key_url: https://rf-2027.github.io/omarchy-personal-repo/keys/omarchy-personal-repo.pub.asc
+  retired_key:
+    key_id: 76AFFCC217DB9FC4
+    fingerprint: CD92AB07B1D24DC9A74EB60E76AFFCC217DB9FC4
+  pacman_conf: /etc/pacman.conf
+  pacman_d: /etc/pacman.d
+EOF
+no_vendored_dir="$(< "$SANDBOX/no-vendored-key.dir")"
+capture with_runtime HAKU_DATA_DIR="$no_vendored_dir" << 'EOF'
 printf 'resumed\n'
 EOF
-assert_status "a missing vendored key setting aborts" 1
-assert_stderr_has "the missing vendored key setting is named" "runtime.paths.vendored_key"
+assert_status "a missing vendored key entry aborts" 1
+assert_stderr_has "the missing vendored key entry is named" "pacman_repo.signing_key.vendored"
+assert_stderr_has "the missing vendored key entry names the file" "pacman-repo.yaml"

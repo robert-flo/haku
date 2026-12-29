@@ -4,4 +4,5 @@ workstation:
   bin: /usr/bin/workstation-converge
   admin_group: wheel
   users: []            # usuarios base además de quien invoca; vacío = solo quien invoca
+  disposable_users: []
   sudoers_dir: /etc/sudoers.d

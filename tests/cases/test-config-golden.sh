@@ -21,12 +21,11 @@ dump_scenario() {
     -u PACMAN_CONF \
     -u PACMAN_D \
     -u SUDOERS_D \
-    -u FORKHUB_CONF_DIR \
     -u OMARCHY_WORKSPACE_DIR \
     -u DEV_DIR \
     -u RF_DOTFILES_DIR \
     -u FORKHUB_BIN \
-    -u FORKHUB_REPO_CONFS \
+    -u FORKHUB_REPOS_DIR \
     -u SECRETS_UNLOCK_BIN \
     -u WORKSTATION_CONVERGE_BIN \
     -u BOOTSTRAP_GH_BIN \
@@ -42,7 +41,6 @@ dump_scenario() {
     -u RF_OMARCHY_LOGIN_BIN \
     -u VENDORED_KEY \
     -u RF_TMP_ROOT \
-    -u HAKU_CONFIG_FILE \
     -u HAKU_DATA_DIR \
     "$@" \
     bash "$TESTS_DIR/lib/config-dump.sh"

@@ -172,8 +172,17 @@ Every entry and every module uses `set -Eeuo pipefail`. If a step fails, abort.
 - Put repository assets in `assets/` at the repository root.
 - Keep `assets/` outside `dotfiles/` and outside `runtime/`.
 - Store the public signing key at `assets/keys/omarchy-personal-repo.pub.asc`.
-- Read asset paths from `dotfiles/.chezmoidata/runtime.json`.
+- Read asset paths from `dotfiles/.chezmoidata/pacman-repo.yaml`.
 - Keep duo package files, such as forkhub configs and the secrets suite, in their installed packages. Chezmoi orchestrates those installed commands.
+
+### Configuration
+
+- Store editable configuration in `dotfiles/.chezmoidata/`, one file per domain.
+- Each file owns one top-level key: its own filename without extension, with `-` written as `_` (for example, `pacman-repo.yaml` owns `pacman_repo`).
+- Bash reads configuration through `runtime/lib/config.sh` (`config_get`, `config_path`, `config_array`); chezmoi templates read it through `{{ .<domain>.<key> }}`.
+- Values are strings or booleans; write numbers in quotes.
+- Never write a literal home directory; `~/` resolves to the invoking user's home.
+- `chezmoi` is required to read the configuration.
 
 ## Style
 

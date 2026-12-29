@@ -10,7 +10,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
 # capture sets this. Shellcheck does not follow the sourced helper.
 captured_stdout=""
 
-# 1. Real data loads cleanly and ignores hidden files such as .gitkeep.
+# 1. Real data loads cleanly.
 capture with_runtime << 'EOF'
 printf '%s\n' \
   "$(config_get workstation.admin_group)" \
@@ -257,7 +257,7 @@ assert_status "PATH without chezmoi aborts" 1
 assert_stdout "nothing runs when chezmoi is missing" ""
 assert_stderr_has "missing chezmoi prints the install command" "sudo pacman -S --needed chezmoi"
 
-# 11. An HAKU_DATA_DIR that does not end in .chezmoidata aborts.
+# 11. An HAKU_DATA_DIR that does not exist or does not end in .chezmoidata aborts.
 bad_dir="$SANDBOX/not-chezmoidata"
 mkdir -p -- "$bad_dir"
 capture with_runtime HAKU_DATA_DIR="$bad_dir" << 'EOF'
@@ -266,3 +266,68 @@ EOF
 assert_status "HAKU_DATA_DIR not ending in .chezmoidata aborts" 1
 assert_stdout "nothing runs after bad HAKU_DATA_DIR" ""
 assert_stderr_has "bad HAKU_DATA_DIR is reported" "is not a .chezmoidata directory."
+
+capture with_runtime HAKU_DATA_DIR="$SANDBOX/absent/.chezmoidata" << 'EOF'
+printf 'resumed\n'
+EOF
+assert_status "missing HAKU_DATA_DIR aborts" 1
+assert_stdout "nothing runs after missing HAKU_DATA_DIR" ""
+assert_stderr_has "missing HAKU_DATA_DIR is reported" "is not a .chezmoidata directory."
+
+# 12. Future domains (synchub, grown storage and workstation, secrets.bundle)
+# load and resolve from the real data files, and secrets.bundle resolves under
+# the invoking user's home even when HOME points elsewhere.
+capture with_runtime HOME="$other_home" << 'EOF'
+[[ $USER_HOME != "$HOME" ]] || {
+  printf 'expected USER_HOME != HOME (%s)\n' "$USER_HOME" >&2
+  exit 1
+}
+declare -ga timers=() watchers=() monitored=() units=() disposable=()
+config_array timers synchub.timers
+config_array watchers synchub.watchers
+config_array monitored storage.monitored_dirs
+config_array units storage.watcher_units
+config_array disposable workstation.disposable_users
+IFS=,
+printf '%s\n' \
+  "owner=$(config_file synchub.bin)" \
+  "synchub.bin=$(config_get synchub.bin)" \
+  "synchub.config_file=$(config_get synchub.config_file)" \
+  "synchub.remote_section=$(config_get synchub.remote_section)" \
+  "synchub.btrfs_attach_unit=$(config_get synchub.btrfs_attach_unit)" \
+  "synchub.timers=${timers[*]}" \
+  "synchub.watchers=${watchers[*]}" \
+  "storage.monitored_dirs=${monitored[*]}" \
+  "storage.watcher_units=${units[*]}" \
+  "storage.rclone_mount.cloud_dir=$(config_get storage.rclone_mount.cloud_dir)" \
+  "storage.rclone_mount.config_file=$(config_get storage.rclone_mount.config_file)" \
+  "storage.rclone_mount.remote_section=$(config_get storage.rclone_mount.remote_section)" \
+  "storage.rclone_mount.unit=$(config_get storage.rclone_mount.unit)" \
+  "workstation.disposable_users=${#disposable[@]}" \
+  "secrets.bundle.raw=$(config_get secrets.bundle)" \
+  "secrets.bundle.path=$(config_path secrets.bundle /anchor)" \
+  "USER_HOME=$USER_HOME"
+EOF
+assert_status "future domain files load and resolve" 0
+future_user_home="${captured_stdout##*USER_HOME=}"
+future_values="${captured_stdout%$'\n'USER_HOME=*}"
+cat > "$SANDBOX/expected-future.txt" << EOF
+owner=synchub.yaml
+synchub.bin=/usr/bin/synchub
+synchub.config_file=/etc/rclone/rclone.conf
+synchub.remote_section=gdrive
+synchub.btrfs_attach_unit=synchub-btrfs-attach.service
+synchub.timers=boveda,idalia,tries,uploads-gracie,vaughan
+synchub.watchers=tries
+storage.monitored_dirs=/z,/z-drive,/z-home-repos,/zt,/z/android-projects,/opt/android-sdk
+storage.watcher_units=z-perms,z-drive-perms,z-home-repos-perms,zt-perms,android-projects-perms,android-sdk-perms
+storage.rclone_mount.cloud_dir=/z-drive/cloud
+storage.rclone_mount.config_file=/etc/rclone/rclone.conf
+storage.rclone_mount.remote_section=gdrive
+storage.rclone_mount.unit=rclone-gdrive-mount.service
+workstation.disposable_users=0
+secrets.bundle.raw=~/.local/share/haku-secrets/bundle.age
+secrets.bundle.path=${future_user_home}/.local/share/haku-secrets/bundle.age
+EOF
+expected_future="$(< "$SANDBOX/expected-future.txt")"
+assert_eq "future domains and secrets.bundle resolve to expected values" "$expected_future" "$future_values"
