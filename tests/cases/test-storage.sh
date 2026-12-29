@@ -113,7 +113,12 @@ fi
 mv -- "$STUB_STATE_FILE.new" "$STUB_STATE_FILE"
 EOF
 
-chmod +x -- "$stub_dir/pacman" "$stub_dir/stat" "$stub_dir/getfacl" "$stub_dir/shared_dir"
+cat > "$stub_dir/sudo" << 'EOF'
+#!/usr/bin/env bash
+exec "$@"
+EOF
+
+chmod +x -- "$stub_dir/pacman" "$stub_dir/stat" "$stub_dir/getfacl" "$stub_dir/shared_dir" "$stub_dir/sudo"
 
 run_storage() {
   local zroot="$1"

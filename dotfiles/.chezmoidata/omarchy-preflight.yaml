@@ -2,7 +2,7 @@
 omarchy_preflight:
   enabled: true
   user: omarchy
-  update_command: omarchy-update
+  update_command: omarchy-update -y
   login_bin: sudo
   login_args: [-i, -u]
   omarchy_conf: /etc/omarchy.conf

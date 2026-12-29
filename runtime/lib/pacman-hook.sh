@@ -206,7 +206,7 @@ sync_pacman_db() {
     fi
     log_change "[CAMBIO] Sincronizando base de datos [${PACMAN_REPO_NAME}] con pacman -Sy..."
     CHANGES=$((CHANGES + 1))
-    run pacman -Sy
+    run as_root pacman -Sy
   else
     log_ok "[✓] ya el repositorio ${PACMAN_REPO_NAME} y la base de datos de pacman están sincronizados."
   fi

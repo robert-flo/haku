@@ -4,6 +4,7 @@
 # credentials or real repositories.
 
 set -Eeuo pipefail
+unset HAKU_SKIP_FORK_SYNC
 
 # shellcheck source=tests/lib/assert.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
@@ -125,6 +126,7 @@ stage() {
   with_runtime \
     -u FORKHUB_BIN \
     -u FORKHUB_CONF_DIR \
+    -u HAKU_SKIP_FORK_SYNC \
     HAKU_DATA_DIR="$custom_forkhub_dir" \
     BOOTSTRAP_GH_BIN="$stub_dir/gh" \
     STUB_FORKHUB_CALLS="$forkhub_calls" \
