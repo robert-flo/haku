@@ -2,3 +2,7 @@
 forkhub:
   bin: /usr/bin/forkhub
   repos_dir: /etc/forkhub/repos.d
+  sync_args:
+    - sync-upstream
+    - --all
+  check_flag: --check

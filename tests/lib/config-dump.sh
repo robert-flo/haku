@@ -8,6 +8,7 @@ set -Eeuo pipefail
 
 HAKU_ROOT="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.."
 # shellcheck source=runtime/lib/load.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/lib/load.sh"
 
 normalize_root() {
@@ -48,6 +49,10 @@ done
 
 printf 'FORKHUB_BIN=%s\n' "$FORKHUB_BIN"
 printf 'FORKHUB_REPOS_DIR=%s\n' "$FORKHUB_REPOS_DIR"
+for arg in "${FORKHUB_SYNC_ARGS[@]}"; do
+  printf 'FORKHUB_SYNC_ARG=%s\n' "$arg"
+done
+printf 'FORKHUB_CHECK_FLAG=%s\n' "$FORKHUB_CHECK_FLAG"
 printf 'SECRETS_UNLOCK_BIN=%s\n' "$SECRETS_UNLOCK_BIN"
 printf 'WORKSTATION_CONVERGE_BIN=%s\n' "$WORKSTATION_CONVERGE_BIN"
 for entry in "${DUO_CATALOG[@]}"; do
