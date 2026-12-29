@@ -46,7 +46,11 @@ if [[ ${1:-} == "-Sy" ]]; then
   touch -- "$STUB_SYNC_DB"
 fi
 EOF
-chmod +x -- "$stub_dir/pacman"
+cat > "$stub_dir/sudo" << 'EOF'
+#!/usr/bin/env bash
+exec "$@"
+EOF
+chmod +x -- "$stub_dir/pacman" "$stub_dir/sudo"
 
 write_legacy_conf() {
   cat > "$pacman_conf" << 'EOF'

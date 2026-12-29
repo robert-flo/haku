@@ -42,8 +42,8 @@ ensure_pacman_dropin() {
   if [[ $DRY_RUN == "true" ]]; then
     run install -m 644 "$tmp_dropin" "$dropin_target"
   else
-    mkdir -p -- "$PACMAN_D"
-    install -m 644 "$tmp_dropin" "$dropin_target"
+    as_root_for_path "$PACMAN_D" mkdir -p -- "$PACMAN_D"
+    as_root_for_path "$PACMAN_D" install -m 644 "$tmp_dropin" "$dropin_target"
   fi
 }
 
@@ -64,8 +64,8 @@ ensure_pacman_dev_flag() {
       if [[ $DRY_RUN == "true" ]]; then
         run touch "$dev_flag"
       else
-        mkdir -p -- "$PACMAN_D"
-        touch "$dev_flag"
+        as_root_for_path "$PACMAN_D" mkdir -p -- "$PACMAN_D"
+        as_root_for_path "$PACMAN_D" touch "$dev_flag"
       fi
       ;;
     hija)
@@ -74,7 +74,7 @@ ensure_pacman_dev_flag() {
         CHANGES=$((CHANGES + 1))
         # shellcheck disable=SC2034 # shared run state read by subsequent stages
         PACMAN_CONFIG_CHANGED=true
-        run rm -f -- "$dev_flag"
+        run as_root_for_path "$PACMAN_D" rm -f -- "$dev_flag"
       else
         log_ok "[✓] ya el flag de desarrollo ${dev_flag} no está presente."
       fi

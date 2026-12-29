@@ -23,6 +23,30 @@ as_root() {
   fi
 }
 
+# Runs a command directly when already root or when path (or its nearest
+# existing parent) is writable by the caller; elevates with sudo otherwise.
+# Keeps sandbox unit tests sudo-free while real /etc or /z mutations elevate.
+as_root_for_path() {
+  local probe="$1"
+  shift
+
+  if is_root; then
+    "$@"
+    return $?
+  fi
+
+  while [[ ! -e $probe && $probe != "/" && $probe == */* ]]; do
+    probe="${probe%/*}"
+    [[ -n $probe ]] || probe="/"
+  done
+
+  if [[ -w $probe ]]; then
+    "$@"
+  else
+    sudo "$@"
+  fi
+}
+
 # Runs a command as the invoking user, with that user's HOME. Root under sudo
 # drops back to the caller; anyone else runs the command as is. Both branches
 # go through env, so leading VAR=value words work the same way.
