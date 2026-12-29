@@ -447,10 +447,6 @@ capture env -u CHEZMOI_SOURCE_DIR bash "$SANDBOX/chezmoi-bootstrap" < /dev/null
 assert_status "the chezmoi entry outside chezmoi exits 1" 1
 assert_stderr_has "the chezmoi entry asks for chezmoi apply" "run this entry through chezmoi apply"
 
-if command -v chezmoi > /dev/null; then
-  rendered="$(chezmoi execute-template --source "$HAKU_ROOT" < "$entry")"
-  settings_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json")"
-  assert_has "the rendered entry carries the hash of runtime.json" "$rendered" "runtime.json hash: ${settings_hash%% *}"
-else
-  skip "the rendered entry carries the hash of runtime.json" "chezmoi is not installed"
-fi
+rendered="$(chezmoi --source "$HAKU_ROOT" --config "$SANDBOX/no-chezmoi.toml" execute-template < "$entry")"
+settings_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json")"
+assert_has "the rendered entry carries the hash of runtime.json" "$rendered" "runtime.json hash: ${settings_hash%% *}"

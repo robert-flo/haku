@@ -2,7 +2,7 @@
 # Stage 0.1 of onboarding: sudoers. The convergence itself lives in the
 # installed workstation-converge duo (--sudoers-only): %wheel precedence and
 # the NOPASSWD rules per user. haku only orchestrates it: it passes the users
-# and the sudoers directory from runtime.json and never writes a rule itself.
+# and the sudoers directory from workstation.yaml and never writes a rule itself.
 
 set -Eeuo pipefail
 

@@ -34,6 +34,9 @@ source "$HAKU_RUNTIME_DIR/helper/config/storage.sh"
 # shellcheck source=runtime/helper/config/workspace.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/helper/config/workspace.sh"
+# shellcheck source=runtime/helper/config/workstation.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/workstation.sh"
 
 # shellcheck source=runtime/helper/settings.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime

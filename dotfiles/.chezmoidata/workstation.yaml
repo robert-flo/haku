@@ -1,0 +1,7 @@
+# workstation.yaml — Usuarios y sudoers. Los ejecuta el dúo workstation-converge.
+# El administrador siempre es quien invoca haku; no se escribe aquí.
+workstation:
+  bin: /usr/bin/workstation-converge
+  admin_group: wheel
+  users: []            # usuarios base además de quien invoca; vacío = solo quien invoca
+  sudoers_dir: /etc/sudoers.d

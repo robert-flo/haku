@@ -32,14 +32,20 @@ EOF
 assert_stdout "a role flag skips the menu" "hija"
 
 admin_group="$(id -gn)"
-jq --arg group "$admin_group" '.runtime.admin_group = $group' \
-  "$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json" > "$SANDBOX/admin-group.json"
+sandbox_data admin-group workstation.yaml > "$SANDBOX/admin-group.dir" << EOF
+workstation:
+  bin: /usr/bin/workstation-converge
+  admin_group: ${admin_group}
+  users: []
+  sudoers_dir: /etc/sudoers.d
+EOF
+admin_group_dir="$(< "$SANDBOX/admin-group.dir")"
 
 run_menu() {
   local answers="$1"
   local output="$SANDBOX/menu.out"
   local status=0
-  printf '%s' "$answers" | script -qefc "env HAKU_CONFIG_FILE=\"$SANDBOX/admin-group.json\" \"$haku\" --dry-run" "$output" > /dev/null || status=$?
+  printf '%s' "$answers" | script -qefc "env HAKU_DATA_DIR=\"$admin_group_dir\" \"$haku\" --dry-run" "$output" > /dev/null || status=$?
   # shellcheck disable=SC2034 # read by assert_status
   captured_status=$status
   captured_stdout="$(< "$output")"

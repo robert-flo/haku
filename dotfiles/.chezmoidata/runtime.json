@@ -12,14 +12,12 @@
     "paths": {
       "pacman_conf": "/etc/pacman.conf",
       "pacman_d": "/etc/pacman.d",
-      "sudoers_d": "/etc/sudoers.d",
       "vendored_key": "assets/keys/omarchy-personal-repo.pub.asc"
     },
     "duos": {
       "forkhub_bin": "/usr/bin/forkhub",
       "forkhub_repos_dir": "/etc/forkhub/repos.d",
       "secrets_unlock_bin": "/usr/bin/aur-secrets",
-      "workstation_converge_bin": "/usr/bin/workstation-converge",
       "packages": [
         "workstation-converge",
         "rf-stack-update"
@@ -56,8 +54,6 @@
       "git_setup_subcommand": "setup",
       "tty_device": "/dev/tty"
     },
-    "users": [],
-    "admin_group": "wheel",
     "subq_setup": {
       "repo_url": "https://github.com/rf-2027/haku-subq-setup.git",
       "dir": "/z-home-repos/repos/haku-subq-setup/master",

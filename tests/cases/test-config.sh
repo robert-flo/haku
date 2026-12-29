@@ -13,12 +13,12 @@ captured_stdout=""
 # 1. Real data loads cleanly and ignores hidden files such as .gitkeep.
 capture with_runtime << 'EOF'
 printf '%s\n' \
-  "$(config_get runtime.admin_group)" \
+  "$(config_get workstation.admin_group)" \
   "$(config_get storage.zroot)" \
-  "$(config_file runtime.admin_group)"
+  "$(config_file workstation.admin_group)"
 EOF
 assert_status "real data loads cleanly" 0
-assert_stdout "real data returns runtime values and file owner" $'wheel\n/z\nruntime.json'
+assert_stdout "real data returns runtime values and file owner" $'wheel\n/z\nworkstation.yaml'
 
 # 2. A file that trespasses into another domain aborts and names file and keys.
 sandbox_data trespass storage.yaml > "$SANDBOX/trespass.dir" << 'EOF'
@@ -234,14 +234,14 @@ chezmoi_home="$SANDBOX/chezmoi-home"
 mkdir -p -- "$chezmoi_home/.config/chezmoi"
 cat > "$chezmoi_home/.config/chezmoi/chezmoi.toml" << 'EOF'
 [data]
-[data.runtime]
+[data.workstation]
 admin_group = "hijacked"
 [data.sample]
 env_val = "hijacked"
 EOF
 capture with_runtime HAKU_DATA_DIR="$sample_dir" HOME="$chezmoi_home" << 'EOF'
 printf '%s\n' \
-  "$(config_get runtime.admin_group)" \
+  "$(config_get workstation.admin_group)" \
   "$(config_get sample.env_val)"
 EOF
 assert_status "personal chezmoi.toml is ignored" 0
