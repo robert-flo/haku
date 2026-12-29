@@ -13,3 +13,5 @@ SUBQ_SETUP_REPO_URL="$(config_get --env SUBQ_SETUP_REPO_URL stack.subq_setup.rep
 SUBQ_SETUP_DIR="$(config_get --env RF_SUBQ_SETUP_DIR stack.subq_setup.dir)" || return 1
 # shellcheck disable=SC2034 # read by runtime/lib/stack.sh
 SUBQ_SETUP_TARGET="$(config_get --env SUBQ_SETUP_TARGET stack.subq_setup.make_target)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/stack.sh
+SUBQ_SETUP_CHECK_SCRIPT="$(config_get --env SUBQ_SETUP_CHECK_SCRIPT stack.subq_setup.check_script)" || return 1

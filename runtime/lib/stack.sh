@@ -62,15 +62,58 @@ ensure_subq_setup_checkout() {
   git clone --quiet "$SUBQ_SETUP_REPO_URL" "$SUBQ_SETUP_DIR"
 }
 
-# run_subq_setup runs make SUBQ_SETUP_TARGET in the checkout. A failure, such
-# as a passphrase that does not unlock the inventory, aborts.
+# run_subq_setup checks convergence with SUBQ_SETUP_CHECK_SCRIPT before
+# running make SUBQ_SETUP_TARGET in the checkout. Exit 0 means converged;
+# exit 1 reports drift and runs install (outside dry-run); exit >=2 aborts.
 run_subq_setup() {
   require_invoking_user_session
   ensure_subq_setup_checkout
-  if [[ $DRY_RUN == "true" ]]; then
-    log_change "make -C $SUBQ_SETUP_DIR $SUBQ_SETUP_TARGET (dry-run: no se ejecuta)."
+  if [[ $DRY_RUN == "true" ]] && ! git -C "$SUBQ_SETUP_DIR" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
     return 0
   fi
-  log_change "Ejecutando make $SUBQ_SETUP_TARGET en $SUBQ_SETUP_DIR..."
-  make -C "$SUBQ_SETUP_DIR" "$SUBQ_SETUP_TARGET"
+
+  local check_path=""
+  if [[ $SUBQ_SETUP_CHECK_SCRIPT == /* ]]; then
+    check_path="$SUBQ_SETUP_CHECK_SCRIPT"
+  else
+    check_path="$SUBQ_SETUP_DIR/$SUBQ_SETUP_CHECK_SCRIPT"
+  fi
+
+  if [[ ! -f $check_path ]]; then
+    log_err "No se encontró el chequeo de convergencia en $check_path."
+    exit 2
+  fi
+  if [[ ! -x $check_path ]]; then
+    log_err "El chequeo de convergencia en $check_path no es ejecutable."
+    exit 2
+  fi
+
+  local check_output=""
+  local check_rc=0
+  check_output="$("$check_path" 2>&1)" || check_rc=$?
+
+  if ((check_rc == 0)); then
+    log_ok "[✓] haku-subq-setup ya está convergido."
+    return 0
+  fi
+
+  if ((check_rc == 1)); then
+    CHANGES=$((CHANGES + 1))
+    if [[ -n $check_output ]]; then
+      printf '%s\n' "$check_output"
+    fi
+    if [[ $DRY_RUN == "true" ]]; then
+      log_change "haku-subq-setup tiene drift; ejecutaría make -C $SUBQ_SETUP_DIR $SUBQ_SETUP_TARGET (dry-run: no se ejecuta)."
+      return 0
+    fi
+    log_change "Ejecutando make $SUBQ_SETUP_TARGET en $SUBQ_SETUP_DIR..."
+    make -C "$SUBQ_SETUP_DIR" "$SUBQ_SETUP_TARGET"
+    return 0
+  fi
+
+  if [[ -n $check_output ]]; then
+    printf '%s\n' "$check_output" >&2
+  fi
+  log_err "Falló el chequeo de convergencia $check_path (exit $check_rc)."
+  exit "$check_rc"
 }
