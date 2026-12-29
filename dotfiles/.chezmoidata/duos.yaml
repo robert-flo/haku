@@ -9,3 +9,6 @@ duos:
   - name: forkhub
     repo: https://github.com/haku-os/aur-forkhub-arch.git
     ref: HEAD
+  - name: shared_dir
+    repo: https://github.com/haku-os/aur-shared_dir-arch.git
+    ref: HEAD

@@ -3,6 +3,12 @@ storage:
   zroot: /z            # las rutas relativas de workspace.yaml cuelgan de aquí
   tmp_root: /zt/.tmp   # TMPDIR cuando el entorno trae /tmp o nada
   packaging_state_dir: ~/.local/state/haku/packaging # SHA remoto de la última build de dúos y bootstrap
+  bin: /usr/bin/shared_dir
+  base_packages: [acl, git]
+  owner: root
+  group: wheel
+  mode: "2770"
+  monitoring: false
   monitored_dirs: [/z, /z-drive, /z-home-repos, /zt, /z/android-projects, /opt/android-sdk]
   watcher_units: [z-perms, z-drive-perms, z-home-repos-perms, zt-perms, android-projects-perms, android-sdk-perms]
   rclone_mount: {cloud_dir: /z-drive/cloud, config_file: /etc/rclone/rclone.conf, remote_section: gdrive, unit: rclone-gdrive-mount.service}
