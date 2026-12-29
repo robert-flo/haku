@@ -30,7 +30,11 @@ DOCKER_TEST_USER ?= tester
 # Interactive docker exec / shell teardown often returns 130 (SIGINT). That is
 # a normal end of the trial, not a Make failure — docker-run always cleans up
 # and exits 0 after the inspection shell.
-DOCKER_RUN_FLAGS := --privileged --cgroupns=host --volume /sys/fs/cgroup:/sys/fs/cgroup:rw
+#
+# HAKU_SKIP_FORK_SYNC=1 is set on the container so a full chezmoi apply inside
+# skips the forkhub sync-upstream: the trial must never write to real forks.
+DOCKER_RUN_FLAGS := --privileged --cgroupns=host --volume /sys/fs/cgroup:/sys/fs/cgroup:rw \
+	--env HAKU_SKIP_FORK_SYNC=1
 DOCKER_READY_TIMEOUT ?= 30
 
 .PHONY: help-docker docker-build docker-run docker-test docker-clean docker-clean-all
@@ -77,6 +81,7 @@ docker-test: ## Run the dotfiles end-to-end checks in a fresh container
 	@docker run --rm \
 	  --user "$(DOCKER_TEST_USER)" \
 	  --env HOME="/home/$(DOCKER_TEST_USER)" \
+	  --env HAKU_SKIP_FORK_SYNC=1 \
 	  --workdir /opt/haku \
 	  "$(DOCKER_IMAGE)" \
 	  bash /opt/haku/tests/docker/e2e.sh

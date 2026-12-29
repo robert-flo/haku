@@ -88,6 +88,8 @@ If the change touches `dotfiles/` or `runtime/`, also run `make docker-test`. It
 
 For a manual trial of the full `chezmoi apply` — the system-mutating stages (duos, sudoers, bootstrap, forkhub, stack) — run `make docker-run`. It boots the same image with systemd, applies the managed files, and opens a `tester` shell where `chezmoi --source /opt/haku/dotfiles apply --force` runs the stages for real inside the sandbox. Exiting the shell destroys the container.
 
+Both targets set `HAKU_SKIP_FORK_SYNC=1` inside the container, so a full apply skips the forkhub `sync-upstream` and never writes to real forks. It is the environment form of `bin/haku --skip-fork-sync`, and the only switch the chezmoi `run_` entries can see. Unset it inside the sandbox to trial the real sync.
+
 ## Pull request history
 
 - An auxiliary branch may have many commits. Keep it linear.

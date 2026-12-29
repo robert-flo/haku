@@ -36,6 +36,7 @@ Opciones Adicionales:
   --only-user <user>    Con --full, converge todas las capas (01-07) con paridad 100%
                         pero creando y aprovisionando un único perfil de escritorio (ej. niri)
   --skip-fork-sync      Omite la auditoría y sincronización previa de forks contra upstream
+                        (equivalente al entorno HAKU_SKIP_FORK_SYNC=1)
   --full                Converge todas las capas
   -n, --dry-run         Simulación: audita y muestra acciones sin modificar el sistema
   -h, --help            Muestra esta ayuda
