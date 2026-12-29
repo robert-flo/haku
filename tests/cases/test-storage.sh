@@ -120,6 +120,7 @@ run_storage() {
   local dry_run="${2:-false}"
   shift 2
 
+  # shellcheck disable=SC2016 # expanded by the inner bash -c process
   env \
     PATH="$stub_dir:$PATH" \
     ZROOT="$zroot" \
@@ -202,6 +203,7 @@ assert_stderr_has "mode error explains aur-shared_dir constraint" "2770"
 
 # 5. Missing shared_dir binary aborts fail-fast when convergence is needed.
 : > "$state_file"
+# shellcheck disable=SC2016 # expanded by the inner bash -c process
 capture env \
   PATH="$stub_dir:$PATH" \
   ZROOT="$SANDBOX/z-missing-bin" \
