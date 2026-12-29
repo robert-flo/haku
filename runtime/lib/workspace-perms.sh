@@ -58,11 +58,11 @@ ensure_workspace_permissions() {
 
   log_change "[CAMBIO] Reconciliando permisos y ACLs en ${WORKSPACE_DIR} (${drift_reason})..."
   CHANGES=$((CHANGES + 1))
-  run chown -R "${INVOKING_USER}:${STORAGE_GROUP}" "$WORKSPACE_DIR"
-  run find "$WORKSPACE_DIR" -type d -exec chmod g+rwxs {} +
-  run find "$WORKSPACE_DIR" -type f -exec chmod g+rw {} +
-  run setfacl -R -m "g:${STORAGE_GROUP}:rwx" "$WORKSPACE_DIR"
-  run setfacl -R -d -m "g:${STORAGE_GROUP}:rwx" "$WORKSPACE_DIR"
+  run as_root_for_path "$WORKSPACE_DIR" chown -R "${INVOKING_USER}:${STORAGE_GROUP}" "$WORKSPACE_DIR"
+  run as_root_for_path "$WORKSPACE_DIR" find "$WORKSPACE_DIR" -type d -exec chmod g+rwxs {} +
+  run as_root_for_path "$WORKSPACE_DIR" find "$WORKSPACE_DIR" -type f -exec chmod g+rw {} +
+  run as_root_for_path "$WORKSPACE_DIR" setfacl -R -m "g:${STORAGE_GROUP}:rwx" "$WORKSPACE_DIR"
+  run as_root_for_path "$WORKSPACE_DIR" setfacl -R -d -m "g:${STORAGE_GROUP}:rwx" "$WORKSPACE_DIR"
 }
 
 # Stage 2.6: ensures core.fileMode=false on sub-repositories (maxdepth 2) and

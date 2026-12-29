@@ -10,6 +10,7 @@
 #   make install            Apply haku (padre) + rf-dotfiles (alias de install-padre)
 #   make install-padre      Apply haku as PADRE + rf-dotfiles
 #   make install-hija       Apply haku as HIJA + rf-dotfiles
+#   make install-as         Run make install as USER=<local-user> (bare-metal E2E)
 #   make install DRY_RUN=1  Preview without modifying the home
 
 CHEZMOI_BIN ?= chezmoi
@@ -18,7 +19,7 @@ HAKU_CHEZMOI_CONFIG ?= $(HOME)/.config/chezmoi/haku.toml
 HAKU_CHEZMOI_STATE ?= $(HOME)/.config/chezmoi/haku-state.boltdb
 DRY_RUN ?= 0
 
-.PHONY: help-install preflight install install-padre install-hija
+.PHONY: help-install preflight install install-padre install-hija install-as
 
 # ═══════════════════════════════════════════════════════════════
 # 📦 HELP-INSTALL - Show the install targets
@@ -30,6 +31,7 @@ help-install: ## Show the install targets
 	@printf "  make install              Alias of make install-padre (PADRE role + rf-dotfiles)\n"
 	@printf "  make install-padre        Run preflight, apply haku as PADRE, then rf-dotfiles\n"
 	@printf "  make install-hija         Run preflight, apply haku as HIJA, then rf-dotfiles\n"
+	@printf "  make install-as           Run make install as USER=<local-user> (bare-metal E2E)\n"
 	@printf "\n  Set DRY_RUN=1 to preview without modifying the home.\n"
 	@printf "\n$(GREEN)  ✓ done$(NC)\n"
 	@printf "\n$(YELLOW)📋 Quick Actions:$(NC)\n"
@@ -68,3 +70,17 @@ install-hija: preflight ## Apply haku chezmoi as HIJA, then the full rf-dotfiles
 	HAKU_CHEZMOI_STATE="$(HAKU_CHEZMOI_STATE)" \
 	DRY_RUN="$(DRY_RUN)" \
 	"$(CURDIR)/scripts/install.sh"
+
+# Run the full installer as another local user without inheriting the caller's
+# git directory or graphical display sockets.
+# Usage: make install-as USER=niri-classic [SKIP_PREFLIGHT=1] [SKIP_FORK_SYNC=1]
+install-as: ## Run make install as USER=<local-user> with clean D-Bus/runtime env
+	@test -n "$(USER)" || { printf "$(RED)USER is required (e.g. make install-as USER=niri-classic)$(NC)\n"; exit 1; }
+	@uid="$$(id -u "$(USER)")" && \
+	cd / && sudo -u "$(USER)" -H env \
+		-u DISPLAY -u WAYLAND_DISPLAY \
+		$(if $(filter 1,$(SKIP_PREFLIGHT)),RF_SKIP_PREFLIGHT=true,) \
+		$(if $(filter 1,$(SKIP_FORK_SYNC)),HAKU_SKIP_FORK_SYNC=1,) \
+		XDG_RUNTIME_DIR="/run/user/$$uid" \
+		DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$$uid/bus" \
+		$(MAKE) -C "$(CURDIR)" DRY_RUN="$(DRY_RUN)" install

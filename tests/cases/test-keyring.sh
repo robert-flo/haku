@@ -104,7 +104,12 @@ case "$cmd" in
 esac
 EOF
 
-chmod +x -- "$stub_dir/gpg" "$stub_dir/curl" "$stub_dir/pacman-key"
+cat > "$stub_dir/sudo" << 'EOF'
+#!/usr/bin/env bash
+exec "$@"
+EOF
+
+chmod +x -- "$stub_dir/gpg" "$stub_dir/curl" "$stub_dir/pacman-key" "$stub_dir/sudo"
 
 run_keyring() {
   local dry_run="${1:-false}"
