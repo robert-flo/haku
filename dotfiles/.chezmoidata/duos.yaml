@@ -1,0 +1,6 @@
+# duos.yaml — Catálogo de dúos que haku instala, en orden, desde su repo de empaquetado.
+duos:
+  - name: workstation-converge
+    repo: https://github.com/robert-flo/aur-workstation-converge-arch.git
+  - name: rf-stack-update
+    repo: https://github.com/robert-flo/aur-stack-update-arch.git

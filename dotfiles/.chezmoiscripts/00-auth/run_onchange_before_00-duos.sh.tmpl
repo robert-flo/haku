@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # chezmoi entry, stage 0.0: duo packages. It runs before the sudoers
-# stage, which needs workstation-converge, and again whenever runtime.json
+# stage, which needs workstation-converge, and again whenever duos.yaml
 # changes.
 # chezmoi runs this file from a temporary copy, so the runtime is found through
 # CHEZMOI_SOURCE_DIR (dotfiles/), whose parent is the repository root.
-# runtime.json hash: {{ include ".chezmoidata/runtime.json" | sha256sum }}
+# duos.yaml hash: {{ include ".chezmoidata/duos.yaml" | sha256sum }}
 
 set -Eeuo pipefail
 

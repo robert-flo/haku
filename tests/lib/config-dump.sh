@@ -45,8 +45,8 @@ printf 'FORKHUB_SYS_DIR=%s\n' "$FORKHUB_SYS_DIR"
 printf 'FORKHUB_REPO_CONFS=%s\n' "$FORKHUB_REPO_CONFS"
 printf 'SECRETS_UNLOCK_BIN=%s\n' "$SECRETS_UNLOCK_BIN"
 printf 'WORKSTATION_CONVERGE_BIN=%s\n' "$WORKSTATION_CONVERGE_BIN"
-for pkg in "${DUO_PACKAGES[@]}"; do
-  repo_url="$(setting "runtime.duos.pkgbuild_repos.$pkg")"
+for entry in "${DUO_CATALOG[@]}"; do
+  IFS=$'\t' read -r pkg repo_url <<< "$entry"
   printf 'DUO=%s %s\n' "$pkg" "$repo_url"
 done
 printf 'STACK_UPDATE_TIMER=%s\n' "$STACK_UPDATE_TIMER"
@@ -54,10 +54,8 @@ printf 'STACK_UPDATE_TIMER=%s\n' "$STACK_UPDATE_TIMER"
 for pkg in "${BOOTSTRAP_PREREQ_PACKAGES[@]}"; do
   printf 'BOOTSTRAP_PREREQ=%s\n' "$pkg"
 done
-for tool in "${BOOTSTRAP_TOOL_ORDER[@]}"; do
-  pkg="$(setting "runtime.bootstrap.tools.${tool}.package")"
-  repo_url="$(setting "runtime.bootstrap.tools.${tool}.repo_url")"
-  bin="$(setting "runtime.bootstrap.tools.${tool}.binary")"
+for tool in "${BOOTSTRAP_TOOLS[@]}"; do
+  IFS=$'\t' read -r pkg repo_url bin <<< "$tool"
   printf 'BOOTSTRAP_TOOL=%s %s %s\n' "$pkg" "$repo_url" "$bin"
 done
 printf 'BOOTSTRAP_GH_BIN=%s\n' "$BOOTSTRAP_GH_BIN"
