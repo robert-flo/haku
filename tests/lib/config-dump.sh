@@ -37,6 +37,7 @@ printf 'PACMAN_CONF=%s\n' "$PACMAN_CONF"
 printf 'PACMAN_D=%s\n' "$PACMAN_D"
 printf 'SUDOERS_D=%s\n' "$SUDOERS_D"
 printf 'TMP_ROOT=%s\n' "$TMP_ROOT"
+printf 'PACKAGING_STATE_DIR=%s\n' "$(normalize_home "$PACKAGING_STATE_DIR")"
 printf 'VENDORED_KEY=%s\n' "$(normalize_root "$VENDORED_KEY")"
 
 printf 'ADMIN_GROUP=%s\n' "$ADMIN_GROUP"
@@ -50,8 +51,8 @@ printf 'FORKHUB_REPOS_DIR=%s\n' "$FORKHUB_REPOS_DIR"
 printf 'SECRETS_UNLOCK_BIN=%s\n' "$SECRETS_UNLOCK_BIN"
 printf 'WORKSTATION_CONVERGE_BIN=%s\n' "$WORKSTATION_CONVERGE_BIN"
 for entry in "${DUO_CATALOG[@]}"; do
-  IFS=$'\t' read -r pkg repo_url <<< "$entry"
-  printf 'DUO=%s %s\n' "$pkg" "$repo_url"
+  IFS=$'\t' read -r pkg repo_url ref <<< "$entry"
+  printf 'DUO=%s %s %s\n' "$pkg" "$repo_url" "$ref"
 done
 printf 'STACK_UPDATE_TIMER=%s\n' "$STACK_UPDATE_TIMER"
 
@@ -59,8 +60,8 @@ for pkg in "${BOOTSTRAP_PREREQ_PACKAGES[@]}"; do
   printf 'BOOTSTRAP_PREREQ=%s\n' "$pkg"
 done
 for tool in "${BOOTSTRAP_TOOLS[@]}"; do
-  IFS=$'\t' read -r pkg repo_url bin <<< "$tool"
-  printf 'BOOTSTRAP_TOOL=%s %s %s\n' "$pkg" "$repo_url" "$bin"
+  IFS=$'\t' read -r pkg repo_url bin ref <<< "$tool"
+  printf 'BOOTSTRAP_TOOL=%s %s %s %s\n' "$pkg" "$repo_url" "$bin" "$ref"
 done
 printf 'BOOTSTRAP_GH_BIN=%s\n' "$BOOTSTRAP_GH_BIN"
 printf 'BOOTSTRAP_GIT_SETUP_BIN=%s\n' "$BOOTSTRAP_GIT_SETUP_BIN"

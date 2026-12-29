@@ -58,6 +58,7 @@ sandbox_data tmp-root storage.yaml > "$SANDBOX/tmp-root.dir" << EOF
 storage:
   zroot: /z
   tmp_root: $SANDBOX/roots/from-config
+  packaging_state_dir: $SANDBOX/packaging-state
 EOF
 tmp_root_dir="$(< "$SANDBOX/tmp-root.dir")"
 capture with_runtime -u RF_TMP_ROOT HAKU_DATA_DIR="$tmp_root_dir" << 'EOF'

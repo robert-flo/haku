@@ -74,6 +74,9 @@ source "$HAKU_RUNTIME_DIR/lib/cleanup.sh"
 # shellcheck source=runtime/lib/sudoers.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/sudoers.sh"
+# shellcheck source=runtime/lib/packaging.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/packaging.sh"
 # shellcheck source=runtime/lib/bootstrap.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/bootstrap.sh"
