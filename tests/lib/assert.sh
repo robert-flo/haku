@@ -17,13 +17,19 @@ export SANDBOX TMPDIR="$SANDBOX/tmp" LC_ALL=C
 mkdir -- "$TMPDIR"
 trap 'chmod -R u+w -- "$SANDBOX" && rm -rf -- "$SANDBOX"' EXIT
 
-# No scenario needs the workstation-converge duo installed or reaches the real
-# sudoers directory: stage 0.1 calls this stub, which reports sudoers as
-# converged, and SUDOERS_D points inside the sandbox.
+# No scenario needs the workstation-converge duo or bootstrap tools installed,
+# nor reaches the real sudoers directory or GitHub auth: stage 0.1 and stage
+# 0.2a call these sandbox stubs, which report converged/authenticated state.
 mkdir -- "$SANDBOX/duo-bin"
-printf '%s\n' '#!/usr/bin/env bash' 'exit 0' > "$SANDBOX/duo-bin/workstation-converge"
-chmod +x "$SANDBOX/duo-bin/workstation-converge"
-export WORKSTATION_CONVERGE_BIN="$SANDBOX/duo-bin/workstation-converge" SUDOERS_D="$SANDBOX/sudoers.d"
+for stub_cmd in workstation-converge ravn-wt git-setup gh; do
+  printf '%s\n' '#!/usr/bin/env bash' 'exit 0' > "$SANDBOX/duo-bin/$stub_cmd"
+  chmod +x "$SANDBOX/duo-bin/$stub_cmd"
+done
+export WORKSTATION_CONVERGE_BIN="$SANDBOX/duo-bin/workstation-converge" \
+  SUDOERS_D="$SANDBOX/sudoers.d" \
+  BOOTSTRAP_GH_BIN="$SANDBOX/duo-bin/gh" \
+  BOOTSTRAP_GIT_SETUP_BIN="$SANDBOX/duo-bin/git-setup" \
+  PATH="$PATH:$SANDBOX/duo-bin"
 
 pass() { printf '  ✓ %s\n' "$1"; }
 fail() {

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Command entry for haku onboarding: help, flags, role, users, privileges, and
-# stage 0.1 (sudoers, through the workstation-converge duo). Later stages are
-# not part of this module yet. The runtime must already be loaded.
+# Command entry for haku onboarding: help, flags, role, users, privileges,
+# stage 0.1 (sudoers, through the workstation-converge duo), and stage 0.2a
+# (bootstrap tools and GitHub CLI auth). Later stages are not part of this
+# module yet. The runtime must already be loaded.
 
 set -Eeuo pipefail
 
@@ -238,4 +239,6 @@ onboard_main() {
   validate_users
   require_privileges
   converge_sudoers "${UNIQUE_USERS[@]}"
+  ensure_bootstrap_tools
+  ensure_gh_auth
 }
