@@ -46,6 +46,10 @@ printf 'WORKSPACE_PJ_CLI=%s\n' "$WORKSPACE_PJ_CLI"
 printf 'WORKSPACE_CLONE_SCRIPT=%s\n' "$WORKSPACE_CLONE_SCRIPT"
 printf 'WORKSPACE_CODE_FILE=%s\n' "$WORKSPACE_CODE_FILE"
 printf 'WORKSPACE_GITHUB_BASE_URL=%s\n' "$WORKSPACE_GITHUB_BASE_URL"
+for entry in "${WORKSPACE_SYMLINKS[@]}"; do
+  IFS=$'\t' read -r link_rel target_rel <<< "$entry"
+  printf 'WORKSPACE_SYMLINK=%s -> %s\n' "$link_rel" "$target_rel"
+done
 printf 'RF_DOTFILES_DIR=%s\n' "$rf_dotfiles_dir"
 printf 'PACMAN_CONF=%s\n' "$PACMAN_CONF"
 printf 'PACMAN_D=%s\n' "$PACMAN_D"

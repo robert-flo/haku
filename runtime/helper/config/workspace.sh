@@ -20,3 +20,6 @@ WORKSPACE_CLONE_SCRIPT="$(config_get workspace.clone_fallback_script)" || return
 WORKSPACE_CODE_FILE="$(config_get workspace.code_workspace_file)" || return 1
 # shellcheck disable=SC2034 # read by runtime/lib/workspace.sh
 WORKSPACE_GITHUB_BASE_URL="$(config_get workspace.github_base_url)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/workspace-links.sh
+declare -ga WORKSPACE_SYMLINKS=()
+config_array WORKSPACE_SYMLINKS workspace.symlinks link target || return 1

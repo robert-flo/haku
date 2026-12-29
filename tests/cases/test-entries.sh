@@ -89,13 +89,13 @@ assert_eq "changing stack.yaml changes only the rendered 01-stack entry" \
   "$changed"
 
 changed="$(changed_entries storage-comment storage.yaml "# trigger storage re-run")"
-assert_eq "changing storage.yaml changes only the rendered 01-storage and 02-workspace-perms entries" \
-  $'01-system/run_onchange_before_01-storage.sh.tmpl\n02-workspace/run_onchange_before_02-workspace-perms.sh.tmpl' \
+assert_eq "changing storage.yaml changes only the rendered 01-storage, 02-workspace-perms, and 02-workspace-links entries" \
+  $'01-system/run_onchange_before_01-storage.sh.tmpl\n02-workspace/run_onchange_before_02-workspace-perms.sh.tmpl\n02-workspace/run_onchange_before_03-workspace-links.sh.tmpl' \
   "$changed"
 
 changed="$(changed_entries workspace-comment workspace.yaml "# trigger workspace re-run")"
 assert_eq "changing workspace.yaml changes only the rendered 02-workspace entries" \
-  $'02-workspace/run_onchange_before_01-workspace.sh.tmpl\n02-workspace/run_onchange_before_02-workspace-perms.sh.tmpl' \
+  $'02-workspace/run_onchange_before_01-workspace.sh.tmpl\n02-workspace/run_onchange_before_02-workspace-perms.sh.tmpl\n02-workspace/run_onchange_before_03-workspace-links.sh.tmpl' \
   "$changed"
 
 changed="$(changed_entries pacman-repo-comment pacman-repo.yaml "# trigger keyring, pacman-repo, and pacman-hook re-run")"
