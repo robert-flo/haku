@@ -91,10 +91,6 @@ sample:
       bin: bad-bin
 EOF
 sample_dir="$(< "$SANDBOX/sample.dir")"
-sandbox_data sample omarchy-preflight.yaml > /dev/null << 'EOF'
-omarchy_preflight:
-  enabled: true
-EOF
 sandbox_data sample .hidden-note > /dev/null << 'EOF'
 ignored: yes
 EOF
