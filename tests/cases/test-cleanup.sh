@@ -57,3 +57,18 @@ EOF
 assert_status "TERM stops the run" 143
 assert_missing "TERM runs the cleanup" "$SANDBOX/terminated"
 assert_missing "the run does not resume after TERM" "$SANDBOX/resumed"
+
+# Double load and second cleanup run leave no residual mutations.
+touch -- "$SANDBOX/double-cleanup"
+capture with_runtime << 'EOF'
+CLEANUP_FILES=("$SANDBOX/double-cleanup")
+cleanup
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/lib/cleanup.sh"
+register_cleanup
+cleanup
+printf 'CHANGES=%s\n' "$CHANGES"
+EOF
+assert_status "double load and repeated cleanup succeed" 0
+assert_changes "double load and repeated cleanup keep CHANGES at 0" 0
+assert_missing "double cleanup leaves registered path absent" "$SANDBOX/double-cleanup"

@@ -12,7 +12,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
 stub_dir="$SANDBOX/preflight-bin"
 calls="$SANDBOX/preflight.calls"
 mkdir -p -- "$stub_dir"
-login_bin="$(jq -r '.runtime.omarchy_preflight.login_bin' "$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json")"
+login_bin="$(with_runtime -u RF_OMARCHY_LOGIN_BIN <<< 'config_get omarchy_preflight.login_bin')"
 
 cat > "$stub_dir/$login_bin" << 'EOF'
 #!/usr/bin/env bash
@@ -38,7 +38,7 @@ entry="$HAKU_ROOT/runtime/scripts/preflight.sh"
 run_entry() {
   rm -f -- "$calls"
   touch -- "$calls"
-  capture env PATH="$stub_dir:$PATH" STUB_CALLS="$calls" "$@" bash "$entry"
+  capture env "$@" PATH="$stub_dir:$PATH" STUB_CALLS="$calls" bash "$entry"
 }
 
 run_entry RF_OMARCHY_USER="$login_user" RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
@@ -73,3 +73,33 @@ assert_eq "disabled runs nothing" "" "$(< "$calls")"
 run_entry RF_SKIP_PREFLIGHT=maybe RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
 assert_status "an invalid skip value aborts" 1
 assert_eq "invalid skip runs nothing" "" "$(< "$calls")"
+
+sandbox_data disabled-preflight omarchy-preflight.yaml > "$SANDBOX/disabled-preflight.dir" << 'EOF'
+omarchy_preflight:
+  enabled: false
+  user: omarchy
+  update_command: preflight-update-stub
+  login_bin: sudo
+  login_args: [-i, -u]
+EOF
+disabled_preflight_dir="$(< "$SANDBOX/disabled-preflight.dir")"
+
+run_entry -u RF_OMARCHY_PREFLIGHT_ENABLED HAKU_DATA_DIR="$disabled_preflight_dir"
+assert_status "boolean enabled: false in omarchy-preflight.yaml skips" 0
+assert_eq "boolean disabled preflight runs nothing" "" "$(< "$calls")"
+
+sandbox_data custom-preflight omarchy-preflight.yaml > "$SANDBOX/custom-preflight.dir" << EOF
+omarchy_preflight:
+  enabled: true
+  user: $login_user
+  update_command: preflight-update-stub
+  login_bin: $login_bin
+  login_args: [-H, -u]
+EOF
+custom_preflight_dir="$(< "$SANDBOX/custom-preflight.dir")"
+
+run_entry \
+  -u RF_OMARCHY_PREFLIGHT_ENABLED -u RF_OMARCHY_USER -u RF_OMARCHY_UPDATE_COMMAND -u RF_OMARCHY_LOGIN_BIN \
+  HAKU_DATA_DIR="$custom_preflight_dir"
+assert_status "custom omarchy-preflight.yaml runs through login command" 0
+assert_eq "custom login_args from omarchy-preflight.yaml" "login -H -u $login_user preflight-update-stub" "$(< "$calls")"

@@ -1,0 +1,12 @@
+# pacman-repo.yaml — Repo pacman omarchy-personal: llaves de firma y rutas de pacman.
+pacman_repo:
+  signing_key:
+    key_id: E954119B629B58F6
+    fingerprint: 14EDEAC8B295BB30CA6249A9E954119B629B58F6
+    key_url: https://rf-2027.github.io/omarchy-personal-repo/keys/omarchy-personal-repo.pub.asc
+    vendored: assets/keys/omarchy-personal-repo.pub.asc   # relativa a la raíz de haku
+  retired_key:
+    key_id: 76AFFCC217DB9FC4
+    fingerprint: CD92AB07B1D24DC9A74EB60E76AFFCC217DB9FC4
+  pacman_conf: /etc/pacman.conf
+  pacman_d: /etc/pacman.d

@@ -13,17 +13,11 @@ set -Eeuo pipefail
 # bootstrap_bin_available <binary> succeeds when binary is executable (path)
 # or resolves on PATH (name).
 bootstrap_bin_available() {
-  local binary="$1"
-
-  if [[ $binary == */* ]]; then
-    [[ -x $binary ]]
-  else
-    command -v "$binary" > /dev/null 2>&1
-  fi
+  packaging_bin_available "$1"
 }
 
 # ensure_bootstrap_prereqs installs only the missing pacman prerequisite
-# packages declared in runtime.bootstrap.prereq_packages. Fails fast on error.
+# packages declared in bootstrap.prereq_packages. Fails fast on error.
 ensure_bootstrap_prereqs() {
   local pkg=""
   local -a missing=()
@@ -44,64 +38,30 @@ ensure_bootstrap_prereqs() {
   fi
 }
 
-# ensure_bootstrap_tool <name> <package> <repo_url> <binary> ensures one
-# bootstrap Arch duo is installed. If binary is already available it does
-# nothing and leaves CHANGES untouched. Builds always run via as_invoker.
+# ensure_bootstrap_tool <package> <repo_url> <binary> <ref> ensures one
+# bootstrap Arch duo is installed and up to date via runtime/lib/packaging.sh.
+# Builds always run via as_invoker.
 ensure_bootstrap_tool() {
-  local name="$1"
-  local package="$2"
-  local repo_url="$3"
-  local binary="$4"
-  local build_dir=""
+  local package="$1"
+  local repo_url="$2"
+  local binary="$3"
+  local ref="$4"
 
-  if bootstrap_bin_available "$binary"; then
-    log_ok "[✓] ya ${name} está instalado (${binary})."
-    return 0
-  fi
-
-  CHANGES=$((CHANGES + 1))
-  if [[ $DRY_RUN == "true" ]]; then
-    log_change "Falta prerrequisito bootstrap: ${name} desde ${repo_url} (dry-run: no se instala)."
-    return 0
-  fi
-
-  log_change "Instalando prerrequisito bootstrap: ${name} (${repo_url})..."
-  ensure_bootstrap_prereqs
-
-  build_dir="$(as_invoker mktemp -d)"
-  CLEANUP_FILES+=("$build_dir")
-
-  if ! as_invoker git clone --quiet --depth 1 "$repo_url" "$build_dir/$package"; then
-    log_err "No se pudo clonar el empaquetado de ${name} desde ${repo_url}."
-    exit 1
-  fi
-
-  # makepkg must never run as root; sudoers (0.1) already grants NOPASSWD.
-  if ! (cd "$build_dir/$package" && as_invoker makepkg --syncdeps --install --needed --noconfirm); then
-    log_err "No se pudo construir e instalar ${name} con makepkg."
-    exit 1
-  fi
-
-  if ! bootstrap_bin_available "$binary"; then
-    log_err "No se pudo instalar ${name} (${binary} no quedó disponible)."
-    exit 1
-  fi
-  log_ok "[✓] ${name} instalado correctamente."
+  ensure_packaging_package "$package" "$repo_url" "$ref" ensure_bootstrap_prereqs "$binary"
 }
 
-# ensure_bootstrap_tools installs every bootstrap tool from runtime.json, in
+# ensure_bootstrap_tools installs every bootstrap tool from bootstrap.yaml, in
 # declared order.
 ensure_bootstrap_tools() {
-  local name=""
+  local tool=""
   local package=""
-  local repo_url=""
+  local repo=""
   local binary=""
+  local ref=""
 
-  for name in "${BOOTSTRAP_TOOL_ORDER[@]}"; do
-    package="$(setting "runtime.bootstrap.tools.${name}.package")" || exit 1
-    repo_url="$(setting "runtime.bootstrap.tools.${name}.repo_url")" || exit 1
-    binary="$(setting "runtime.bootstrap.tools.${name}.binary")" || exit 1
-    ensure_bootstrap_tool "$name" "$package" "$repo_url" "$binary"
+  for tool in "${BOOTSTRAP_TOOLS[@]}"; do
+    IFS=$'\t' read -r package repo binary ref <<< "$tool"
+    ensure_bootstrap_tool "$package" "$repo" "$binary" "$ref"
   done
 }
 

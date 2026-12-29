@@ -4,6 +4,7 @@
 set -Eeuo pipefail
 
 # shellcheck source=tests/lib/assert.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
 
 capture with_runtime << 'EOF'
@@ -13,27 +14,24 @@ printf '%s\n' "$TMPDIR"
 EOF
 assert_stdout "a custom TMPDIR is kept" "$SANDBOX/custom"
 
-capture with_runtime << 'EOF'
+capture with_runtime RF_TMP_ROOT="$SANDBOX/roots/empty" << 'EOF'
 TMPDIR=""
-RF_TMP_ROOT="$SANDBOX/roots/empty"
 configure_tmpdir
 bash -c 'printf "%s\n" "$TMPDIR"'
 EOF
 assert_stdout "an empty TMPDIR moves to RF_TMP_ROOT and is exported" "$SANDBOX/roots/empty"
 assert_exists "RF_TMP_ROOT is created" "$SANDBOX/roots/empty"
 
-capture with_runtime << 'EOF'
+capture with_runtime RF_TMP_ROOT="$SANDBOX/roots/tmp" << 'EOF'
 TMPDIR=/tmp
-RF_TMP_ROOT="$SANDBOX/roots/tmp"
 configure_tmpdir
 printf '%s\n' "$TMPDIR"
 EOF
 assert_stdout "TMPDIR=/tmp moves to RF_TMP_ROOT" "$SANDBOX/roots/tmp"
 
 touch -- "$SANDBOX/blocker"
-capture with_runtime << 'EOF'
+capture with_runtime RF_TMP_ROOT="$SANDBOX/blocker/tmp" << 'EOF'
 TMPDIR=/tmp
-RF_TMP_ROOT="$SANDBOX/blocker/tmp"
 configure_tmpdir
 printf 'resumed\n'
 EOF
@@ -46,9 +44,8 @@ if is_test_root; then
 else
   mkdir -- "$SANDBOX/read-only"
   chmod 555 "$SANDBOX/read-only"
-  capture with_runtime << 'EOF'
+  capture with_runtime RF_TMP_ROOT="$SANDBOX/read-only" << 'EOF'
 TMPDIR=""
-RF_TMP_ROOT="$SANDBOX/read-only"
 configure_tmpdir
 printf 'resumed\n'
 EOF
@@ -57,8 +54,14 @@ EOF
   assert_stderr_has "the read-only root is reported" "[ERROR] The temporary root $SANDBOX/read-only is not writable."
 fi
 
-jq '.runtime.paths.tmp_root = "'"$SANDBOX"'/roots/from-config"' "$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json" > "$SANDBOX/tmp-root.json"
-capture with_runtime -u RF_TMP_ROOT HAKU_CONFIG_FILE="$SANDBOX/tmp-root.json" << 'EOF'
+sandbox_data tmp-root storage.yaml > "$SANDBOX/tmp-root.dir" << EOF
+storage:
+  zroot: /z
+  tmp_root: $SANDBOX/roots/from-config
+  packaging_state_dir: $SANDBOX/packaging-state
+EOF
+tmp_root_dir="$(< "$SANDBOX/tmp-root.dir")"
+capture with_runtime -u RF_TMP_ROOT HAKU_DATA_DIR="$tmp_root_dir" << 'EOF'
 TMPDIR=""
 configure_tmpdir
 printf '%s\n' "$TMPDIR"
@@ -66,7 +69,7 @@ EOF
 assert_stdout "an empty TMPDIR moves to the temporary root in the settings file" "$SANDBOX/roots/from-config"
 assert_exists "the configured temporary root is created" "$SANDBOX/roots/from-config"
 
-capture with_runtime -u RF_TMP_ROOT HAKU_CONFIG_FILE="$SANDBOX/tmp-root.json" << 'EOF'
+capture with_runtime -u RF_TMP_ROOT HAKU_DATA_DIR="$tmp_root_dir" << 'EOF'
 TMPDIR=/tmp
 configure_tmpdir
 before="$(stat -c %Y "$TMPDIR")"

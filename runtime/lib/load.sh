@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Loads the haku runtime base: paths, editable settings, configuration, the
-# shared functions, then the process setup every command needs. It runs no
-# stage.
+# Loads the haku runtime base: paths, configuration, run state, the shared
+# functions, then the process setup every command needs. It runs no stage.
 #
 # An entry sets HAKU_ROOT and sources this file. Loading twice is a no-op.
 
@@ -18,19 +17,51 @@ source "${HAKU_ROOT:?the entry must set HAKU_ROOT before loading the runtime}/ru
 # shellcheck source=runtime/lib/log.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/log.sh"
-# shellcheck source=runtime/helper/settings.sh
-# shellcheck disable=SC1091 # the sourced file is resolved at runtime
-source "$HAKU_RUNTIME_DIR/helper/settings.sh"
-# shellcheck source=runtime/helper/constants.sh
-# shellcheck disable=SC1091 # the sourced file is resolved at runtime
-source "$HAKU_RUNTIME_DIR/helper/constants.sh"
-# shellcheck source=runtime/helper/config.sh
-# shellcheck disable=SC1091 # the sourced file is resolved at runtime
-source "$HAKU_RUNTIME_DIR/helper/config.sh"
-
 # shellcheck source=runtime/lib/user.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/user.sh"
+resolve_invoking_user
+
+# shellcheck source=runtime/lib/config.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/config.sh"
+config_load
+
+# shellcheck source=runtime/helper/config/storage.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/storage.sh"
+# shellcheck source=runtime/helper/config/workspace.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/workspace.sh"
+# shellcheck source=runtime/helper/config/workstation.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/workstation.sh"
+# shellcheck source=runtime/helper/config/duos.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/duos.sh"
+# shellcheck source=runtime/helper/config/bootstrap.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/bootstrap.sh"
+# shellcheck source=runtime/helper/config/stack.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/stack.sh"
+# shellcheck source=runtime/helper/config/omarchy-preflight.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/omarchy-preflight.sh"
+# shellcheck source=runtime/helper/config/pacman-repo.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/pacman-repo.sh"
+# shellcheck source=runtime/helper/config/forkhub.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/forkhub.sh"
+# shellcheck source=runtime/helper/config/secrets.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/secrets.sh"
+
+# shellcheck source=runtime/helper/state.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/state.sh"
+
 # shellcheck source=runtime/lib/tmpdir.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/tmpdir.sh"
@@ -43,9 +74,15 @@ source "$HAKU_RUNTIME_DIR/lib/cleanup.sh"
 # shellcheck source=runtime/lib/sudoers.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/sudoers.sh"
+# shellcheck source=runtime/lib/packaging.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/packaging.sh"
 # shellcheck source=runtime/lib/bootstrap.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/bootstrap.sh"
+# shellcheck source=runtime/lib/forkhub.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/forkhub.sh"
 # shellcheck source=runtime/lib/duos.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/duos.sh"
@@ -58,7 +95,6 @@ source "$HAKU_RUNTIME_DIR/lib/stack.sh"
 source "$HAKU_RUNTIME_DIR/lib/preflight.sh"
 
 configure_tmpdir
-resolve_invoking_user
 register_cleanup
 
 readonly HAKU_RUNTIME_LOADED=true

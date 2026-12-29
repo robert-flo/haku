@@ -4,19 +4,26 @@
 set -euo pipefail
 
 HAKU_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd -P)"
+# shellcheck source=runtime/helper/paths.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/helper/paths.sh"
 # shellcheck source=runtime/lib/log.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
-source "$HAKU_ROOT/runtime/lib/log.sh"
-# shellcheck source=runtime/helper/settings.sh
+source "$HAKU_RUNTIME_DIR/lib/log.sh"
+# shellcheck source=runtime/lib/user.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
-source "$HAKU_ROOT/runtime/helper/settings.sh"
+source "$HAKU_RUNTIME_DIR/lib/user.sh"
+resolve_invoking_user
+# shellcheck source=runtime/lib/config.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/config.sh"
 
 chezmoi_bin="${CHEZMOI_BIN:-chezmoi}"
 haku_source_dir="${HAKU_SOURCE_DIR:-}"
-rf_dotfiles_dir="$(setting runtime.paths.rf_dotfiles_dir)"
-if [[ -n ${RF_DOTFILES_DIR:-} ]]; then
-  rf_dotfiles_dir="$RF_DOTFILES_DIR"
-fi
+# shellcheck disable=SC2034 # read by config_read in runtime/lib/config.sh
+CHEZMOI_EXECUTABLE="${CHEZMOI_EXECUTABLE:-$chezmoi_bin}"
+config_load
+rf_dotfiles_dir="$(config_get --env RF_DOTFILES_DIR install.rf_dotfiles_dir)"
 haku_config="${HAKU_CHEZMOI_CONFIG:-${HOME}/.config/chezmoi/haku.toml}"
 haku_state="${HAKU_CHEZMOI_STATE:-${HOME}/.config/chezmoi/haku-state.boltdb}"
 dry_run="${DRY_RUN:-0}"

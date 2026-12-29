@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Chezmoi stage entries: verifies that each run_onchange entry re-renders only
+# when its own domain data file changes, including comments.
+
+set -Eeuo pipefail
+
+# shellcheck source=tests/lib/assert.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
+
+# render_entries <source_dir> <out_dir> renders every .tmpl entry under
+# .chezmoiscripts using an isolated chezmoi config.
+render_entries() {
+  local source_dir="$1"
+  local out_dir="$2"
+  local entry=""
+  local rel=""
+  local dest=""
+  local -a entries=()
+
+  mapfile -t entries < <(find "$source_dir/.chezmoiscripts" -type f -name '*.tmpl' | sort)
+  if ((${#entries[@]} == 0)); then
+    fail "no .tmpl entries found under $source_dir/.chezmoiscripts"
+  fi
+
+  for entry in "${entries[@]}"; do
+    rel="${entry#"$source_dir/.chezmoiscripts/"}"
+    dest="$out_dir/$rel"
+    mkdir -p -- "${dest%/*}"
+    chezmoi --source "$source_dir" --config "$SANDBOX/no-chezmoi.toml" \
+      execute-template < "$entry" > "$dest"
+  done
+}
+
+# changed_entries <case_name> <data_file> <line> copies dotfiles/, renders all
+# entries, appends <line> to .chezmoidata/<data_file>, renders again, and prints
+# the relative paths of entries whose rendered output changed.
+changed_entries() {
+  local case_name="$1"
+  local data_file="$2"
+  local line="$3"
+  local case_dir="$SANDBOX/$case_name"
+  local src_dir="$case_dir/dotfiles"
+  local before_dir="$case_dir/before"
+  local after_dir="$case_dir/after"
+  local before_file=""
+  local rel=""
+  local -a files=()
+
+  mkdir -p -- "$case_dir"
+  cp -R -- "$HAKU_ROOT/dotfiles" "$src_dir"
+
+  render_entries "$src_dir" "$before_dir"
+  printf '%s\n' "$line" >> "$src_dir/.chezmoidata/$data_file"
+  render_entries "$src_dir" "$after_dir"
+
+  mapfile -t files < <(find "$before_dir" -type f | sort)
+  for before_file in "${files[@]}"; do
+    rel="${before_file#"$before_dir/"}"
+    if ! cmp -s -- "$before_file" "$after_dir/$rel"; then
+      printf '%s\n' "$rel"
+    fi
+  done
+}
+
+changed="$(changed_entries duos-comment duos.yaml "# trigger duos re-run")"
+assert_eq "changing duos.yaml changes only the rendered 00-duos entry" \
+  "00-auth/run_onchange_before_00-duos.sh.tmpl" \
+  "$changed"
+
+changed="$(changed_entries workstation-comment workstation.yaml "# trigger re-run")"
+assert_eq "changing workstation.yaml changes only the rendered 01-sudoers entry" \
+  "00-auth/run_onchange_before_01-sudoers.sh.tmpl" \
+  "$changed"
+
+changed="$(changed_entries bootstrap-comment bootstrap.yaml "# trigger bootstrap re-run")"
+assert_eq "changing bootstrap.yaml changes only the rendered 02-bootstrap entry" \
+  "00-auth/run_onchange_before_02-bootstrap.sh.tmpl" \
+  "$changed"
+
+changed="$(changed_entries forkhub-comment forkhub.yaml "# trigger forkhub re-run")"
+assert_eq "changing forkhub.yaml changes only the rendered 03-forkhub entry" \
+  "00-auth/run_onchange_before_03-forkhub.sh.tmpl" \
+  "$changed"
+
+changed="$(changed_entries stack-comment stack.yaml "# trigger stack re-run")"
+assert_eq "changing stack.yaml changes only the rendered 01-stack entry" \
+  "02-stack/run_onchange_after_01-stack.sh.tmpl" \
+  "$changed"
+
+changed="$(changed_entries storage-comment storage.yaml "# no stage hashes storage")"
+assert_eq "changing storage.yaml changes no rendered entry" \
+  "" \
+  "$changed"
+
+changed="$(changed_entries preflight-comment omarchy-preflight.yaml "# no stage hashes omarchy-preflight")"
+assert_eq "changing omarchy-preflight.yaml changes no rendered entry" \
+  "" \
+  "$changed"
