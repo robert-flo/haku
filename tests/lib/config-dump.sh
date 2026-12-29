@@ -15,6 +15,11 @@ normalize_root() {
   printf '%s\n' "${value/#"$HAKU_ROOT"/<root>}"
 }
 
+normalize_home() {
+  local value="$1"
+  printf '%s\n' "${value/#"$USER_HOME"/<home>}"
+}
+
 rf_dotfiles_dir="$(config_get --env RF_DOTFILES_DIR install.rf_dotfiles_dir)"
 
 printf 'KEY_ID=%s\n' "$KEY_ID"
@@ -41,8 +46,7 @@ for user in "${BASE_USERS[@]}"; do
 done
 
 printf 'FORKHUB_BIN=%s\n' "$FORKHUB_BIN"
-printf 'FORKHUB_SYS_DIR=%s\n' "$FORKHUB_SYS_DIR"
-printf 'FORKHUB_REPO_CONFS=%s\n' "$FORKHUB_REPO_CONFS"
+printf 'FORKHUB_REPOS_DIR=%s\n' "$FORKHUB_REPOS_DIR"
 printf 'SECRETS_UNLOCK_BIN=%s\n' "$SECRETS_UNLOCK_BIN"
 printf 'WORKSTATION_CONVERGE_BIN=%s\n' "$WORKSTATION_CONVERGE_BIN"
 for entry in "${DUO_CATALOG[@]}"; do
@@ -73,4 +77,44 @@ printf 'OMARCHY_PREFLIGHT_UPDATE_COMMAND=%s\n' "$OMARCHY_PREFLIGHT_UPDATE_COMMAN
 printf 'OMARCHY_PREFLIGHT_LOGIN_BIN=%s\n' "$OMARCHY_PREFLIGHT_LOGIN_BIN"
 for arg in "${OMARCHY_PREFLIGHT_LOGIN_ARGS[@]}"; do
   printf 'OMARCHY_PREFLIGHT_LOGIN_ARG=%s\n' "$arg"
+done
+
+secrets_bundle="$(config_path secrets.bundle "$HAKU_ROOT")"
+printf 'SECRETS_BUNDLE=%s\n' "$(normalize_home "$secrets_bundle")"
+
+printf 'SYNCHUB_BIN=%s\n' "$(config_get synchub.bin)"
+printf 'SYNCHUB_CONFIG_FILE=%s\n' "$(config_get synchub.config_file)"
+printf 'SYNCHUB_REMOTE_SECTION=%s\n' "$(config_get synchub.remote_section)"
+declare -ga SYNCHUB_TIMERS=()
+config_array SYNCHUB_TIMERS synchub.timers
+for timer in "${SYNCHUB_TIMERS[@]}"; do
+  printf 'SYNCHUB_TIMER=%s\n' "$timer"
+done
+declare -ga SYNCHUB_WATCHERS=()
+config_array SYNCHUB_WATCHERS synchub.watchers
+for watcher in "${SYNCHUB_WATCHERS[@]}"; do
+  printf 'SYNCHUB_WATCHER=%s\n' "$watcher"
+done
+printf 'SYNCHUB_BTRFS_ATTACH_UNIT=%s\n' "$(config_get synchub.btrfs_attach_unit)"
+
+declare -ga STORAGE_MONITORED_DIRS=()
+config_array STORAGE_MONITORED_DIRS storage.monitored_dirs
+for dir in "${STORAGE_MONITORED_DIRS[@]}"; do
+  printf 'STORAGE_MONITORED_DIR=%s\n' "$dir"
+done
+declare -ga STORAGE_WATCHER_UNITS=()
+config_array STORAGE_WATCHER_UNITS storage.watcher_units
+for unit in "${STORAGE_WATCHER_UNITS[@]}"; do
+  printf 'STORAGE_WATCHER_UNIT=%s\n' "$unit"
+done
+printf 'STORAGE_RCLONE_MOUNT_CLOUD_DIR=%s\n' "$(config_get storage.rclone_mount.cloud_dir)"
+printf 'STORAGE_RCLONE_MOUNT_CONFIG_FILE=%s\n' "$(config_get storage.rclone_mount.config_file)"
+printf 'STORAGE_RCLONE_MOUNT_REMOTE_SECTION=%s\n' "$(config_get storage.rclone_mount.remote_section)"
+printf 'STORAGE_RCLONE_MOUNT_UNIT=%s\n' "$(config_get storage.rclone_mount.unit)"
+
+declare -ga DISPOSABLE_USERS=()
+config_array DISPOSABLE_USERS workstation.disposable_users
+printf 'DISPOSABLE_USERS_COUNT=%d\n' "${#DISPOSABLE_USERS[@]}"
+for user in "${DISPOSABLE_USERS[@]}"; do
+  printf 'DISPOSABLE_USER=%s\n' "$user"
 done

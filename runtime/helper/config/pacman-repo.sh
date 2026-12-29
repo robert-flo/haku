@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# pacman-repo.yaml: signing keys and pacman paths for the personal pacman
+# repository (ADR 0002 of omarchy-personal-repo, ADR-012 of fork-docs).
+# The signing keys are fixed on purpose: the environment cannot override them.
+
+set -Eeuo pipefail
+
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+KEY_ID="$(config_get pacman_repo.signing_key.key_id)" || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+FINGERPRINT="$(config_get pacman_repo.signing_key.fingerprint)" || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+KEY_URL="$(config_get pacman_repo.signing_key.key_url)" || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+OLD_KEY_ID="$(config_get pacman_repo.retired_key.key_id)" || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+OLD_FINGERPRINT="$(config_get pacman_repo.retired_key.fingerprint)" || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+readonly KEY_ID FINGERPRINT KEY_URL OLD_KEY_ID OLD_FINGERPRINT
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+VENDORED_KEY="$(config_path --env VENDORED_KEY pacman_repo.signing_key.vendored "$HAKU_ROOT")" || return 1
+[[ -f $VENDORED_KEY ]] || config_fail "the vendored public key $VENDORED_KEY does not exist." || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+PACMAN_CONF="$(config_get --env PACMAN_CONF pacman_repo.pacman_conf)" || return 1
+# shellcheck disable=SC2034 # read by the modules that load the runtime
+PACMAN_D="$(config_get --env PACMAN_D pacman_repo.pacman_d)" || return 1

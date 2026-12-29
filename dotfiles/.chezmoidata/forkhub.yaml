@@ -1,0 +1,4 @@
+# forkhub.yaml — Dúo forkhub: cómo lo llama haku. Sus repos.d viven en el paquete.
+forkhub:
+  bin: /usr/bin/forkhub
+  repos_dir: /etc/forkhub/repos.d
