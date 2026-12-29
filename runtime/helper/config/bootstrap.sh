@@ -6,7 +6,7 @@ set -Eeuo pipefail
 # shellcheck disable=SC2034 # read by runtime/lib/bootstrap.sh
 declare -ga BOOTSTRAP_PREREQ_PACKAGES=() BOOTSTRAP_TOOLS=()
 config_array BOOTSTRAP_PREREQ_PACKAGES bootstrap.prereq_packages || return 1
-config_array BOOTSTRAP_TOOLS bootstrap.tools package repo binary || return 1
+config_array BOOTSTRAP_TOOLS bootstrap.tools package repo binary ref || return 1
 # shellcheck disable=SC2034 # read by runtime/lib/bootstrap.sh
 BOOTSTRAP_GH_BIN="$(config_get --env BOOTSTRAP_GH_BIN bootstrap.gh_bin)" || return 1
 # shellcheck disable=SC2034 # read by runtime/lib/bootstrap.sh
