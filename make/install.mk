@@ -7,7 +7,9 @@
 #    If both sources own the same destination file or symlink,
 #    install stops before either apply.
 #
-#   make install            Apply haku, then rf-dotfiles
+#   make install            Apply haku (padre) + rf-dotfiles (alias de install-padre)
+#   make install-padre      Apply haku as PADRE + rf-dotfiles
+#   make install-hija       Apply haku as HIJA + rf-dotfiles
 #   make install DRY_RUN=1  Preview without modifying the home
 
 CHEZMOI_BIN ?= chezmoi
@@ -16,21 +18,24 @@ HAKU_CHEZMOI_CONFIG ?= $(HOME)/.config/chezmoi/haku.toml
 HAKU_CHEZMOI_STATE ?= $(HOME)/.config/chezmoi/haku-state.boltdb
 DRY_RUN ?= 0
 
-.PHONY: help-install preflight install
+.PHONY: help-install preflight install install-padre install-hija
 
 # ═══════════════════════════════════════════════════════════════
-# 📦 HELP-INSTALL - Show the install target
+# 📦 HELP-INSTALL - Show the install targets
 # ═══════════════════════════════════════════════════════════════
-help-install: ## Show the install target
+help-install: ## Show the install targets
 	@printf "\n"
 	@printf "$(CYAN)📦 Install targets$(NC)\n"
 	@printf "$(CYAN)────────────────────────────────────────────────────────────────────────────────$(NC)\n"
-	@printf "  make install              Run the Omarchy preflight, then apply haku chezmoi and the full rf-dotfiles apply\n"
+	@printf "  make install              Alias of make install-padre (PADRE role + rf-dotfiles)\n"
+	@printf "  make install-padre        Run preflight, apply haku as PADRE, then rf-dotfiles\n"
+	@printf "  make install-hija         Run preflight, apply haku as HIJA, then rf-dotfiles\n"
 	@printf "\n  Set DRY_RUN=1 to preview without modifying the home.\n"
 	@printf "\n$(GREEN)  ✓ done$(NC)\n"
 	@printf "\n$(YELLOW)📋 Quick Actions:$(NC)\n"
 	@printf "$(DIM)────────────────────────────────────────────────────────────────────────────────$(NC)\n"
-	@printf "  • apply both sources: $(BLUE)make install$(NC)\n"
+	@printf "  • install padre:  $(BLUE)make install$(NC) (or $(BLUE)make install-padre$(NC))\n"
+	@printf "  • install hija:   $(BLUE)make install-hija$(NC)\n"
 	@printf "  • preview safely: $(BLUE)make install DRY_RUN=1$(NC)\n\n"
 
 # ═══════════════════════════════════════════════════════════════
@@ -40,10 +45,23 @@ preflight: ## Run the Omarchy update as the configured Omarchy user
 	@DRY_RUN="$(DRY_RUN)" "$(CURDIR)/runtime/scripts/preflight.sh"
 
 # ═══════════════════════════════════════════════════════════════
-# 📦 INSTALL - Apply haku first, then rf-dotfiles
+# 📦 INSTALL - Replicate workstation make install / install-hija
 # ═══════════════════════════════════════════════════════════════
-install: preflight ## Apply haku chezmoi, then the full rf-dotfiles apply
-	@CHEZMOI_BIN="$(CHEZMOI_BIN)" \
+install: install-padre ## Alias of install-padre (matches workstation)
+
+install-padre: preflight ## Apply haku chezmoi as PADRE, then the full rf-dotfiles apply
+	@HAKU_ROLE=padre \
+	CHEZMOI_BIN="$(CHEZMOI_BIN)" \
+	HAKU_SOURCE_DIR="$(HAKU_SOURCE_DIR)" \
+	RF_DOTFILES_DIR="$(RF_DOTFILES_DIR)" \
+	HAKU_CHEZMOI_CONFIG="$(HAKU_CHEZMOI_CONFIG)" \
+	HAKU_CHEZMOI_STATE="$(HAKU_CHEZMOI_STATE)" \
+	DRY_RUN="$(DRY_RUN)" \
+	"$(CURDIR)/scripts/install.sh"
+
+install-hija: preflight ## Apply haku chezmoi as HIJA, then the full rf-dotfiles apply
+	@HAKU_ROLE=hija \
+	CHEZMOI_BIN="$(CHEZMOI_BIN)" \
 	HAKU_SOURCE_DIR="$(HAKU_SOURCE_DIR)" \
 	RF_DOTFILES_DIR="$(RF_DOTFILES_DIR)" \
 	HAKU_CHEZMOI_CONFIG="$(HAKU_CHEZMOI_CONFIG)" \

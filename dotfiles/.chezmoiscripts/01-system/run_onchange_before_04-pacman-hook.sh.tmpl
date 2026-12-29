@@ -15,4 +15,6 @@ source "$HAKU_ROOT/runtime/lib/load.sh"
 # shellcheck source=runtime/scripts/pacman-hook.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/scripts/pacman-hook.sh"
+# shellcheck disable=SC2034 # read by pacman_hook_main
+ROLE="${HAKU_ROLE:-$DEFAULT_ROLE}"
 pacman_hook_main

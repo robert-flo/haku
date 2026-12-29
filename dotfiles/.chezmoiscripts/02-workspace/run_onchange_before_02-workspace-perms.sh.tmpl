@@ -15,4 +15,6 @@ source "$HAKU_ROOT/runtime/lib/load.sh"
 # shellcheck source=runtime/scripts/workspace-perms.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/scripts/workspace-perms.sh"
+# shellcheck disable=SC2034 # read by workspace_perms_main
+ROLE="${HAKU_ROLE:-$DEFAULT_ROLE}"
 workspace_perms_main
