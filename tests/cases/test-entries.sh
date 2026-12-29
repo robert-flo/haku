@@ -93,9 +93,9 @@ assert_eq "changing storage.yaml changes only the rendered 01-storage entry" \
   "01-system/run_onchange_before_01-storage.sh.tmpl" \
   "$changed"
 
-changed="$(changed_entries pacman-repo-comment pacman-repo.yaml "# trigger keyring and pacman-repo re-run")"
-assert_eq "changing pacman-repo.yaml changes only the rendered 02-keyring and 03-pacman-repo entries" \
-  $'01-system/run_onchange_before_02-keyring.sh.tmpl\n01-system/run_onchange_before_03-pacman-repo.sh.tmpl' \
+changed="$(changed_entries pacman-repo-comment pacman-repo.yaml "# trigger keyring, pacman-repo, and pacman-hook re-run")"
+assert_eq "changing pacman-repo.yaml changes only the rendered 02-keyring, 03-pacman-repo, and 04-pacman-hook entries" \
+  $'01-system/run_onchange_before_02-keyring.sh.tmpl\n01-system/run_onchange_before_03-pacman-repo.sh.tmpl\n01-system/run_onchange_before_04-pacman-hook.sh.tmpl' \
   "$changed"
 
 changed="$(changed_entries preflight-comment omarchy-preflight.yaml "# no stage hashes omarchy-preflight")"

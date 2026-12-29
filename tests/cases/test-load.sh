@@ -94,6 +94,11 @@ pacman_repo:
     - 'https://github.com/rf-2027/omarchy-personal-repo/releases/download/pkg-stable'
   dropin_file: omarchy-personal.conf
   dev_flag_file: omarchy-personal-dev.flag
+  hook_dir: .config/omarchy/hooks/pre-refresh-pacman.d
+  hook_file: 10-omarchy-personal
+  sync_db: /var/lib/pacman/sync/omarchy-personal.db
+  ignore_pkgs: [omarchy-dev, omarchy-settings-dev]
+  include_anchors: [omarchy, core]
 EOF
 edited_key_dir="$(< "$SANDBOX/edited-key.dir")"
 capture with_runtime HAKU_DATA_DIR="$edited_key_dir" KEY_ID=forged << 'EOF'
@@ -137,6 +142,11 @@ pacman_repo:
     - 'https://github.com/rf-2027/omarchy-personal-repo/releases/download/pkg-stable'
   dropin_file: omarchy-personal.conf
   dev_flag_file: omarchy-personal-dev.flag
+  hook_dir: .config/omarchy/hooks/pre-refresh-pacman.d
+  hook_file: 10-omarchy-personal
+  sync_db: /var/lib/pacman/sync/omarchy-personal.db
+  ignore_pkgs: [omarchy-dev, omarchy-settings-dev]
+  include_anchors: [omarchy, core]
 EOF
 missing_key_dir="$(< "$SANDBOX/missing-key-path.dir")"
 capture with_runtime HAKU_DATA_DIR="$missing_key_dir" << 'EOF'
@@ -164,6 +174,11 @@ pacman_repo:
     - 'https://github.com/rf-2027/omarchy-personal-repo/releases/download/pkg-stable'
   dropin_file: omarchy-personal.conf
   dev_flag_file: omarchy-personal-dev.flag
+  hook_dir: .config/omarchy/hooks/pre-refresh-pacman.d
+  hook_file: 10-omarchy-personal
+  sync_db: /var/lib/pacman/sync/omarchy-personal.db
+  ignore_pkgs: [omarchy-dev, omarchy-settings-dev]
+  include_anchors: [omarchy, core]
 EOF
 no_vendored_dir="$(< "$SANDBOX/no-vendored-key.dir")"
 capture with_runtime HAKU_DATA_DIR="$no_vendored_dir" << 'EOF'

@@ -51,6 +51,15 @@ printf 'PACMAN_DEV_FLAG_FILE=%s\n' "$PACMAN_DEV_FLAG_FILE"
 for server in "${PACMAN_REPO_SERVERS[@]}"; do
   printf 'PACMAN_REPO_SERVER=%s\n' "$server"
 done
+printf 'PACMAN_HOOK_DIR=%s\n' "$(normalize_home "$PACMAN_HOOK_DIR")"
+printf 'PACMAN_HOOK_FILE=%s\n' "$PACMAN_HOOK_FILE"
+printf 'PACMAN_SYNC_DB=%s\n' "$PACMAN_SYNC_DB"
+for pkg in "${PACMAN_IGNORE_PKGS[@]}"; do
+  printf 'PACMAN_IGNORE_PKG=%s\n' "$pkg"
+done
+for anchor in "${PACMAN_INCLUDE_ANCHORS[@]}"; do
+  printf 'PACMAN_INCLUDE_ANCHOR=%s\n' "$anchor"
+done
 printf 'SUDOERS_D=%s\n' "$SUDOERS_D"
 printf 'TMP_ROOT=%s\n' "$TMP_ROOT"
 printf 'PACKAGING_STATE_DIR=%s\n' "$(normalize_home "$PACKAGING_STATE_DIR")"
