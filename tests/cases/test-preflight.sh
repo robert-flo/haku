@@ -26,6 +26,13 @@ exit "${STUB_UPDATE_STATUS:-0}"
 EOF
 chmod +x "$stub_dir/$login_bin" "$stub_dir/preflight-update-stub"
 
+# The login path needs an Omarchy user that exists and differs from the
+# caller, so it does not depend on an omarchy account on the machine.
+login_user=root
+if [[ $(id -un) == "$login_user" ]]; then
+  login_user=nobody
+fi
+
 entry="$HAKU_ROOT/runtime/scripts/preflight.sh"
 
 run_entry() {
@@ -34,9 +41,9 @@ run_entry() {
   capture env PATH="$stub_dir:$PATH" STUB_CALLS="$calls" "$@" bash "$entry"
 }
 
-run_entry RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
+run_entry RF_OMARCHY_USER="$login_user" RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
 assert_status "the update runs through the login command" 0
-assert_eq "login command arguments" "login -i -u omarchy preflight-update-stub" "$(< "$calls")"
+assert_eq "login command arguments" "login -i -u $login_user preflight-update-stub" "$(< "$calls")"
 
 run_entry RF_OMARCHY_USER="$(id -un)" RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
 assert_status "the Omarchy user runs the update directly" 0
@@ -47,11 +54,11 @@ assert_status "a missing Omarchy user aborts" 1
 assert_stderr_has "missing user message" "no-such-omarchy-user does not exist"
 assert_eq "missing user runs nothing" "" "$(< "$calls")"
 
-run_entry STUB_LOGIN_STATUS=3 RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
+run_entry STUB_LOGIN_STATUS=3 RF_OMARCHY_USER="$login_user" RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
 assert_status "a failed update aborts with its status" 3
 assert_stderr_has "failed update message" "failed with exit 3"
 
-run_entry DRY_RUN=1 RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
+run_entry DRY_RUN=1 RF_OMARCHY_USER="$login_user" RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
 assert_status "dry-run succeeds" 0
 assert_eq "dry-run runs nothing" "" "$(< "$calls")"
 
