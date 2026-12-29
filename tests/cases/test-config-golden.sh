@@ -25,7 +25,7 @@ dump_scenario() {
     -u DEV_DIR \
     -u RF_DOTFILES_DIR \
     -u FORKHUB_BIN \
-    -u FORKHUB_REPOS_DIR \
+    -u FORKHUB_CONF_DIR \
     -u SECRETS_UNLOCK_BIN \
     -u WORKSTATION_CONVERGE_BIN \
     -u BOOTSTRAP_GH_BIN \

@@ -39,12 +39,12 @@ KEY_ID=forged
 EOF
 assert_status "a constant cannot be reassigned" 1
 
-capture with_runtime -u ZROOT -u OMARCHY_WORKSPACE_DIR -u DEV_DIR -u PACMAN_CONF -u PACMAN_D -u SUDOERS_D -u FORKHUB_REPOS_DIR << 'EOF'
+capture with_runtime -u ZROOT -u OMARCHY_WORKSPACE_DIR -u DEV_DIR -u PACMAN_CONF -u PACMAN_D -u SUDOERS_D -u FORKHUB_CONF_DIR << 'EOF'
 printf '%s\n' "$ZROOT" "$WORKSPACE_DIR" "$DEV_DIR" "$PACMAN_CONF" "$PACMAN_D" "$SUDOERS_D" "$FORKHUB_REPOS_DIR"
 EOF
 assert_stdout "the system paths come from the configuration files" $'/z\n/z/pj-omarchy\n/z/fo-omarchy\n/etc/pacman.conf\n/etc/pacman.d\n/etc/sudoers.d\n/etc/forkhub/repos.d'
 
-capture with_runtime ZROOT=/sandbox/z FORKHUB_REPOS_DIR=/sandbox/forkhub << 'EOF'
+capture with_runtime ZROOT=/sandbox/z FORKHUB_CONF_DIR=/sandbox/forkhub << 'EOF'
 printf '%s\n' "$WORKSPACE_DIR" "$DEV_DIR" "$FORKHUB_REPOS_DIR"
 EOF
 assert_stdout "the workspaces follow an overridden ZROOT" $'/sandbox/z/pj-omarchy\n/sandbox/z/fo-omarchy\n/sandbox/forkhub'
