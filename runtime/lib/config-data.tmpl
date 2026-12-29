@@ -1,0 +1,6 @@
+{{- /* Each data file with its top-level keys, and the merged data. */ -}}
+{{- $files := dict -}}
+{{- range $file := glob (joinPath .chezmoi.sourceDir ".chezmoidata" "*") -}}
+{{-   $files = set $files (base $file) (include $file | fromYaml | keys) -}}
+{{- end -}}
+{{- dict "files" $files "data" (omit . "chezmoi") | toJson -}}
