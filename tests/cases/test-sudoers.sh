@@ -146,6 +146,7 @@ assert_eq "a failing check does not apply" 1 "$(line_count "$calls")"
 
 sandbox_data base-users workstation.yaml > "$SANDBOX/base-users.dir" << 'EOF'
 workstation:
+  role: padre
   bin: /usr/bin/workstation-converge
   admin_group: wheel
   users:

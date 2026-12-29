@@ -34,6 +34,7 @@ assert_stdout "a role flag skips the menu" "hija"
 admin_group="$(id -gn)"
 sandbox_data admin-group workstation.yaml > "$SANDBOX/admin-group.dir" << EOF
 workstation:
+  role: padre
   bin: /usr/bin/workstation-converge
   admin_group: ${admin_group}
   users: []

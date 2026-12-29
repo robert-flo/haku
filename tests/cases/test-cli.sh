@@ -60,6 +60,7 @@ assert_status "--only-user followed by a flag exits 2" 2
 admin_group="$(id -gn)"
 sandbox_data admin-group workstation.yaml > "$SANDBOX/admin-group.dir" << EOF
 workstation:
+  role: padre
   bin: /usr/bin/workstation-converge
   admin_group: ${admin_group}
   users: []

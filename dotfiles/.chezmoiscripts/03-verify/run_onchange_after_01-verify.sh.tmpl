@@ -12,4 +12,6 @@ source "$HAKU_ROOT/runtime/lib/load.sh"
 # shellcheck source=runtime/scripts/verify.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/scripts/verify.sh"
+# shellcheck disable=SC2034 # read by verify_main
+ROLE="${HAKU_ROLE:-$DEFAULT_ROLE}"
 verify_main
