@@ -23,12 +23,23 @@ calls="$SANDBOX/converge.calls"
 sudo_calls="$SANDBOX/sudo.calls"
 mkdir -- "$stub_dir"
 
-# The duo stub logs each call and answers --check with STUB_CHECK_STATUS.
+# The duo stub logs each call. When STUB_STATE_FILE is set, --check reports
+# drift until an apply call creates the state file; otherwise --check answers
+# with STUB_CHECK_STATUS.
 cat > "$stub_dir/workstation-converge" << 'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$STUB_CALLS"
 if [[ " $* " == *" --check "* ]]; then
+  if [[ -n ${STUB_STATE_FILE:-} ]]; then
+    if [[ -f $STUB_STATE_FILE ]]; then
+      exit 0
+    fi
+    exit 1
+  fi
   exit "${STUB_CHECK_STATUS:-0}"
+fi
+if [[ -n ${STUB_STATE_FILE:-} ]]; then
+  printf 'converged\n' > "$STUB_STATE_FILE"
 fi
 exit 0
 EOF
@@ -101,6 +112,30 @@ if is_test_root; then
 else
   assert_eq "a non-root run elevates the check and the apply with sudo" 2 "$(line_count "$sudo_calls")"
 fi
+
+# Stateful second-run idempotency: run 1 detects drift and applies; run 2 sees
+# the converged state written by run 1 and makes zero apply calls.
+sudoers_state="$SANDBOX/sudoers.converged"
+rm -f -- "$sudoers_state"
+capture stage STUB_STATE_FILE="$sudoers_state" << 'EOF'
+converge_sudoers "$INVOKING_USER"
+printf 'CHANGES=%s\n' "$CHANGES"
+EOF
+assert_status "stateful run 1 with drift succeeds" 0
+assert_changes "stateful run 1 counts one change" 1
+assert_eq "stateful run 1 checks then applies" 2 "$(count_lines "$calls")"
+assert_exists "stateful run 1 records converged state" "$sudoers_state"
+state_before="$(stat -c %Y.%N "$sudoers_state")"
+
+capture stage STUB_STATE_FILE="$sudoers_state" << 'EOF'
+converge_sudoers "$INVOKING_USER"
+printf 'CHANGES=%s\n' "$CHANGES"
+EOF
+assert_status "stateful run 2 after convergence succeeds" 0
+assert_changes "stateful run 2 keeps CHANGES at 0" 0
+assert_eq "stateful run 2 runs only one check call" 1 "$(count_lines "$calls")"
+assert_has "stateful run 2 call is --check" "$(< "$calls")" "--check"
+assert_eq "stateful run 2 leaves converged state unchanged" "$state_before" "$(stat -c %Y.%N "$sudoers_state")"
 
 capture stage STUB_CHECK_STATUS=3 << 'EOF'
 converge_sudoers "$INVOKING_USER"

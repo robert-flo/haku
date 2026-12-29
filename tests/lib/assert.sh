@@ -108,3 +108,39 @@ assert_exists() {
   fi
   pass "$1"
 }
+
+# Prints the number of lines in a file, or 0 if it does not exist.
+count_lines() {
+  local file="$1"
+  local count=0
+  if [[ -f $file ]]; then
+    count="$(wc -l < "$file")"
+  fi
+  printf '%s\n' "$((count))"
+}
+
+# Verifies that the last captured stdout reported CHANGES=<expected>.
+assert_changes() {
+  local label="$1"
+  local expected="$2"
+  assert_has "$label" "$captured_stdout" "CHANGES=$expected"
+}
+
+# Runs a command twice, expecting exit 0 on both runs and identical stdout and
+# stderr between run 1 and run 2.
+assert_identical_runs() {
+  local label="$1"
+  shift
+  local first_stdout=""
+  local first_stderr=""
+
+  capture "$@"
+  assert_status "$label (run 1)" 0
+  first_stdout="$captured_stdout"
+  first_stderr="$captured_stderr"
+
+  capture "$@"
+  assert_status "$label (run 2)" 0
+  assert_eq "$label (identical stdout)" "$first_stdout" "$captured_stdout"
+  assert_eq "$label (identical stderr)" "$first_stderr" "$captured_stderr"
+}

@@ -73,6 +73,28 @@ for flag in --padre --dev --hija --client --hijas; do
   assert_status "$flag with the other accepted flags succeeds in dry-run" 0
 done
 
+# Running bin/haku --padre --dry-run twice produces identical output and no mutations.
+cli_stub_dir="$SANDBOX/cli-stubs"
+cli_state_dir="$SANDBOX/cli-packaging-state"
+mkdir -p -- "$cli_stub_dir" "$cli_state_dir"
+cat > "$cli_stub_dir/git" << 'EOF'
+#!/usr/bin/env bash
+if [[ ${1:-} == "ls-remote" ]]; then
+  printf 'aaaa1111bbbb2222cccc3333dddd4444eeee5555\t%s\n' "${@: -1}"
+  exit 0
+fi
+exit 0
+EOF
+chmod +x "$cli_stub_dir/git"
+cli_state_before="$(find "$cli_state_dir" -mindepth 1 | sort)"
+assert_identical_runs "bin/haku --padre --dry-run is deterministic across two runs" \
+  env PATH="$cli_stub_dir:$PATH" \
+  PACKAGING_STATE_DIR="$cli_state_dir" \
+  HAKU_DATA_DIR="$admin_group_dir" \
+  "$haku" --padre --dry-run --skip-fork-sync --only-user niri
+assert_eq "bin/haku --padre --dry-run leaves packaging state untouched" "$cli_state_before" \
+  "$(find "$cli_state_dir" -mindepth 1 | sort)"
+
 capture with_runtime << 'EOF'
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/scripts/onboard.sh"
