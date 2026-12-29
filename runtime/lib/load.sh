@@ -86,6 +86,9 @@ source "$HAKU_RUNTIME_DIR/lib/forkhub.sh"
 # shellcheck source=runtime/lib/storage.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/storage.sh"
+# shellcheck source=runtime/lib/keyring.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/keyring.sh"
 # shellcheck source=runtime/lib/duos.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/duos.sh"
