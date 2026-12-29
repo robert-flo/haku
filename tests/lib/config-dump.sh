@@ -31,11 +31,44 @@ printf 'OLD_FINGERPRINT=%s\n' "$OLD_FINGERPRINT"
 printf 'META_REPO_URL=%s\n' "$META_REPO_URL"
 
 printf 'ZROOT=%s\n' "$ZROOT"
+printf 'STORAGE_BIN=%s\n' "$STORAGE_BIN"
+printf 'STORAGE_OWNER=%s\n' "$STORAGE_OWNER"
+printf 'STORAGE_GROUP=%s\n' "$STORAGE_GROUP"
+printf 'STORAGE_MODE=%s\n' "$STORAGE_MODE"
+printf 'STORAGE_MONITORING=%s\n' "$STORAGE_MONITORING"
+for pkg in "${STORAGE_BASE_PACKAGES[@]}"; do
+  printf 'STORAGE_BASE_PACKAGE=%s\n' "$pkg"
+done
 printf 'WORKSPACE_DIR=%s\n' "$WORKSPACE_DIR"
 printf 'DEV_DIR=%s\n' "$DEV_DIR"
+printf 'WORKSPACE_MANIFEST_FILE=%s\n' "$WORKSPACE_MANIFEST_FILE"
+printf 'WORKSPACE_PJ_CLI=%s\n' "$WORKSPACE_PJ_CLI"
+printf 'WORKSPACE_CLONE_SCRIPT=%s\n' "$WORKSPACE_CLONE_SCRIPT"
+printf 'WORKSPACE_CODE_FILE=%s\n' "$WORKSPACE_CODE_FILE"
+printf 'WORKSPACE_GITHUB_BASE_URL=%s\n' "$WORKSPACE_GITHUB_BASE_URL"
+for entry in "${WORKSPACE_SYMLINKS[@]}"; do
+  IFS=$'\t' read -r link_rel target_rel <<< "$entry"
+  printf 'WORKSPACE_SYMLINK=%s -> %s\n' "$link_rel" "$target_rel"
+done
 printf 'RF_DOTFILES_DIR=%s\n' "$rf_dotfiles_dir"
 printf 'PACMAN_CONF=%s\n' "$PACMAN_CONF"
 printf 'PACMAN_D=%s\n' "$PACMAN_D"
+printf 'PACMAN_REPO_NAME=%s\n' "$PACMAN_REPO_NAME"
+printf 'PACMAN_REPO_SIG_LEVEL=%s\n' "$PACMAN_REPO_SIG_LEVEL"
+printf 'PACMAN_DROPIN_FILE=%s\n' "$PACMAN_DROPIN_FILE"
+printf 'PACMAN_DEV_FLAG_FILE=%s\n' "$PACMAN_DEV_FLAG_FILE"
+for server in "${PACMAN_REPO_SERVERS[@]}"; do
+  printf 'PACMAN_REPO_SERVER=%s\n' "$server"
+done
+printf 'PACMAN_HOOK_DIR=%s\n' "$(normalize_home "$PACMAN_HOOK_DIR")"
+printf 'PACMAN_HOOK_FILE=%s\n' "$PACMAN_HOOK_FILE"
+printf 'PACMAN_SYNC_DB=%s\n' "$PACMAN_SYNC_DB"
+for pkg in "${PACMAN_IGNORE_PKGS[@]}"; do
+  printf 'PACMAN_IGNORE_PKG=%s\n' "$pkg"
+done
+for anchor in "${PACMAN_INCLUDE_ANCHORS[@]}"; do
+  printf 'PACMAN_INCLUDE_ANCHOR=%s\n' "$anchor"
+done
 printf 'SUDOERS_D=%s\n' "$SUDOERS_D"
 printf 'TMP_ROOT=%s\n' "$TMP_ROOT"
 printf 'PACKAGING_STATE_DIR=%s\n' "$(normalize_home "$PACKAGING_STATE_DIR")"
@@ -85,6 +118,7 @@ printf 'OMARCHY_PREFLIGHT_LOGIN_BIN=%s\n' "$OMARCHY_PREFLIGHT_LOGIN_BIN"
 for arg in "${OMARCHY_PREFLIGHT_LOGIN_ARGS[@]}"; do
   printf 'OMARCHY_PREFLIGHT_LOGIN_ARG=%s\n' "$arg"
 done
+printf 'OMARCHY_CONF=%s\n' "$OMARCHY_CONF"
 
 secrets_bundle="$(config_path secrets.bundle "$HAKU_ROOT")"
 printf 'SECRETS_BUNDLE=%s\n' "$(normalize_home "$secrets_bundle")"

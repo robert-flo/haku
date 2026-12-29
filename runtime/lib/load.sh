@@ -83,6 +83,27 @@ source "$HAKU_RUNTIME_DIR/lib/bootstrap.sh"
 # shellcheck source=runtime/lib/forkhub.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/forkhub.sh"
+# shellcheck source=runtime/lib/storage.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/storage.sh"
+# shellcheck source=runtime/lib/keyring.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/keyring.sh"
+# shellcheck source=runtime/lib/pacman-repo.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/pacman-repo.sh"
+# shellcheck source=runtime/lib/pacman-hook.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/pacman-hook.sh"
+# shellcheck source=runtime/lib/workspace.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/workspace.sh"
+# shellcheck source=runtime/lib/workspace-perms.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/workspace-perms.sh"
+# shellcheck source=runtime/lib/workspace-links.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/workspace-links.sh"
 # shellcheck source=runtime/lib/duos.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/duos.sh"
@@ -93,6 +114,15 @@ source "$HAKU_RUNTIME_DIR/lib/stack.sh"
 # shellcheck source=runtime/lib/preflight.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/preflight.sh"
+# shellcheck source=runtime/lib/omarchy-dev-link.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/omarchy-dev-link.sh"
+# shellcheck source=runtime/lib/omarchy-hija.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/omarchy-hija.sh"
+# shellcheck source=runtime/lib/verify.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/verify.sh"
 
 configure_tmpdir
 register_cleanup

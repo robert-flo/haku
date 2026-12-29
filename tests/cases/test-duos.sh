@@ -251,6 +251,7 @@ EOF
 assert_status "custom duo catalog from sandbox_data is installed" 0
 assert_eq "each custom duo package is built once" 2 "$(line_count "$calls")"
 assert_has "first custom duo queries its configured ref" "$(< "$git_calls")" "ls-remote -- https://example.invalid/duo-one.git refs/heads/main"
+assert_has "first custom duo clones its configured ref with --branch" "$(< "$git_calls")" "--branch main https://example.invalid/duo-one.git"
 assert_has "second custom duo queries its configured ref" "$(< "$git_calls")" "ls-remote -- https://example.invalid/duo-two.git HEAD"
 
 # 12. Full duos.yaml run 1 + run 2 idempotency.
@@ -260,8 +261,8 @@ install_duo_packages
 printf 'CHANGES=%s\n' "$CHANGES"
 EOF
 assert_status "every duo package from duos.yaml is installed" 0
-assert_eq "each duo package is built once" 3 "$(line_count "$calls")"
-assert_has "full run 1 counts 3 changes" "$captured_stdout" "CHANGES=3"
+assert_eq "each duo package is built once" 4 "$(line_count "$calls")"
+assert_has "full run 1 counts 4 changes" "$captured_stdout" "CHANGES=4"
 
 capture stage STUB_PKGVER=0.2.0 STUB_REMOTE_SHA=6666666666666666666666666666666666666666 << 'EOF'
 install_duo_packages
@@ -269,6 +270,6 @@ printf 'CHANGES=%s\n' "$CHANGES"
 EOF
 assert_status "second run of duos.yaml succeeds" 0
 assert_has "second run of duos.yaml keeps CHANGES at 0" "$captured_stdout" "CHANGES=0"
-assert_eq "second run of duos.yaml runs 3 ls-remote calls" 3 "$(ls_remote_count "$git_calls")"
+assert_eq "second run of duos.yaml runs 4 ls-remote calls" 4 "$(ls_remote_count "$git_calls")"
 assert_eq "second run of duos.yaml does zero git clones" 0 "$(clone_count "$git_calls")"
 assert_eq "second run of duos.yaml does zero builds" 0 "$(line_count "$calls")"
