@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# chezmoi entry, stage 2 PADRE (b): workspace permissions/ACLs and per-repo git
+# config convergence. Runs again whenever workspace.yaml or storage.yaml change.
+# chezmoi runs this file from a temporary copy, so the runtime is found through
+# CHEZMOI_SOURCE_DIR (dotfiles/), whose parent is the repository root.
+# workspace.yaml hash: {{ include ".chezmoidata/workspace.yaml" | sha256sum }}
+# storage.yaml hash: {{ include ".chezmoidata/storage.yaml" | sha256sum }}
+
+set -Eeuo pipefail
+
+HAKU_ROOT="${CHEZMOI_SOURCE_DIR:?run this entry through chezmoi apply}/.."
+# shellcheck source=runtime/lib/load.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/lib/load.sh"
+# shellcheck source=runtime/scripts/workspace-perms.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/scripts/workspace-perms.sh"
+workspace_perms_main

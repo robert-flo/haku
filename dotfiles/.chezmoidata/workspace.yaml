@@ -3,3 +3,13 @@ workspace:
   meta_repo: https://github.com/rf-2027/pj-omarchy.git
   dir: pj-omarchy      # relativa a storage.zroot
   dev_dir: fo-omarchy  # relativa a storage.zroot
+  manifest_file: proyecto.yml
+  pj_cli: pj
+  clone_fallback_script: clone-repos.sh
+  code_workspace_file: pj-omarchy.code-workspace
+  github_base_url: https://github.com
+  symlinks:
+    - link: fo-omarchy     # relativa a storage.zroot
+      target: fo-omarchy   # relativa a workspace.dir
+    - link: fork-docs
+      target: rf-fork-docs
