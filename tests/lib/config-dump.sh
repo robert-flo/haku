@@ -118,6 +118,7 @@ printf 'OMARCHY_PREFLIGHT_LOGIN_BIN=%s\n' "$OMARCHY_PREFLIGHT_LOGIN_BIN"
 for arg in "${OMARCHY_PREFLIGHT_LOGIN_ARGS[@]}"; do
   printf 'OMARCHY_PREFLIGHT_LOGIN_ARG=%s\n' "$arg"
 done
+printf 'OMARCHY_CONF=%s\n' "$OMARCHY_CONF"
 
 secrets_bundle="$(config_path secrets.bundle "$HAKU_ROOT")"
 printf 'SECRETS_BUNDLE=%s\n' "$(normalize_home "$secrets_bundle")"

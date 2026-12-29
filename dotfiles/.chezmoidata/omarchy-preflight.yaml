@@ -5,3 +5,4 @@ omarchy_preflight:
   update_command: omarchy-update
   login_bin: sudo
   login_args: [-i, -u]
+  omarchy_conf: /etc/omarchy.conf

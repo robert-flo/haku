@@ -16,3 +16,5 @@ OMARCHY_PREFLIGHT_LOGIN_BIN="$(config_get --env RF_OMARCHY_LOGIN_BIN omarchy_pre
 # shellcheck disable=SC2034 # read by runtime/lib/preflight.sh
 declare -ga OMARCHY_PREFLIGHT_LOGIN_ARGS=()
 config_array OMARCHY_PREFLIGHT_LOGIN_ARGS omarchy_preflight.login_args || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/omarchy-dev-link.sh
+OMARCHY_CONF="$(config_get --env OMARCHY_CONF omarchy_preflight.omarchy_conf)" || return 1
