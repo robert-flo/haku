@@ -22,13 +22,13 @@ assert_status "real data loads cleanly" 0
 assert_stdout "real data returns runtime values and file owner" $'wheel\n/z\nruntime.json'
 
 # 2. A file that trespasses into another domain aborts and names file and keys.
-trespass_dir="$(sandbox_data trespass storage.yaml << 'EOF'
+sandbox_data trespass storage.yaml > "$SANDBOX/trespass.dir" << 'EOF'
 storage:
   zroot: /z
 duos:
   forkhub_bin: /usr/bin/forkhub
 EOF
-)"
+trespass_dir="$(< "$SANDBOX/trespass.dir")"
 capture with_runtime HAKU_DATA_DIR="$trespass_dir" << 'EOF'
 printf 'resumed\n'
 EOF
@@ -39,11 +39,11 @@ assert_stderr_has "trespass names the expected domain" "must hold only the key s
 assert_stderr_has "trespass names the trespassed key" "duos"
 
 # 3. Malformed YAML aborts.
-malformed_dir="$(sandbox_data malformed broken.yaml << 'EOF'
+sandbox_data malformed broken.yaml > "$SANDBOX/malformed.dir" << 'EOF'
 broken:
   key: [unterminated
 EOF
-)"
+malformed_dir="$(< "$SANDBOX/malformed.dir")"
 capture with_runtime HAKU_DATA_DIR="$malformed_dir" << 'EOF'
 printf 'resumed\n'
 EOF
@@ -51,7 +51,7 @@ assert_status "malformed YAML aborts" 1
 assert_stderr_has "malformed YAML reports cannot read" "cannot read"
 
 # 4. Domain file with hyphens maps to underscores, and hidden files are ignored.
-sample_dir="$(sandbox_data sample sample.yaml << 'EOF'
+sandbox_data sample sample.yaml > "$SANDBOX/sample.dir" << 'EOF'
 sample:
   enabled: true
   disabled: false
@@ -91,7 +91,7 @@ sample:
       url: "https://example.invalid/a"
       bin: bad-bin
 EOF
-)"
+sample_dir="$(< "$SANDBOX/sample.dir")"
 sandbox_data sample omarchy-preflight.yaml > /dev/null << 'EOF'
 omarchy_preflight:
   enabled: true
