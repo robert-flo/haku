@@ -17,7 +17,7 @@ HAKU_CHEZMOI_CONFIG ?= $(HOME)/.config/chezmoi/haku.toml
 HAKU_CHEZMOI_STATE ?= $(HOME)/.config/chezmoi/haku-state.boltdb
 DRY_RUN ?= 0
 
-.PHONY: help-install install
+.PHONY: help-install preflight install
 
 # ═══════════════════════════════════════════════════════════════
 # 📦 HELP-INSTALL - Show the install target
@@ -35,9 +35,15 @@ help-install: ## Show the install target
 	@printf "  • preview safely: $(BLUE)make install DRY_RUN=1$(NC)\n\n"
 
 # ═══════════════════════════════════════════════════════════════
+# 🛫 PREFLIGHT - Run the Omarchy update as the Omarchy user
+# ═══════════════════════════════════════════════════════════════
+preflight: ## Run the Omarchy update as the configured Omarchy user
+	@DRY_RUN="$(DRY_RUN)" "$(CURDIR)/runtime/scripts/preflight.sh"
+
+# ═══════════════════════════════════════════════════════════════
 # 📦 INSTALL - Apply haku first, then rf-dotfiles
 # ═══════════════════════════════════════════════════════════════
-install: ## Apply haku chezmoi, then the full rf-dotfiles apply
+install: preflight ## Apply haku chezmoi, then the full rf-dotfiles apply
 	@CHEZMOI_BIN="$(CHEZMOI_BIN)" \
 	HAKU_SOURCE_DIR="$(HAKU_SOURCE_DIR)" \
 	RF_DOTFILES_DIR="$(RF_DOTFILES_DIR)" \

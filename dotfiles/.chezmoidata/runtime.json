@@ -41,6 +41,16 @@
       "repo_url": "https://github.com/rf-2027/haku-subq-setup.git",
       "dir": "/z-home-repos/repos/haku-subq-setup/master",
       "make_target": "install"
+    },
+    "omarchy_preflight": {
+      "enabled": "true",
+      "user": "omarchy",
+      "update_command": "omarchy-update",
+      "login_bin": "sudo",
+      "login_args": [
+        "-i",
+        "-u"
+      ]
     }
   }
 }
