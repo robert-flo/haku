@@ -8,3 +8,8 @@ workspace:
   clone_fallback_script: clone-repos.sh
   code_workspace_file: pj-omarchy.code-workspace
   github_base_url: https://github.com
+  symlinks:
+    - link: fo-omarchy     # relativa a storage.zroot
+      target: fo-omarchy   # relativa a workspace.dir
+    - link: fork-docs
+      target: rf-fork-docs
