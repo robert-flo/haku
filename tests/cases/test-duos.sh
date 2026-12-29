@@ -251,6 +251,7 @@ EOF
 assert_status "custom duo catalog from sandbox_data is installed" 0
 assert_eq "each custom duo package is built once" 2 "$(line_count "$calls")"
 assert_has "first custom duo queries its configured ref" "$(< "$git_calls")" "ls-remote -- https://example.invalid/duo-one.git refs/heads/main"
+assert_has "first custom duo clones its configured ref with --branch" "$(< "$git_calls")" "--branch main https://example.invalid/duo-one.git"
 assert_has "second custom duo queries its configured ref" "$(< "$git_calls")" "ls-remote -- https://example.invalid/duo-two.git HEAD"
 
 # 12. Full duos.yaml run 1 + run 2 idempotency.

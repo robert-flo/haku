@@ -80,6 +80,33 @@ packaging_remote_sha() {
   printf '%s\n' "$sha"
 }
 
+# packaging_clone_ref <repo_url> <ref> <dest> clones repo_url honoring ref.
+# HEAD keeps the fast shallow default-branch clone; branches/tags use
+# --branch; explicit commit SHAs fall back to clone + checkout.
+packaging_clone_ref() {
+  local repo_url="$1"
+  local ref="$2"
+  local dest="$3"
+  local target_ref=""
+
+  if [[ $ref == "HEAD" || -z $ref ]]; then
+    as_invoker git clone --quiet --depth 1 "$repo_url" "$dest"
+    return $?
+  fi
+
+  case "$ref" in
+    refs/heads/*) target_ref="${ref#refs/heads/}" ;;
+    refs/tags/*) target_ref="${ref#refs/tags/}" ;;
+    *) target_ref="$ref" ;;
+  esac
+
+  if as_invoker git clone --quiet --depth 1 --branch "$target_ref" "$repo_url" "$dest" 2> /dev/null; then
+    return 0
+  fi
+  as_invoker git clone --quiet "$repo_url" "$dest" &&
+    as_invoker git -C "$dest" checkout --quiet "$target_ref"
+}
+
 # ensure_packaging_package <name> <repo_url> <ref> [before_clone_fn] [expected_bin]
 # ensures one Arch packaging repository is installed and up to date.
 #   - Queries remote SHA via `git ls-remote` (also in dry-run).
@@ -139,8 +166,8 @@ ensure_packaging_package() {
   build_dir="$(as_invoker mktemp -d)"
   CLEANUP_FILES+=("$build_dir")
 
-  if ! as_invoker git clone --quiet --depth 1 "$repo_url" "$build_dir/$name"; then
-    log_err "No se pudo clonar el empaquetado de ${name} desde ${repo_url}."
+  if ! packaging_clone_ref "$repo_url" "$ref" "$build_dir/$name"; then
+    log_err "No se pudo clonar el empaquetado de ${name} desde ${repo_url} (${ref})."
     exit 1
   fi
   wanted="$(pkgbuild_version "$build_dir/$name")"
