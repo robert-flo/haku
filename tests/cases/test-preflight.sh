@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Omarchy preflight: make install runs the Omarchy update as the dedicated
+# Omarchy user before applying anything. A stub stands in for the login
+# command, so no update runs and no sudo session opens.
+
+set -Eeuo pipefail
+
+# shellcheck source=tests/lib/assert.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
+
+stub_dir="$SANDBOX/preflight-bin"
+calls="$SANDBOX/preflight.calls"
+mkdir -p -- "$stub_dir"
+login_bin="$(jq -r '.runtime.omarchy_preflight.login_bin' "$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json")"
+
+cat > "$stub_dir/$login_bin" << 'EOF'
+#!/usr/bin/env bash
+printf 'login %s\n' "$*" >> "$STUB_CALLS"
+exit "${STUB_LOGIN_STATUS:-0}"
+EOF
+cat > "$stub_dir/preflight-update-stub" << 'EOF'
+#!/usr/bin/env bash
+printf 'direct %s\n' "$(id -un)" >> "$STUB_CALLS"
+exit "${STUB_UPDATE_STATUS:-0}"
+EOF
+chmod +x "$stub_dir/$login_bin" "$stub_dir/preflight-update-stub"
+
+entry="$HAKU_ROOT/runtime/scripts/preflight.sh"
+
+run_entry() {
+  rm -f -- "$calls"
+  touch -- "$calls"
+  capture env PATH="$stub_dir:$PATH" STUB_CALLS="$calls" "$@" bash "$entry"
+}
+
+run_entry RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
+assert_status "the update runs through the login command" 0
+assert_eq "login command arguments" "login -i -u omarchy preflight-update-stub" "$(< "$calls")"
+
+run_entry RF_OMARCHY_USER="$(id -un)" RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
+assert_status "the Omarchy user runs the update directly" 0
+assert_eq "direct run" "direct $(id -un)" "$(< "$calls")"
+
+run_entry RF_OMARCHY_USER=no-such-omarchy-user RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
+assert_status "a missing Omarchy user aborts" 1
+assert_stderr_has "missing user message" "no-such-omarchy-user does not exist"
+assert_eq "missing user runs nothing" "" "$(< "$calls")"
+
+run_entry STUB_LOGIN_STATUS=3 RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
+assert_status "a failed update aborts with its status" 3
+assert_stderr_has "failed update message" "failed with exit 3"
+
+run_entry DRY_RUN=1 RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
+assert_status "dry-run succeeds" 0
+assert_eq "dry-run runs nothing" "" "$(< "$calls")"
+
+run_entry RF_SKIP_PREFLIGHT=true RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
+assert_status "RF_SKIP_PREFLIGHT skips" 0
+assert_eq "skip runs nothing" "" "$(< "$calls")"
+
+run_entry RF_OMARCHY_PREFLIGHT_ENABLED=false RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
+assert_status "a disabled preflight skips" 0
+assert_eq "disabled runs nothing" "" "$(< "$calls")"
+
+run_entry RF_SKIP_PREFLIGHT=maybe RF_OMARCHY_UPDATE_COMMAND=preflight-update-stub
+assert_status "an invalid skip value aborts" 1
+assert_eq "invalid skip runs nothing" "" "$(< "$calls")"

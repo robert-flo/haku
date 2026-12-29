@@ -86,6 +86,47 @@ SECRETS_UNLOCK_BIN="$(configured_or_env SECRETS_UNLOCK_BIN runtime.duos.secrets_
 # shellcheck disable=SC2034 # read by runtime/lib/sudoers.sh
 WORKSTATION_CONVERGE_BIN="$(configured_or_env WORKSTATION_CONVERGE_BIN runtime.duos.workstation_converge_bin)" || return 1
 
+# Duo packages installed from their Arch packaging repositories, in order.
+# The repository of each one is runtime.duos.pkgbuild_repos.<package>.
+# shellcheck disable=SC2034 # read by runtime/lib/duos.sh
+declare -ga DUO_PACKAGES=()
+duo_packages_text="$(setting_list runtime.duos.packages)" || return 1
+if [[ -n $duo_packages_text ]]; then
+  # shellcheck disable=SC2034 # read by runtime/lib/duos.sh
+  mapfile -t DUO_PACKAGES <<< "$duo_packages_text"
+fi
+unset duo_packages_text
+
+# Agent stack (stage 2). RF_SUBQ_SETUP_DIR is the same variable rf-stack-update
+# reads, so both find haku-subq-setup in the same place.
+# shellcheck disable=SC2034 # read by runtime/lib/stack.sh
+STACK_UPDATE_TIMER="$(configured_or_env STACK_UPDATE_TIMER runtime.duos.stack_update_timer)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/stack.sh
+SUBQ_SETUP_REPO_URL="$(configured_or_env SUBQ_SETUP_REPO_URL runtime.subq_setup.repo_url)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/stack.sh
+SUBQ_SETUP_DIR="$(configured_or_env RF_SUBQ_SETUP_DIR runtime.subq_setup.dir)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/stack.sh
+SUBQ_SETUP_TARGET="$(configured_or_env SUBQ_SETUP_TARGET runtime.subq_setup.make_target)" || return 1
+
+# Omarchy preflight of make install: the Omarchy update runs as the dedicated
+# Omarchy user, in a login context opened by login_bin with login_args.
+# shellcheck disable=SC2034 # read by runtime/lib/preflight.sh
+OMARCHY_PREFLIGHT_ENABLED="$(configured_or_env RF_OMARCHY_PREFLIGHT_ENABLED runtime.omarchy_preflight.enabled)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/preflight.sh
+OMARCHY_PREFLIGHT_USER="$(configured_or_env RF_OMARCHY_USER runtime.omarchy_preflight.user)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/preflight.sh
+OMARCHY_PREFLIGHT_UPDATE_COMMAND="$(configured_or_env RF_OMARCHY_UPDATE_COMMAND runtime.omarchy_preflight.update_command)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/preflight.sh
+OMARCHY_PREFLIGHT_LOGIN_BIN="$(configured_or_env RF_OMARCHY_LOGIN_BIN runtime.omarchy_preflight.login_bin)" || return 1
+# shellcheck disable=SC2034 # read by runtime/lib/preflight.sh
+declare -ga OMARCHY_PREFLIGHT_LOGIN_ARGS=()
+preflight_login_args_text="$(setting_list runtime.omarchy_preflight.login_args)" || return 1
+if [[ -n $preflight_login_args_text ]]; then
+  # shellcheck disable=SC2034 # read by runtime/lib/preflight.sh
+  mapfile -t OMARCHY_PREFLIGHT_LOGIN_ARGS <<< "$preflight_login_args_text"
+fi
+unset preflight_login_args_text
+
 # Vendored public signing key. The settings file stores a path relative to
 # the repository root; an absolute path is used as written. The environment
 # may override it, like the other path settings. A missing key aborts.

@@ -11,9 +11,10 @@ NC := \033[0m
 include make/hooks.mk
 include make/quality.mk
 include make/website.mk
+include make/install.mk
 
 .PHONY: help repository-bootstrap
-help: help-hooks help-quality help-website
+help: help-hooks help-quality help-website help-install
 
 # Same local step as Template: install the pre-commit Entrypoint.
 # CONFIGURE_REMOTE is not wired here: haku does not ship the release-label

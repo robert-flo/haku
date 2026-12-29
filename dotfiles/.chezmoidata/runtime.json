@@ -24,9 +24,33 @@
       "forkhub_bin": "/usr/bin/forkhub",
       "forkhub_repos_dir": "/etc/forkhub/repos.d",
       "secrets_unlock_bin": "/usr/bin/aur-secrets",
-      "workstation_converge_bin": "/usr/bin/workstation-converge"
+      "workstation_converge_bin": "/usr/bin/workstation-converge",
+      "packages": [
+        "workstation-converge",
+        "rf-stack-update"
+      ],
+      "pkgbuild_repos": {
+        "workstation-converge": "https://github.com/robert-flo/aur-workstation-converge-arch.git",
+        "rf-stack-update": "https://github.com/robert-flo/aur-stack-update-arch.git"
+      },
+      "stack_update_timer": "rf-stack-update.timer"
     },
     "users": [],
-    "admin_group": "wheel"
+    "admin_group": "wheel",
+    "subq_setup": {
+      "repo_url": "https://github.com/rf-2027/haku-subq-setup.git",
+      "dir": "/z-home-repos/repos/haku-subq-setup/master",
+      "make_target": "install"
+    },
+    "omarchy_preflight": {
+      "enabled": "true",
+      "user": "omarchy",
+      "update_command": "omarchy-update",
+      "login_bin": "sudo",
+      "login_args": [
+        "-i",
+        "-u"
+      ]
+    }
   }
 }

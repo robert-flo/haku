@@ -43,6 +43,16 @@ source "$HAKU_RUNTIME_DIR/lib/cleanup.sh"
 # shellcheck source=runtime/lib/sudoers.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/sudoers.sh"
+# shellcheck source=runtime/lib/duos.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/duos.sh"
+# shellcheck source=runtime/lib/stack.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/stack.sh"
+
+# shellcheck source=runtime/lib/preflight.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/preflight.sh"
 
 configure_tmpdir
 resolve_invoking_user
