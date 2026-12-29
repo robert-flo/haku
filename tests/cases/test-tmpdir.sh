@@ -4,6 +4,7 @@
 set -Eeuo pipefail
 
 # shellcheck source=tests/lib/assert.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
 
 capture with_runtime << 'EOF'
