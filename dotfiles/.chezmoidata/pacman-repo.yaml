@@ -17,3 +17,8 @@ pacman_repo:
     - 'https://github.com/rf-2027/omarchy-personal-repo/releases/download/pkg-stable'
   dropin_file: omarchy-personal.conf
   dev_flag_file: omarchy-personal-dev.flag
+  hook_dir: .config/omarchy/hooks/pre-refresh-pacman.d
+  hook_file: 10-omarchy-personal
+  sync_db: /var/lib/pacman/sync/omarchy-personal.db
+  ignore_pkgs: [omarchy-dev, omarchy-settings-dev]
+  include_anchors: [omarchy, core]

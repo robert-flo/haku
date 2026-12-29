@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# chezmoi entry, stages 1.6–1.8: pre-refresh pacman hook, pacman.conf
+# convergence, and conditional pacman -Sy sync. Runs again whenever
+# pacman-repo.yaml changes.
+# chezmoi runs this file from a temporary copy, so the runtime is found through
+# CHEZMOI_SOURCE_DIR (dotfiles/), whose parent is the repository root.
+# pacman-repo.yaml hash: {{ include ".chezmoidata/pacman-repo.yaml" | sha256sum }}
+
+set -Eeuo pipefail
+
+HAKU_ROOT="${CHEZMOI_SOURCE_DIR:?run this entry through chezmoi apply}/.."
+# shellcheck source=runtime/lib/load.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/lib/load.sh"
+# shellcheck source=runtime/scripts/pacman-hook.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/scripts/pacman-hook.sh"
+pacman_hook_main
