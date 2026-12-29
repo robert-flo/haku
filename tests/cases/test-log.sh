@@ -4,7 +4,12 @@
 set -Eeuo pipefail
 
 # shellcheck source=tests/lib/assert.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
+
+# capture and the assertions share this variable. Shellcheck does not follow
+# the sourced helper, so declare it here.
+captured_stdout=""
 
 capture with_runtime << 'EOF'
 log_info "hola"
