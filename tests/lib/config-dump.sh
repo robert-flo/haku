@@ -15,7 +15,7 @@ normalize_root() {
   printf '%s\n' "${value/#"$HAKU_ROOT"/<root>}"
 }
 
-rf_dotfiles_dir="$(configured_or_env RF_DOTFILES_DIR runtime.paths.rf_dotfiles_dir)"
+rf_dotfiles_dir="$(config_get --env RF_DOTFILES_DIR install.rf_dotfiles_dir)"
 
 printf 'KEY_ID=%s\n' "$KEY_ID"
 printf 'FINGERPRINT=%s\n' "$FINGERPRINT"

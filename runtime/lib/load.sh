@@ -28,6 +28,13 @@ resolve_invoking_user
 source "$HAKU_RUNTIME_DIR/lib/config.sh"
 config_load
 
+# shellcheck source=runtime/helper/config/storage.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/storage.sh"
+# shellcheck source=runtime/helper/config/workspace.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/workspace.sh"
+
 # shellcheck source=runtime/helper/settings.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/helper/settings.sh"

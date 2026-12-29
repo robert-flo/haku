@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Domain constants of the haku runtime. Their values live in the editable
 # settings file, and they are fixed on purpose: the environment cannot
-# override them, because the signing keys and the meta repository decide what
-# every machine of the fleet trusts.
+# override them, because the signing keys decide what every machine of the
+# fleet trusts.
 
 set -Eeuo pipefail
 
@@ -24,8 +24,3 @@ OLD_KEY_ID="$(setting runtime.retired_key.key_id)" || return 1
 OLD_FINGERPRINT="$(setting runtime.retired_key.fingerprint)" || return 1
 # shellcheck disable=SC2034 # read by the modules that load the runtime
 readonly OLD_KEY_ID OLD_FINGERPRINT
-
-# shellcheck disable=SC2034 # read by the modules that load the runtime
-META_REPO_URL="$(setting runtime.meta_repo_url)" || return 1
-# shellcheck disable=SC2034 # read by the modules that load the runtime
-readonly META_REPO_URL
