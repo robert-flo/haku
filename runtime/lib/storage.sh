@@ -73,7 +73,7 @@ ensure_base_packages() {
 
   log_change "[CAMBIO] Instalando paquetes requeridos: ${STORAGE_BASE_PACKAGES[*]}..."
   CHANGES=$((CHANGES + 1))
-  run pacman -S --needed --noconfirm "${STORAGE_BASE_PACKAGES[@]}"
+  run as_root pacman -S --needed --noconfirm "${STORAGE_BASE_PACKAGES[@]}"
 }
 
 # Stage 1.2: verifies owner, mode, and ACLs of $ZROOT independently and

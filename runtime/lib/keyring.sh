@@ -91,8 +91,8 @@ ensure_signing_key() {
     verify_key_file_fingerprint "$key_source"
     log_change "[CAMBIO] Añadiendo y firmando clave GPG personal (${KEY_ID})..."
     CHANGES=$((CHANGES + 1))
-    run pacman-key --add "$key_source"
-    run pacman-key --lsign-key "$FINGERPRINT"
+    run as_root pacman-key --add "$key_source"
+    run as_root pacman-key --lsign-key "$FINGERPRINT"
   else
     log_change "[CAMBIO] Se obtendría la clave GPG desde ${KEY_URL} y se firmaría con pacman-key --lsign-key ${FINGERPRINT}"
     CHANGES=$((CHANGES + 1))
@@ -108,7 +108,7 @@ remove_retired_key() {
   if pacman-key --list-keys "$OLD_FINGERPRINT" > /dev/null 2>&1; then
     log_change "[CAMBIO] Eliminando del llavero la clave retirada (${OLD_KEY_ID})..."
     CHANGES=$((CHANGES + 1))
-    run pacman-key --delete "$OLD_FINGERPRINT"
+    run as_root pacman-key --delete "$OLD_FINGERPRINT"
   else
     log_ok "[✓] ya la clave retirada (${OLD_KEY_ID}) no está en el llavero."
   fi

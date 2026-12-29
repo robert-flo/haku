@@ -10,6 +10,7 @@ ensure_git_safe_directories() {
   local -a current_safe=()
   local -A seen_safe=() seen_rewritten=()
   local entry="" req_dir="" safe_entries="" has_dups=false
+  local git_sys="${GIT_CONFIG_SYSTEM:-/etc/gitconfig}"
 
   if ! command -v git > /dev/null 2>&1; then
     log_err "No se encontró git en el PATH."
@@ -28,11 +29,11 @@ ensure_git_safe_directories() {
   if [[ $has_dups == "true" ]]; then
     log_change "[CAMBIO] Deduplicando entradas en git config --system safe.directory..."
     CHANGES=$((CHANGES + 1))
-    run git -C / config --system --unset-all safe.directory
+    run as_root_for_path "$git_sys" git -C / config --system --unset-all safe.directory
     for entry in "${current_safe[@]}"; do
       if [[ -z ${seen_rewritten["$entry"]:-} ]]; then
         seen_rewritten["$entry"]=1
-        run git -C / config --system --add safe.directory "$entry"
+        run as_root_for_path "$git_sys" git -C / config --system --add safe.directory "$entry"
       fi
     done
   else
@@ -46,7 +47,7 @@ ensure_git_safe_directories() {
     else
       log_change "[CAMBIO] Añadiendo '${req_dir}' a git config --system safe.directory..."
       CHANGES=$((CHANGES + 1))
-      run git -C / config --system --add safe.directory "$req_dir"
+      run as_root_for_path "$git_sys" git -C / config --system --add safe.directory "$req_dir"
     fi
   done
 }
@@ -82,12 +83,12 @@ ensure_workspace_symlinks() {
       else
         log_change "[CAMBIO] Corrigiendo symlink ${link_path} -> ${target_path} (apuntaba a ${cur_target})..."
         CHANGES=$((CHANGES + 1))
-        run ln -sfn "$target_path" "$link_path"
+        run as_root_for_path "$ZROOT" ln -sfn "$target_path" "$link_path"
       fi
     else
       log_change "[CAMBIO] Creando symlink ${link_path} -> ${target_path}..."
       CHANGES=$((CHANGES + 1))
-      run ln -sfn "$target_path" "$link_path"
+      run as_root_for_path "$ZROOT" ln -sfn "$target_path" "$link_path"
     fi
   done
 }
