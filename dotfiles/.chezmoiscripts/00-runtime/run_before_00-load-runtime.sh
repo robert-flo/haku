@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# chezmoi entry: loads the haku runtime base and finishes. chezmoi runs this
-# file from a temporary copy, so the runtime is found through
-# CHEZMOI_SOURCE_DIR (dotfiles/), whose parent is the repository root.
+# chezmoi entry: loads the haku runtime base and finishes.
+# Running on every `chezmoi apply` is intentional: this script is read-only and
+# produces no mutations or persistent state. chezmoi runs this file from a
+# temporary copy, so the runtime is found through CHEZMOI_SOURCE_DIR
+# (dotfiles/), whose parent is the repository root.
 
 set -Eeuo pipefail
 

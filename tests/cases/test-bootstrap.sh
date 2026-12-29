@@ -525,6 +525,25 @@ EOF
   assert_has "gh auth increments CHANGES" "$captured_stdout" "CHANGES=1"
   assert_eq "git-setup setup runs once" 1 "$(line_count "$git_setup_calls")"
   assert_eq "git-setup receives setup subcommand" "setup" "$(< "$git_setup_calls")"
+  assert_exists "gh auth run 1 persists authenticated state" "$SANDBOX/gh-authenticated"
+
+  # Stateful run 2: keep the auth state created by run 1 and clear only call logs.
+  auth_mtime_before="$(stat -c %Y.%N "$SANDBOX/gh-authenticated")"
+  rm -f -- "$git_setup_calls" "$gh_calls"
+  capture with_runtime \
+    PATH="$stub_dir:$install_bin:$base_path" \
+    STUB_GIT_SETUP_CALLS="$git_setup_calls" \
+    STUB_GH_CALLS="$gh_calls" \
+    STUB_GH_AUTH_FILE="$SANDBOX/gh-authenticated" \
+    BOOTSTRAP_GH_BIN="$stub_dir/gh" \
+    BOOTSTRAP_GIT_SETUP_BIN="$stub_dir/git-setup" << 'EOF'
+ensure_gh_auth
+printf 'CHANGES=%s\n' "$CHANGES"
+EOF
+  assert_status "gh auth run 2 succeeds with persisted state" 0
+  assert_changes "gh auth run 2 keeps CHANGES at 0" 0
+  assert_eq "gh auth run 2 makes zero git-setup calls" 0 "$(count_lines "$git_setup_calls")"
+  assert_eq "gh auth run 2 leaves auth state unchanged" "$auth_mtime_before" "$(stat -c %Y.%N "$SANDBOX/gh-authenticated")"
 
   # Fallback to interactive menu when `git-setup setup` fails.
   run_with_piped_stdout_and_pty \
