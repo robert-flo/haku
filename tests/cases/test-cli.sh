@@ -58,11 +58,17 @@ capture "$haku" --only-user --padre --dry-run < /dev/null
 assert_status "--only-user followed by a flag exits 2" 2
 
 admin_group="$(id -gn)"
-jq --arg group "$admin_group" '.runtime.admin_group = $group' \
-  "$HAKU_ROOT/dotfiles/.chezmoidata/runtime.json" > "$SANDBOX/admin-group.json"
+sandbox_data admin-group workstation.yaml > "$SANDBOX/admin-group.dir" << EOF
+workstation:
+  bin: /usr/bin/workstation-converge
+  admin_group: ${admin_group}
+  users: []
+  sudoers_dir: /etc/sudoers.d
+EOF
+admin_group_dir="$(< "$SANDBOX/admin-group.dir")"
 
 for flag in --padre --dev --hija --client --hijas; do
-  capture env HAKU_CONFIG_FILE="$SANDBOX/admin-group.json" \
+  capture env HAKU_DATA_DIR="$admin_group_dir" \
     "$haku" "$flag" --dry-run --skip-fork-sync --full --only-user niri < /dev/null
   assert_status "$flag with the other accepted flags succeeds in dry-run" 0
 done

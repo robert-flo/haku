@@ -31,8 +31,6 @@ PACMAN_CONF="$(configured_or_env PACMAN_CONF runtime.paths.pacman_conf)" || retu
 # shellcheck disable=SC2034 # read by the modules that load the runtime
 PACMAN_D="$(configured_or_env PACMAN_D runtime.paths.pacman_d)" || return 1
 # shellcheck disable=SC2034 # read by the modules that load the runtime
-SUDOERS_D="$(configured_or_env SUDOERS_D runtime.paths.sudoers_d)" || return 1
-# shellcheck disable=SC2034 # read by the modules that load the runtime
 FORKHUB_SYS_DIR="$(configured_or_env FORKHUB_CONF_DIR runtime.duos.forkhub_repos_dir)" || return 1
 
 # Installed duo commands. Chezmoi orchestrates them; their files are not
@@ -43,8 +41,6 @@ FORKHUB_BIN="$(configured_or_env FORKHUB_BIN runtime.duos.forkhub_bin)" || retur
 FORKHUB_REPO_CONFS="$(configured_or_env FORKHUB_REPO_CONFS runtime.duos.forkhub_repos_dir)" || return 1
 # shellcheck disable=SC2034 # read by the modules that load the runtime
 SECRETS_UNLOCK_BIN="$(configured_or_env SECRETS_UNLOCK_BIN runtime.duos.secrets_unlock_bin)" || return 1
-# shellcheck disable=SC2034 # read by runtime/lib/sudoers.sh
-WORKSTATION_CONVERGE_BIN="$(configured_or_env WORKSTATION_CONVERGE_BIN runtime.duos.workstation_converge_bin)" || return 1
 
 # Duo packages installed from their Arch packaging repositories, in order.
 # The repository of each one is runtime.duos.pkgbuild_repos.<package>.
@@ -141,19 +137,6 @@ vendored_key_path() {
 
 # shellcheck disable=SC2034 # read by the modules that load the runtime
 VENDORED_KEY="$(vendored_key_path)" || return 1
-
-# Base users and the administrator group come from the settings file.
-# An empty user list is valid: the command then uses only the invoking user.
-# shellcheck disable=SC2034 # read by the command module
-ADMIN_GROUP="$(setting runtime.admin_group)" || return 1
-# shellcheck disable=SC2034 # read by runtime/scripts/onboard.sh
-declare -ga BASE_USERS=()
-base_users_text="$(setting_list runtime.users)" || return 1
-if [[ -n $base_users_text ]]; then
-  # shellcheck disable=SC2034 # read by runtime/scripts/onboard.sh
-  mapfile -t BASE_USERS <<< "$base_users_text"
-fi
-unset base_users_text
 
 # Run state. SKIP_FORK_SYNC keeps its environment switch; the rest is reset.
 # shellcheck disable=SC2034 # read by the modules that load the runtime
