@@ -69,9 +69,12 @@ assert_eq "changing duos.yaml changes only the rendered 00-duos entry" \
   "$changed"
 
 changed="$(changed_entries workstation-comment workstation.yaml "# trigger re-run")"
-assert_eq "changing workstation.yaml changes the rendered 00a-users and 01-sudoers entries" \
+assert_eq "changing workstation.yaml changes the rendered workstation entries" \
   "00-auth/run_onchange_before_00a-users.sh.tmpl
-00-auth/run_onchange_before_01-sudoers.sh.tmpl" \
+00-auth/run_onchange_before_01-sudoers.sh.tmpl
+01-system/run_onchange_before_05-hardware.sh.tmpl
+01-system/run_onchange_before_06-amnesic.sh.tmpl
+01-system/run_onchange_before_07-sddm.sh.tmpl" \
   "$changed"
 
 changed="$(changed_entries bootstrap-comment bootstrap.yaml "# trigger bootstrap re-run")"

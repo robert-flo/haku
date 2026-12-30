@@ -46,6 +46,9 @@ workstation:
   users:
     - root
   disposable_users: []
+  hardware: false
+  amnesic: false
+  sddm: false
   sudoers_dir: /etc/sudoers.d
 EOF
 base_users_dir="$(< "$SANDBOX/base-users.dir")"
@@ -95,6 +98,9 @@ workstation:
   admin_group: ${admin_group}
   users: []
   disposable_users: []
+  hardware: false
+  amnesic: false
+  sddm: false
   sudoers_dir: /etc/sudoers.d
 EOF
 admin_group_dir="$(< "$SANDBOX/admin-group.dir")"
