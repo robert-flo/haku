@@ -7,8 +7,8 @@ duos:
     repo: https://github.com/robert-flo/aur-stack-update-arch.git
     ref: HEAD
   - name: forkhub
-    repo: https://github.com/haku-os/aur-forkhub-arch.git
+    repo: https://github.com/robert-flo/aur-forkhub-arch.git
     ref: HEAD
   - name: shared_dir
-    repo: https://github.com/haku-os/aur-shared_dir-arch.git
+    repo: https://github.com/robert-flo/aur-shared_dir-arch.git
     ref: HEAD

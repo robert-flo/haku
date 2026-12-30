@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Stage 0.3 of onboarding: pre-install fork audit and upstream sync via the
 # installed forkhub duo. Package installation and /etc/forkhub/repos.d
-# permissions belong to the duo (haku-os/aur-forkhub-arch, stage 00-duos);
+# permissions belong to the duo (robert-flo/aur-forkhub-arch, stage 00-duos);
 # haku only orchestrates the command.
 
 set -Eeuo pipefail
@@ -76,7 +76,7 @@ parse_forkhub_summary() {
 
 # sync_forkhub_upstream audits and synchronizes the fork fleet against
 # upstream in a single pass using the forkhub contract documented in
-# haku-os/aur-forkhub. Only --skip-fork-sync / HAKU_SKIP_FORK_SYNC skips
+# robert-flo/aur-forkhub. Only --skip-fork-sync / HAKU_SKIP_FORK_SYNC skips
 # execution; in DRY_RUN it verifies tools and runs the read-only check flag.
 # Missing tools or
 # unauthenticated gh abort fail-fast outside dry-run, while forkhub command
