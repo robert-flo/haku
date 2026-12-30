@@ -6,4 +6,7 @@ workstation:
   admin_group: wheel
   users: []            # usuarios base además de quien invoca; vacío = solo quien invoca
   disposable_users: []
+  hardware: false      # Intel i915 + OCR global (--hardware-only)
+  amnesic: false       # cuentas volátiles PAM/UFW/polkit (--amnesic-only)
+  sddm: false          # SDDM tema Rice sin autologin (--sddm-only)
   sudoers_dir: /etc/sudoers.d

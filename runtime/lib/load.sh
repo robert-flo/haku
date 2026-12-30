@@ -77,6 +77,9 @@ source "$HAKU_RUNTIME_DIR/lib/sudoers.sh"
 # shellcheck source=runtime/lib/users.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/users.sh"
+# shellcheck source=runtime/lib/workstation-layer01.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/workstation-layer01.sh"
 # shellcheck source=runtime/lib/packaging.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/packaging.sh"
