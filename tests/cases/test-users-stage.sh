@@ -9,6 +9,7 @@ set -Eeuo pipefail
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
 
+# shellcheck disable=SC2034 # read by assert_has
 captured_stdout=""
 # shellcheck disable=SC2034 # read by assert_stderr_has
 captured_stderr=""
