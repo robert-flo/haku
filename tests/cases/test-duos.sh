@@ -261,8 +261,8 @@ install_duo_packages
 printf 'CHANGES=%s\n' "$CHANGES"
 EOF
 assert_status "every duo package from duos.yaml is installed" 0
-assert_eq "each duo package is built once" 4 "$(line_count "$calls")"
-assert_has "full run 1 counts 4 changes" "$captured_stdout" "CHANGES=4"
+assert_eq "each duo package is built once" 5 "$(line_count "$calls")"
+assert_has "full run 1 counts 5 changes" "$captured_stdout" "CHANGES=5"
 
 capture stage STUB_PKGVER=0.2.0 STUB_REMOTE_SHA=6666666666666666666666666666666666666666 << 'EOF'
 install_duo_packages
@@ -270,6 +270,6 @@ printf 'CHANGES=%s\n' "$CHANGES"
 EOF
 assert_status "second run of duos.yaml succeeds" 0
 assert_has "second run of duos.yaml keeps CHANGES at 0" "$captured_stdout" "CHANGES=0"
-assert_eq "second run of duos.yaml runs 4 ls-remote calls" 4 "$(ls_remote_count "$git_calls")"
+assert_eq "second run of duos.yaml runs 5 ls-remote calls" 5 "$(ls_remote_count "$git_calls")"
 assert_eq "second run of duos.yaml does zero git clones" 0 "$(clone_count "$git_calls")"
 assert_eq "second run of duos.yaml does zero builds" 0 "$(line_count "$calls")"

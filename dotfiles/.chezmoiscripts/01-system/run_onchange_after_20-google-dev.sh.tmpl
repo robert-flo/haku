@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# chezmoi entry, stage 1.20: opt-in google-dev-setup (aur-google-dev duo).
+# google-dev.yaml hash: {{ include ".chezmoidata/google-dev.yaml" | sha256sum }}
+
+set -Eeuo pipefail
+
+HAKU_ROOT="${CHEZMOI_SOURCE_DIR:?run this entry through chezmoi apply}/.."
+# shellcheck source=runtime/lib/load.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/lib/load.sh"
+# shellcheck source=runtime/scripts/google-dev.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/scripts/google-dev.sh"
+google_dev_main
