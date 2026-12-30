@@ -18,3 +18,6 @@ duos:
   - name: synchub
     repo: https://github.com/robert-flo/aur-synchub-arch.git
     ref: HEAD
+  - name: aur-secrets
+    repo: https://github.com/robert-flo/aur-secrets-arch.git
+    ref: HEAD
