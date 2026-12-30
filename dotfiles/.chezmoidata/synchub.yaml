@@ -3,6 +3,6 @@ synchub:
   bin: /usr/bin/synchub
   config_file: /etc/rclone/rclone.conf
   remote_section: gdrive
-  timers: [boveda, idalia, uploads-gracie]
+  timers: [boveda, idalia]
   watchers: []
   btrfs_attach_unit: synchub-btrfs-attach.service
