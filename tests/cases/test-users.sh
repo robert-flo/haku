@@ -45,6 +45,7 @@ workstation:
   admin_group: wheel
   users:
     - root
+  disposable_users: []
   sudoers_dir: /etc/sudoers.d
 EOF
 base_users_dir="$(< "$SANDBOX/base-users.dir")"
@@ -93,6 +94,7 @@ workstation:
   bin: /usr/bin/workstation-converge
   admin_group: ${admin_group}
   users: []
+  disposable_users: []
   sudoers_dir: /etc/sudoers.d
 EOF
 admin_group_dir="$(< "$SANDBOX/admin-group.dir")"
