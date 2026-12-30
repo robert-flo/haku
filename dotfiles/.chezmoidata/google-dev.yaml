@@ -1,0 +1,9 @@
+# google-dev.yaml — Configuración opt-in del dúo google-dev (google-dev-setup).
+# Arranca desactivado para no alterar `make install` hasta habilitarlo por host.
+google_dev:
+  enabled: false
+  bin: /usr/bin/google-dev-setup
+  java: java-21-openjdk
+  sdk_root: /opt/android-sdk
+  components: [platform-tools, "platforms;android-35", "build-tools;35.0.0"]
+  chrome_link: /usr/local/bin/google-chrome

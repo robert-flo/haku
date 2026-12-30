@@ -12,3 +12,6 @@ duos:
   - name: shared_dir
     repo: https://github.com/robert-flo/aur-shared_dir-arch.git
     ref: HEAD
+  - name: google-dev
+    repo: https://github.com/robert-flo/aur-google-dev-arch.git
+    ref: HEAD
