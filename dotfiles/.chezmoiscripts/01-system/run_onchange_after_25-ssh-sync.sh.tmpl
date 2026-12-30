@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# chezmoi entry, stage 1.25: opt-in SSH identity sync to trusted local users.
+# ssh-sync.yaml hash: {{ include ".chezmoidata/ssh-sync.yaml" | sha256sum }}
+
+set -Eeuo pipefail
+
+HAKU_ROOT="${CHEZMOI_SOURCE_DIR:?run this entry through chezmoi apply}/.."
+# shellcheck source=runtime/lib/load.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/lib/load.sh"
+# shellcheck source=runtime/scripts/ssh-sync.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/scripts/ssh-sync.sh"
+ssh_sync_main
