@@ -15,3 +15,6 @@ duos:
   - name: google-dev
     repo: https://github.com/robert-flo/aur-google-dev-arch.git
     ref: HEAD
+  - name: synchub
+    repo: https://github.com/robert-flo/aur-synchub-arch.git
+    ref: HEAD
