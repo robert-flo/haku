@@ -11,6 +11,10 @@
 #   make install-padre      Apply haku as PADRE + rf-dotfiles
 #   make install-hija       Apply haku as HIJA + rf-dotfiles
 #   make install-as         Run make install as USER=<local-user> (bare-metal E2E)
+#   make install-alexsh     Converge only the alexsh profile (--alexsh-only)
+#   make install-clavis     Run full make install for the niri user
+#   make install-clavis-fast Converge only Clavis + Niri (--clavis-only)
+#   make install-haku       Run make install for the niri-haku user (Haku Shell)
 #   make converge           Run opt-in workstation-converge layers 01-07
 #   make audit              Dry-run audit of opt-in layers 01-07
 #   make test-idempotence   Verify strict dry-run idempotency and harmlessness
@@ -24,7 +28,7 @@ HAKU_CHEZMOI_CONFIG ?= $(HOME)/.config/chezmoi/haku.toml
 HAKU_CHEZMOI_STATE ?= $(HOME)/.config/chezmoi/haku-state.boltdb
 DRY_RUN ?= 0
 
-.PHONY: help-install preflight install install-padre install-hija install-as converge audit test-idempotence regen-user regen-test-users
+.PHONY: help-install preflight install install-padre install-hija install-as install-alexsh install-clavis install-clavis-fast install-haku converge audit test-idempotence regen-user regen-test-users
 
 # ═══════════════════════════════════════════════════════════════
 # 📦 HELP-INSTALL - Show the install targets
@@ -37,6 +41,10 @@ help-install: ## Show the install targets
 	@printf "  make install-padre        Run preflight, apply haku as PADRE, then rf-dotfiles\n"
 	@printf "  make install-hija         Run preflight, apply haku as HIJA, then rf-dotfiles\n"
 	@printf "  make install-as           Run make install as USER=<local-user> (bare-metal E2E)\n"
+	@printf "  make install-alexsh       Converge only the alexsh profile (--alexsh-only)\n"
+	@printf "  make install-clavis       Run full make install for the niri user\n"
+	@printf "  make install-clavis-fast  Converge only Clavis + Niri (--clavis-only)\n"
+	@printf "  make install-haku         Run make install for the niri-haku user (Haku Shell)\n"
 	@printf "  make converge             Run opt-in workstation-converge layers 01-07\n"
 	@printf "  make audit                Dry-run audit of opt-in layers 01-07\n"
 	@printf "  make test-idempotence     Verify strict dry-run idempotency and harmlessness\n"
@@ -121,3 +129,16 @@ audit: ## Dry-run audit of opt-in workstation-converge layers 01-07
 
 test-idempotence: ## Verify strict dry-run idempotency and harmlessness
 	@bash "$(CURDIR)/tests/cases/test-idempotencia.sh"
+
+install-alexsh: ## Converge only the alexsh profile via workstation-converge --alexsh-only
+	@sudo workstation-converge --alexsh-only --non-interactive $(if $(filter 1 true,$(DRY_RUN)),--dry-run,)
+
+install-clavis: ## Run full make install for the niri user
+	@$(MAKE) --no-print-directory install-as USER=niri DRY_RUN="$(DRY_RUN)"
+
+install-clavis-fast: ## Converge only Clavis + Niri via workstation-converge --clavis-only
+	@sudo workstation-converge --clavis-only --non-interactive $(if $(filter 1 true,$(DRY_RUN)),--dry-run,)
+
+# Transitional target matching workstation/make/install.mk (Haku Shell in /opt/clavis-haku).
+install-haku: ## Run make install for the niri-haku user (Haku Shell)
+	@$(MAKE) --no-print-directory install-as USER=niri-haku DRY_RUN="$(DRY_RUN)"
