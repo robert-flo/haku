@@ -63,6 +63,9 @@ source "$HAKU_RUNTIME_DIR/helper/config/converge.sh"
 # shellcheck source=runtime/helper/config/google-dev.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/helper/config/google-dev.sh"
+# shellcheck source=runtime/helper/config/ssh-sync.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/ssh-sync.sh"
 
 # shellcheck source=runtime/helper/state.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
@@ -95,6 +98,9 @@ source "$HAKU_RUNTIME_DIR/lib/converge-layers.sh"
 # shellcheck source=runtime/lib/google-dev.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/google-dev.sh"
+# shellcheck source=runtime/lib/ssh-sync.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/ssh-sync.sh"
 # shellcheck source=runtime/lib/packaging.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/packaging.sh"

@@ -1,0 +1,7 @@
+# ssh-sync.yaml — Copia opt-in de la identidad SSH y firma de commits
+# desde el administrador invocador hacia usuarios de confianza explícitos.
+# Nunca copiar a guest, sandbox ni cuentas *-test / *-upstream.
+ssh_sync:
+  enabled: false
+  users: []
+  files: [id_ed25519, id_ed25519.pub, allowed_signers, config, known_hosts]
