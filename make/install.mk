@@ -11,6 +11,9 @@
 #   make install-padre      Apply haku as PADRE + rf-dotfiles
 #   make install-hija       Apply haku as HIJA + rf-dotfiles
 #   make install-as         Run make install as USER=<local-user> (bare-metal E2E)
+#   make converge           Run opt-in workstation-converge layers 01-07
+#   make audit              Dry-run audit of opt-in layers 01-07
+#   make test-idempotence   Verify strict dry-run idempotency and harmlessness
 #   make regen-user         Regenerate USER=<u> home safely (no /etc/skel, keeps UID/GID)
 #   make regen-test-users   Regenerate all disposable_users from workstation.yaml
 #   make install DRY_RUN=1  Preview without modifying the home
@@ -21,7 +24,7 @@ HAKU_CHEZMOI_CONFIG ?= $(HOME)/.config/chezmoi/haku.toml
 HAKU_CHEZMOI_STATE ?= $(HOME)/.config/chezmoi/haku-state.boltdb
 DRY_RUN ?= 0
 
-.PHONY: help-install preflight install install-padre install-hija install-as regen-user regen-test-users
+.PHONY: help-install preflight install install-padre install-hija install-as converge audit test-idempotence regen-user regen-test-users
 
 # ═══════════════════════════════════════════════════════════════
 # 📦 HELP-INSTALL - Show the install targets
@@ -34,6 +37,9 @@ help-install: ## Show the install targets
 	@printf "  make install-padre        Run preflight, apply haku as PADRE, then rf-dotfiles\n"
 	@printf "  make install-hija         Run preflight, apply haku as HIJA, then rf-dotfiles\n"
 	@printf "  make install-as           Run make install as USER=<local-user> (bare-metal E2E)\n"
+	@printf "  make converge             Run opt-in workstation-converge layers 01-07\n"
+	@printf "  make audit                Dry-run audit of opt-in layers 01-07\n"
+	@printf "  make test-idempotence     Verify strict dry-run idempotency and harmlessness\n"
 	@printf "  make regen-user           Regenerate USER=<u> home safely (keeps UID/GID)\n"
 	@printf "  make regen-test-users     Regenerate all disposable_users from workstation.yaml\n"
 	@printf "\n  Set DRY_RUN=1 to preview without modifying the home.\n"
@@ -104,3 +110,14 @@ regen-test-users: ## Regenerate disposable_users batch via workstation-regen-use
 	@DRY_RUN="$(if $(filter 1 true,$(DRY_RUN)),true,false)" \
 	SKIP_BUILDS="$(SKIP_BUILDS)" \
 	"$(CURDIR)/runtime/scripts/regen.sh" --batch
+
+# Run opt-in workstation-converge layers 01-07 directly (without chezmoi apply).
+converge: ## Run opt-in workstation-converge layers 01-07
+	@DRY_RUN="$(if $(filter 1 true,$(DRY_RUN)),true,false)" \
+	"$(CURDIR)/runtime/scripts/converge-layers.sh"
+
+audit: ## Dry-run audit of opt-in workstation-converge layers 01-07
+	@$(MAKE) --no-print-directory converge DRY_RUN=1
+
+test-idempotence: ## Verify strict dry-run idempotency and harmlessness
+	@bash "$(CURDIR)/tests/cases/test-idempotencia.sh"
