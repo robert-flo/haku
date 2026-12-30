@@ -111,3 +111,8 @@ changed="$(changed_entries preflight-comment omarchy-preflight.yaml "# trigger o
 assert_eq "changing omarchy-preflight.yaml changes only the rendered 04-omarchy-dev-link and 05-omarchy-hija entries" \
   $'02-workspace/run_onchange_before_04-omarchy-dev-link.sh.tmpl\n02-workspace/run_onchange_before_05-omarchy-hija.sh.tmpl' \
   "$changed"
+
+changed="$(changed_entries converge-comment converge.yaml "# trigger converge-layers re-run")"
+assert_eq "changing converge.yaml changes only the rendered 02-converge-layers entry" \
+  "02-stack/run_onchange_after_02-converge-layers.sh.tmpl" \
+  "$changed"

@@ -1,0 +1,13 @@
+# converge.yaml — Orquestación declarativa opt-in de capas 02-07 del dúo
+# workstation-converge (bloques C7–C12). Todas arrancan desactivadas para
+# no alterar el flujo base de `make install` hasta habilitarlas por host.
+converge:
+  layer_02: false      # C7: wallpapers y fondos globales (--layer 02)
+  layer_03: false      # C8: paquetes, bootstrap y toolchain (--layer 03)
+  layer_04: false      # C9/C10: escritorios y builds (--layer 04)
+  layer_05: false      # C11: suite Neovim dual (--layer 05)
+  layer_07: false      # C12: timers systemd y limpieza forkhub (--layer 07)
+  nvims_dir: /z/nvims
+  nvims_repos: []      # entradas nombre=url[@rama]
+  timers: []           # unidades systemd a habilitar/iniciar
+  obsolete_forkhub_confs: []
