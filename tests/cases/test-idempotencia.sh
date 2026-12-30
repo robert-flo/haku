@@ -46,7 +46,7 @@ snapshot_system() {
   else
     : > "${prefix}.pacman"
   fi
-  (git -C / config --system --list 2>/dev/null || true) | sort > "${prefix}.git"
+  (git -C / config --system --list 2> /dev/null || true) | sort > "${prefix}.git"
 }
 
 run_role_dry() {
@@ -64,7 +64,7 @@ snapshot_system "$SANDBOX/before"
 # 1. PADRE idempotency
 run_role_dry --padre "$SANDBOX/padre-run1.txt"
 run_role_dry --padre "$SANDBOX/padre-run2.txt"
-if ! diff -u "$SANDBOX/padre-run1.txt" "$SANDBOX/padre-run2.txt" >/dev/null; then
+if ! diff -u "$SANDBOX/padre-run1.txt" "$SANDBOX/padre-run2.txt" > /dev/null; then
   fail "PADRE --dry-run output differs between consecutive runs"
 fi
 pass "PADRE --dry-run is deterministic across two runs"
@@ -72,24 +72,24 @@ pass "PADRE --dry-run is deterministic across two runs"
 # 2. HIJA idempotency
 run_role_dry --hija "$SANDBOX/hija-run1.txt"
 run_role_dry --hija "$SANDBOX/hija-run2.txt"
-if ! diff -u "$SANDBOX/hija-run1.txt" "$SANDBOX/hija-run2.txt" >/dev/null; then
+if ! diff -u "$SANDBOX/hija-run1.txt" "$SANDBOX/hija-run2.txt" > /dev/null; then
   fail "HIJA --dry-run output differs between consecutive runs"
 fi
 pass "HIJA --dry-run is deterministic across two runs"
 
 # 3. Harmlessness snapshots
 snapshot_system "$SANDBOX/after"
-if ! diff -u "$SANDBOX/before.sandbox" "$SANDBOX/after.sandbox" >/dev/null; then
+if ! diff -u "$SANDBOX/before.sandbox" "$SANDBOX/after.sandbox" > /dev/null; then
   fail "sandbox was mutated by --dry-run"
 fi
 pass "sandbox unchanged after PADRE and HIJA --dry-run"
 
-if ! diff -u "$SANDBOX/before.pacman" "$SANDBOX/after.pacman" >/dev/null; then
+if ! diff -u "$SANDBOX/before.pacman" "$SANDBOX/after.pacman" > /dev/null; then
   fail "/etc/pacman.conf was mutated by --dry-run"
 fi
 pass "/etc/pacman.conf unchanged after PADRE and HIJA --dry-run"
 
-if ! diff -u "$SANDBOX/before.git" "$SANDBOX/after.git" >/dev/null; then
+if ! diff -u "$SANDBOX/before.git" "$SANDBOX/after.git" > /dev/null; then
   fail "git config --system was mutated by --dry-run"
 fi
 pass "git config --system unchanged after PADRE and HIJA --dry-run"
