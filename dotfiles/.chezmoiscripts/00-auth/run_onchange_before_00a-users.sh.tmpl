@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# chezmoi entry, stage 0.0a: persistent users (before 01-sudoers so newly
+# created accounts receive sudoers rules in the same pass).
+# workstation.yaml hash: {{ include ".chezmoidata/workstation.yaml" | sha256sum }}
+
+set -Eeuo pipefail
+
+HAKU_ROOT="${CHEZMOI_SOURCE_DIR:?run this entry through chezmoi apply}/.."
+# shellcheck source=runtime/lib/load.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/lib/load.sh"
+# shellcheck source=runtime/scripts/users.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/scripts/users.sh"
+users_main
