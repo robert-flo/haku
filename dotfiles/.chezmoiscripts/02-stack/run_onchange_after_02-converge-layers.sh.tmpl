@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# chezmoi entry, stage 2.2: opt-in workstation-converge layers 02-07 (C7-C12).
+# converge.yaml hash: {{ include ".chezmoidata/converge.yaml" | sha256sum }}
+
+set -Eeuo pipefail
+
+HAKU_ROOT="${CHEZMOI_SOURCE_DIR:?run this entry through chezmoi apply}/.."
+# shellcheck source=runtime/lib/load.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/lib/load.sh"
+# shellcheck source=runtime/scripts/converge-layers.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/scripts/converge-layers.sh"
+converge_layers_main

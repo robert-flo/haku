@@ -57,6 +57,9 @@ source "$HAKU_RUNTIME_DIR/helper/config/forkhub.sh"
 # shellcheck source=runtime/helper/config/secrets.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/helper/config/secrets.sh"
+# shellcheck source=runtime/helper/config/converge.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/converge.sh"
 
 # shellcheck source=runtime/helper/state.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
@@ -80,6 +83,9 @@ source "$HAKU_RUNTIME_DIR/lib/users.sh"
 # shellcheck source=runtime/lib/workstation-layer01.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/workstation-layer01.sh"
+# shellcheck source=runtime/lib/converge-layers.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/converge-layers.sh"
 # shellcheck source=runtime/lib/packaging.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/packaging.sh"
