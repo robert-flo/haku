@@ -11,6 +11,8 @@
 #   make install-padre      Apply haku as PADRE + rf-dotfiles
 #   make install-hija       Apply haku as HIJA + rf-dotfiles
 #   make install-as         Run make install as USER=<local-user> (bare-metal E2E)
+#   make regen-user         Regenerate USER=<u> home safely (no /etc/skel, keeps UID/GID)
+#   make regen-test-users   Regenerate all disposable_users from workstation.yaml
 #   make install DRY_RUN=1  Preview without modifying the home
 
 CHEZMOI_BIN ?= chezmoi
@@ -19,7 +21,7 @@ HAKU_CHEZMOI_CONFIG ?= $(HOME)/.config/chezmoi/haku.toml
 HAKU_CHEZMOI_STATE ?= $(HOME)/.config/chezmoi/haku-state.boltdb
 DRY_RUN ?= 0
 
-.PHONY: help-install preflight install install-padre install-hija install-as
+.PHONY: help-install preflight install install-padre install-hija install-as regen-user regen-test-users
 
 # ═══════════════════════════════════════════════════════════════
 # 📦 HELP-INSTALL - Show the install targets
@@ -32,6 +34,8 @@ help-install: ## Show the install targets
 	@printf "  make install-padre        Run preflight, apply haku as PADRE, then rf-dotfiles\n"
 	@printf "  make install-hija         Run preflight, apply haku as HIJA, then rf-dotfiles\n"
 	@printf "  make install-as           Run make install as USER=<local-user> (bare-metal E2E)\n"
+	@printf "  make regen-user           Regenerate USER=<u> home safely (keeps UID/GID)\n"
+	@printf "  make regen-test-users     Regenerate all disposable_users from workstation.yaml\n"
 	@printf "\n  Set DRY_RUN=1 to preview without modifying the home.\n"
 	@printf "\n$(GREEN)  ✓ done$(NC)\n"
 	@printf "\n$(YELLOW)📋 Quick Actions:$(NC)\n"
@@ -84,3 +88,19 @@ install-as: ## Run make install as USER=<local-user> with clean D-Bus/runtime en
 		XDG_RUNTIME_DIR="/run/user/$$uid" \
 		DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$$uid/bus" \
 		$(MAKE) -C "$(CURDIR)" DRY_RUN="$(DRY_RUN)" install
+
+# Regenerate a user's home safely without /etc/skel (preserves UID/GID).
+# Usage: make regen-user USER=<u> [FORCE=1] [DRY_RUN=1] [SKIP_BUILDS=1]
+regen-user: ## Regenerate USER=<u> home via workstation-regen-user
+	@test -n "$(USER)" || { printf "$(RED)USER is required (e.g. make regen-user USER=niri-test)$(NC)\n"; exit 1; }
+	@DRY_RUN="$(if $(filter 1 true,$(DRY_RUN)),true,false)" \
+	FORCE="$(FORCE)" \
+	SKIP_BUILDS="$(SKIP_BUILDS)" \
+	"$(CURDIR)/runtime/scripts/regen.sh" "$(USER)"
+
+# Regenerate all disposable users configured in workstation.yaml.
+# Usage: make regen-test-users [DRY_RUN=1] [SKIP_BUILDS=1]
+regen-test-users: ## Regenerate disposable_users batch via workstation-regen-user
+	@DRY_RUN="$(if $(filter 1 true,$(DRY_RUN)),true,false)" \
+	SKIP_BUILDS="$(SKIP_BUILDS)" \
+	"$(CURDIR)/runtime/scripts/regen.sh" --batch
