@@ -13,9 +13,14 @@ include make/hooks.mk
 include make/quality.mk
 include make/website.mk
 include make/install.mk
+include make/doctor.mk
+include make/forks.mk
+include make/sync.mk
+include make/sandbox.mk
+include make/secrets.mk
 
 .PHONY: help repository-bootstrap
-help: help-docker help-hooks help-quality help-website help-install
+help: help-docker help-hooks help-quality help-website help-install help-doctor help-forks help-sync help-sandbox help-secrets
 
 # Same local step as Template: install the pre-commit Entrypoint.
 # CONFIGURE_REMOTE is not wired here: haku does not ship the release-label
