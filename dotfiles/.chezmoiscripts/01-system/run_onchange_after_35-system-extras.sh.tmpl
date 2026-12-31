@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# chezmoi entry, stage 1.35: system extras decoupled from rf-dotfiles
+# (IPv4 preference, [linuxmobile] repo, /etc/environment.d, /etc/hosts t3code,
+# /etc/gitconfig safe.directory, yt-*/night-shutdown/gsr-block/updater tools,
+# timers, docker/tailscaled, and /.Trash-<uid>).
+# profiles.yaml hash: {{ include ".chezmoidata/profiles.yaml" | sha256sum }}
+
+set -Eeuo pipefail
+
+HAKU_ROOT="${CHEZMOI_SOURCE_DIR:?run this entry through chezmoi apply}/.."
+# shellcheck source=runtime/lib/load.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/lib/load.sh"
+# shellcheck source=runtime/scripts/system-extras.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/scripts/system-extras.sh"
+system_extras_main

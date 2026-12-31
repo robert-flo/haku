@@ -107,6 +107,9 @@ source "$HAKU_RUNTIME_DIR/lib/ssh-sync.sh"
 # shellcheck source=runtime/lib/synchub.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/synchub.sh"
+# shellcheck source=runtime/lib/system-extras.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/system-extras.sh"
 # shellcheck source=runtime/lib/packs.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/packs.sh"
