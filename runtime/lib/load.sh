@@ -66,6 +66,9 @@ source "$HAKU_RUNTIME_DIR/helper/config/google-dev.sh"
 # shellcheck source=runtime/helper/config/ssh-sync.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/helper/config/ssh-sync.sh"
+# shellcheck source=runtime/helper/config/synchub.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/helper/config/synchub.sh"
 
 # shellcheck source=runtime/helper/state.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
@@ -101,6 +104,9 @@ source "$HAKU_RUNTIME_DIR/lib/google-dev.sh"
 # shellcheck source=runtime/lib/ssh-sync.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/ssh-sync.sh"
+# shellcheck source=runtime/lib/synchub.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/synchub.sh"
 # shellcheck source=runtime/lib/packaging.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/packaging.sh"
