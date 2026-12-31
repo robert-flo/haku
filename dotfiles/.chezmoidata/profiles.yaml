@@ -1,0 +1,168 @@
+# profiles.yaml — SSoT declarativa de shells, recetas de packs y usuarios.
+# Respeta la regla de dominio único de config.sh: única llave raíz `profiles`.
+profiles:
+  packs_dir: dotfiles/packs
+
+  shells:
+    clavis-personal:
+      type: clavis
+      prefix: /usr
+      config_dir: /etc/xdg/quickshell/clavis
+      repo_branch: origin/personal
+      sddm_session: Niri
+    clavis-classic:
+      type: clavis
+      prefix: /opt/clavis-classic
+      config_dir: /opt/clavis-classic/share/quickshell/clavis
+      repo_branch: origin/personal-classic
+      sddm_session: Niri
+    clavis-upstream:
+      type: clavis
+      prefix: /opt/clavis-upstream
+      config_dir: /opt/clavis-upstream/etc/xdg/quickshell/clavis
+      repo_branch: upstream/main
+      sddm_session: Niri
+    clavis-hyprland:
+      type: clavis
+      prefix: /opt/clavis-hyprland
+      config_dir: /opt/clavis-hyprland/etc/xdg/quickshell/clavis
+      repo_branch: upstream/codex/hyprland
+      sddm_session: Clavis Hyprland
+    nyxuri:
+      type: nyxuri
+      prefix: /usr
+      config_dir: ""
+      repo_branch: ""
+      sddm_session: Niri
+    omarchy:
+      type: omarchy
+      prefix: /usr
+      config_dir: ""
+      repo_branch: ""
+      sddm_session: Omarchy
+    alexsh:
+      type: alexsh
+      prefix: /usr
+      config_dir: ""
+      repo_branch: ""
+      sddm_session: Hyprland
+
+  recipes:
+    clavis-full:
+      shell: clavis-personal
+      packs:
+        - 00-core
+        - shell-clavis
+        - 10-cli
+        - 20-agents
+        - 30-apps
+        - wm-niri-personal
+    clavis-classic:
+      shell: clavis-classic
+      packs:
+        - 00-core
+        - shell-clavis
+        - 10-cli
+        - 20-agents
+        - 30-apps
+        - wm-niri-personal
+    niri-vanilla:
+      shell: clavis-upstream
+      packs:
+        - 00-core
+        - shell-minimal
+        - wm-niri-vanilla
+    hypr-vanilla:
+      shell: clavis-hyprland
+      packs:
+        - 00-core
+        - shell-minimal
+        - wm-hypr-clavis
+    nyxuri-desktop:
+      shell: nyxuri
+      packs:
+        - 00-core
+        - shell-nyxuri
+        - 20-agents
+        - 30-apps
+        - wm-nyxuri
+    omarchy-desktop:
+      shell: omarchy
+      packs:
+        - 00-core
+        - shell-omarchy
+        - 10-cli
+        - 20-agents
+        - 30-apps
+        - wm-hypr-omarchy
+    alexsh-desktop:
+      shell: alexsh
+      packs: []
+    amnesic-minimal:
+      shell: clavis-upstream
+      packs:
+        - shell-minimal
+        - wm-niri-vanilla
+
+  users:
+    niri:
+      recipe: clavis-full
+      extra_packs:
+        - 40-owner
+      linger: true
+      disposable: false
+      amnesic: ""
+    niri-classic:
+      recipe: clavis-classic
+      extra_packs: []
+      linger: false
+      disposable: false
+      amnesic: ""
+    niri-upstream:
+      recipe: niri-vanilla
+      extra_packs: []
+      linger: false
+      disposable: true
+      amnesic: ""
+    hypr-upstream:
+      recipe: hypr-vanilla
+      extra_packs: []
+      linger: false
+      disposable: true
+      amnesic: ""
+    nyxuri:
+      recipe: nyxuri-desktop
+      extra_packs: []
+      linger: false
+      disposable: false
+      amnesic: ""
+    nyxuri-upstream:
+      recipe: nyxuri-desktop
+      extra_packs: []
+      linger: false
+      disposable: true
+      amnesic: ""
+    omarchy:
+      recipe: omarchy-desktop
+      extra_packs: []
+      linger: false
+      disposable: false
+      amnesic: ""
+    alexsh:
+      recipe: alexsh-desktop
+      extra_packs: []
+      linger: false
+      disposable: false
+      amnesic: ""
+    guest:
+      recipe: amnesic-minimal
+      extra_packs: []
+      linger: false
+      disposable: true
+      amnesic: ram
+    sandbox:
+      recipe: amnesic-minimal
+      extra_packs: []
+      linger: false
+      disposable: true
+      amnesic: btrfs
