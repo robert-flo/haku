@@ -251,8 +251,9 @@ yt_select_format() {
     return 1
   fi
 
-  local menu_lines
-  menu_lines="$(python3 - "$json_file" << 'PYEOF'
+  local menu_lines menu_file
+  menu_file="$(mktemp)"
+  python3 - "$json_file" > "$menu_file" << 'PYEOF'
 import json
 import sys
 
@@ -374,7 +375,8 @@ if not options and video_formats:
 for fexpr, label in options:
     print(f"{fexpr}\t{label}")
 PYEOF
-  )"
+  menu_lines="$(< "$menu_file")"
+  rm -f "$menu_file"
 
   rm -f "$json_file"
 

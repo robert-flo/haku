@@ -82,6 +82,7 @@ cmd_enforce() {
 case "${1:-enforce}" in
   enforce) cmd_enforce ;;
   *)
-     echo "uso: rf-gsr-block [enforce]" >&2; exit 2
-                                                    ;;
+    echo "uso: rf-gsr-block [enforce]" >&2
+    exit 2
+    ;;
 esac
