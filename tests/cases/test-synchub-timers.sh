@@ -43,6 +43,7 @@ chmod +x "$FAKE_SYSTEMCTL"
 
 # Load runtime helpers
 export HAKU_ROOT="$REPO_ROOT"
+export RF_TMP_ROOT="$TMP_DIR"
 export SYNCHUB_SYSTEMCTL_BIN="$FAKE_SYSTEMCTL"
 export SYNCHUB_CONFIG_FILE="$TMP_DIR/missing.conf"
 export SYNCHUB_REMOTE_SECTION="gdrive"
