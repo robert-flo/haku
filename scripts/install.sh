@@ -17,6 +17,9 @@ resolve_invoking_user
 # shellcheck source=runtime/lib/config.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/config.sh"
+# shellcheck source=runtime/lib/packs.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/lib/packs.sh"
 
 chezmoi_bin="${CHEZMOI_BIN:-chezmoi}"
 haku_source_dir="${HAKU_SOURCE_DIR:-}"
@@ -119,6 +122,14 @@ else
 fi
 
 haku_chezmoi "${apply_args[@]}"
+
+if packs_user_declared "$INVOKING_USER"; then
+  # shellcheck disable=SC2034 # read by runtime/lib/packs.sh
+  DRY_RUN="$([[ $dry_run == 1 ]] && printf 'true' || printf 'false')"
+  # shellcheck disable=SC2034 # read by runtime/lib/packs.sh
+  CHANGES=0
+  packs_apply_user "$INVOKING_USER" "$rf_dotfiles_dir"
+fi
 
 printf '▶ applying rf-dotfiles from %s\n' "$rf_dotfiles_dir"
 CHEZMOI_BIN="$chezmoi_bin" DRY_RUN="$dry_run" "$rf_apply_script" apply "$rf_dotfiles_dir"
