@@ -324,7 +324,7 @@ storage.rclone_mount.cloud_dir=/z-drive/cloud
 storage.rclone_mount.config_file=/etc/rclone/rclone.conf
 storage.rclone_mount.remote_section=gdrive
 storage.rclone_mount.unit=rclone-gdrive-mount.service
-profiles.disposable_users=5
+profiles.disposable_users=4
 secrets.bundle.raw=~/.local/share/haku-secrets/bundle.age
 secrets.bundle.path=${future_user_home}/.local/share/haku-secrets/bundle.age
 EOF

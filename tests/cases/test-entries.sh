@@ -70,11 +70,11 @@ assert_eq "changing duos.yaml changes only the rendered 00-duos entry" \
 
 changed="$(changed_entries workstation-comment workstation.yaml "# trigger re-run")"
 assert_eq "changing workstation.yaml changes the rendered workstation entries" \
-  "00-auth/run_onchange_before_00a-users.sh.tmpl
-00-auth/run_onchange_before_01-sudoers.sh.tmpl
-01-system/run_onchange_before_05-hardware.sh.tmpl
-01-system/run_onchange_before_06-amnesic.sh.tmpl
-01-system/run_onchange_before_07-sddm.sh.tmpl" \
+  "00-auth/run_before_00a-users.sh.tmpl
+00-auth/run_before_01-sudoers.sh.tmpl
+01-system/run_before_05-hardware.sh.tmpl
+01-system/run_before_06-amnesic.sh.tmpl
+01-system/run_before_07-sddm.sh.tmpl" \
   "$changed"
 
 changed="$(changed_entries bootstrap-comment bootstrap.yaml "# trigger bootstrap re-run")"
@@ -114,5 +114,5 @@ assert_eq "changing omarchy-preflight.yaml changes only the rendered 04-omarchy-
 
 changed="$(changed_entries converge-comment converge.yaml "# trigger converge-layers re-run")"
 assert_eq "changing converge.yaml changes only the rendered 02-converge-layers entry" \
-  "02-stack/run_onchange_after_02-converge-layers.sh.tmpl" \
+  "02-stack/run_after_02-converge-layers.sh.tmpl" \
   "$changed"

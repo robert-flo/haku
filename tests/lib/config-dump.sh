@@ -73,6 +73,18 @@ printf 'VENDORED_KEY=%s\n' "$(normalize_root "$VENDORED_KEY")"
 
 printf 'DEFAULT_ROLE=%s\n' "$DEFAULT_ROLE"
 printf 'ADMIN_GROUP=%s\n' "$ADMIN_GROUP"
+printf 'WORKSTATION_HARDWARE=%s\n' "$WORKSTATION_HARDWARE_ENABLED"
+printf 'WORKSTATION_AMNESIC=%s\n' "$WORKSTATION_AMNESIC_ENABLED"
+printf 'WORKSTATION_SDDM=%s\n' "$WORKSTATION_SDDM_ENABLED"
+for layer in 02 03 04 05 07; do
+  printf 'CONVERGE_LAYER_%s=%s\n' "$layer" "$(config_get "converge.layer_$layer")"
+done
+printf 'CONVERGE_WALLPAPERS_DIR=%s\n' "$CONVERGE_WALLPAPERS_DIR"
+printf 'CONVERGE_WALLPAPERS_REPO=%s\n' "$CONVERGE_WALLPAPERS_REPO"
+printf 'CONVERGE_NVIMS_DIR=%s\n' "$CONVERGE_NVIMS_DIR"
+printf 'CONVERGE_NVIMS_REPOS=%s\n' "${CONVERGE_NVIMS_REPOS[*]}"
+printf 'CONVERGE_TIMERS=%s\n' "${CONVERGE_TIMERS[*]}"
+printf 'CONVERGE_OBSOLETE_FORKHUB_CONFS=%s\n' "${CONVERGE_OBSOLETE_FORKHUB_CONFS[*]}"
 printf 'BASE_USERS_COUNT=%d\n' "${#BASE_USERS[@]}"
 for user in "${BASE_USERS[@]}"; do
   printf 'BASE_USER=%s\n' "$user"
@@ -154,4 +166,10 @@ printf 'STORAGE_RCLONE_MOUNT_UNIT=%s\n' "$(config_get storage.rclone_mount.unit)
 printf 'DISPOSABLE_USERS_COUNT=%d\n' "${#DISPOSABLE_USERS[@]}"
 for user in "${DISPOSABLE_USERS[@]}"; do
   printf 'DISPOSABLE_USER=%s\n' "$user"
+done
+for user in "${LINGER_USERS[@]}"; do
+  printf 'LINGER_USER=%s\n' "$user"
+done
+for user in "${DISABLED_USERS[@]}"; do
+  printf 'DISABLED_USER=%s\n' "$user"
 done

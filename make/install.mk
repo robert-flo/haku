@@ -12,12 +12,12 @@
 #   make install-alexsh     Converge only the alexsh profile (--alexsh-only)
 #   make install-clavis     Run full make install for the niri user
 #   make install-clavis-fast Converge only Clavis + Niri (--clavis-only)
-#   make converge           Run opt-in workstation-converge layers 01-07
-#   make audit              Dry-run audit of opt-in layers 01-07
+#   make converge           Run configured workstation-converge layers
+#   make audit              Dry-run audit of configured workstation-converge layers
 #   make test-idempotence   Verify strict dry-run idempotency and harmlessness
 #   make regen-user         Regenerate USER=<u> home safely (no /etc/skel, keeps UID/GID)
 #   make regen-test-users   Regenerate all disposable users from profiles.yaml
-#   make install DRY_RUN=1  Preview without modifying the home
+#   make install DRY_RUN=1  Preview without modifying the system or homes
 
 CHEZMOI_BIN ?= chezmoi
 HAKU_SOURCE_DIR ?= $(CURDIR)
@@ -25,7 +25,7 @@ HAKU_CHEZMOI_CONFIG ?= $(HOME)/.config/chezmoi/haku.toml
 HAKU_CHEZMOI_STATE ?= $(HOME)/.config/chezmoi/haku-state.boltdb
 DRY_RUN ?= 0
 
-.PHONY: help-install preflight install install-padre install-hija install-as install-alexsh install-clavis install-clavis-fast converge audit test-idempotence regen-user regen-test-users
+.PHONY: help-install preflight install install-padre install-hija install-as install-alexsh install-clavis install-clavis-fast converge audit test-idempotence regen-user regen-test-users remove-user-init remove-user
 
 # ═══════════════════════════════════════════════════════════════
 # 📦 HELP-INSTALL - Show the install targets
@@ -35,18 +35,20 @@ help-install: ## Show the install targets
 	@printf "$(CYAN)📦 Install targets$(NC)\n"
 	@printf "$(CYAN)────────────────────────────────────────────────────────────────────────────────$(NC)\n"
 	@printf "  make install              Alias of make install-padre (PADRE role + user packs)\n"
-	@printf "  make install-padre        Run preflight and apply haku as PADRE + user packs\n"
-	@printf "  make install-hija         Run preflight and apply haku as HIJA + user packs\n"
+	@printf "  make install-padre        Converge PADRE system + all enabled profiles\n"
+	@printf "  make install-hija         Converge HIJA system + all enabled profiles\n"
 	@printf "  make install-as           Run make install as USER=<local-user> (bare-metal E2E)\n"
 	@printf "  make install-alexsh       Converge only the alexsh profile (--alexsh-only)\n"
 	@printf "  make install-clavis       Run full make install for the niri user\n"
 	@printf "  make install-clavis-fast  Converge only Clavis + Niri (--clavis-only)\n"
-	@printf "  make converge             Run opt-in workstation-converge layers 01-07\n"
-	@printf "  make audit                Dry-run audit of opt-in layers 01-07\n"
+	@printf "  make converge             Run configured workstation-converge layers\n"
+	@printf "  make audit                Dry-run audit of configured workstation-converge layers\n"
 	@printf "  make test-idempotence     Verify strict dry-run idempotency and harmlessness\n"
 	@printf "  make regen-user           Regenerate USER=<u> home safely (keeps UID/GID)\n"
 	@printf "  make regen-test-users     Regenerate all disposable users from profiles.yaml\n"
-	@printf "\n  Set DRY_RUN=1 to preview without modifying the home.\n"
+	@printf "  make remove-user-init     Set the independent removal password (interactive)\n"
+	@printf "  make remove-user USER=<u> Remove a local account and its home (interactive)\n"
+	@printf "\n  Set DRY_RUN=1 to preview install without modifying the system or homes.\n"
 	@printf "\n$(GREEN)  ✓ done$(NC)\n"
 	@printf "\n$(YELLOW)📋 Quick Actions:$(NC)\n"
 	@printf "$(DIM)────────────────────────────────────────────────────────────────────────────────$(NC)\n"
@@ -64,6 +66,9 @@ preflight: ## Run the Omarchy update as the configured Omarchy user
 # 📦 INSTALL - Replicate workstation make install / install-hija
 # ═══════════════════════════════════════════════════════════════
 install: install-padre ## Alias of install-padre (matches workstation)
+
+install-padre install-hija: export HAKU_NON_INTERACTIVE := 1
+install-padre install-hija: export GIT_TERMINAL_PROMPT := 0
 
 install-padre: preflight ## Apply haku chezmoi as PADRE + declarative user packs
 	@HAKU_ROLE=padre \
@@ -113,12 +118,19 @@ regen-test-users: ## Regenerate disposable_users batch via workstation-regen-use
 	SKIP_BUILDS="$(SKIP_BUILDS)" \
 	"$(CURDIR)/runtime/scripts/regen.sh" --batch
 
-# Run opt-in workstation-converge layers 01-07 directly (without chezmoi apply).
-converge: ## Run opt-in workstation-converge layers 01-07
+remove-user-init: ## Initialize the independent removal password
+	@bash "$(CURDIR)/runtime/scripts/remove-user.sh" init
+
+remove-user: ## Remove a local account and its home after authentication and confirmation
+	@if [[ "$(origin USER)" != "command line" ]]; then printf 'Usage: make remove-user USER=<usuario>\n' >&2; exit 1; fi
+	@bash "$(CURDIR)/runtime/scripts/remove-user.sh" remove "$${USER}"
+
+# Run the configured workstation-converge layers directly (without chezmoi apply).
+converge: ## Run configured workstation-converge layers
 	@DRY_RUN="$(if $(filter 1 true,$(DRY_RUN)),true,false)" \
 	"$(CURDIR)/runtime/scripts/converge-layers.sh"
 
-audit: ## Dry-run audit of opt-in workstation-converge layers 01-07
+audit: ## Dry-run audit of configured workstation-converge layers
 	@$(MAKE) --no-print-directory converge DRY_RUN=1
 
 test-idempotence: ## Verify strict dry-run idempotency and harmlessness

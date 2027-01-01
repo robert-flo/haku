@@ -45,7 +45,8 @@ _converge_layer() {
 
 converge_layer_02() {
   [[ ${CONVERGE_LAYER_02:-false} == "true" ]] || return 0
-  _converge_layer "Capa 02 (wallpapers)" "02" --admin-user "$INVOKING_USER"
+  _converge_layer "Capa 02 (wallpapers)" "02" --admin-user "$INVOKING_USER" \
+    --wallpapers-dir "$CONVERGE_WALLPAPERS_DIR" --wallpapers-repo "$CONVERGE_WALLPAPERS_REPO"
 }
 
 converge_layer_03() {
@@ -55,7 +56,8 @@ converge_layer_03() {
 
 converge_layer_04() {
   [[ ${CONVERGE_LAYER_04:-false} == "true" ]] || return 0
-  _converge_layer "Capa 04 (escritorios)" "04" --admin-user "$INVOKING_USER"
+  # An unscoped layer 04 always runs the alexsh installer, even if disabled.
+  _converge_layer "Capa 04 (escritorios)" "04" --admin-user "$INVOKING_USER" --only-user niri
 }
 
 converge_layer_05() {
@@ -69,10 +71,18 @@ converge_layer_05() {
 }
 
 converge_layer_07() {
-  local -a extra=()
+  local unit=""
+  local -a extra=() timers=()
   [[ ${CONVERGE_LAYER_07:-false} == "true" ]] || return 0
-  if ((${#CONVERGE_TIMERS[@]} > 0)); then
-    extra+=(--timers "${CONVERGE_TIMERS[*]}")
+  for unit in "${CONVERGE_TIMERS[@]}"; do
+    if [[ $unit == "sandbox-btrfs-boot-reset.service" ]] &&
+      ! jq -e '.profiles.users.sandbox.enabled == true' <<< "$HAKU_CONFIG" > /dev/null; then
+      continue
+    fi
+    timers+=("$unit")
+  done
+  if ((${#timers[@]} > 0)); then
+    extra+=(--timers "${timers[*]}")
   fi
   if ((${#CONVERGE_OBSOLETE_FORKHUB_CONFS[@]} > 0)); then
     extra+=(--obsolete-forkhub-confs "${CONVERGE_OBSOLETE_FORKHUB_CONFS[*]}")

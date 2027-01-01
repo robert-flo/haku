@@ -18,6 +18,8 @@ run() {
 as_root() {
   if is_root; then
     "$@"
+  elif [[ ${HAKU_NON_INTERACTIVE:-0} == "1" ]]; then
+    sudo -n "$@"
   else
     sudo "$@"
   fi
@@ -43,7 +45,7 @@ as_root_for_path() {
   if [[ -w $probe ]]; then
     "$@"
   else
-    sudo "$@"
+    as_root "$@"
   fi
 }
 
