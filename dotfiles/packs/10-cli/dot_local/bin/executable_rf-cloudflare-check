@@ -17,17 +17,17 @@ PASS=0
 WARN=0
 FAIL=0
 
-ok()   {
-         PASS=$((PASS + 1))
-                             printf '  [OK]   %s\n' "$1"
+ok() {
+  PASS=$((PASS + 1))
+  printf '  [OK]   %s\n' "$1"
 }
 warn() {
-         WARN=$((WARN + 1))
-                             printf '  [WARN] %s\n' "$1"
+  WARN=$((WARN + 1))
+  printf '  [WARN] %s\n' "$1"
 }
-err()  {
-         FAIL=$((FAIL + 1))
-                             printf '  [FAIL] %s\n' "$1" >&2
+err() {
+  FAIL=$((FAIL + 1))
+  printf '  [FAIL] %s\n' "$1" >&2
 }
 
 usage() {

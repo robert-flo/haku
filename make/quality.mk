@@ -61,7 +61,7 @@ format: ## Apply repository formatting rules; may modify files
 	  fi; \
 	done < <(git ls-files --cached --others --exclude-standard -z); \
 	if (($${#shell_files[@]} > 0)); then \
-	  shfmt -i 2 -sr -kp -ci -w -- "$${shell_files[@]}"; \
+	  shfmt -i 2 -sr -ci -w -- "$${shell_files[@]}"; \
 	fi
 	@printf "\n$(GREEN)  ✓ formatting complete$(NC)\n\n"
 

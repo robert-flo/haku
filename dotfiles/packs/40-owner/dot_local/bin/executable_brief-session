@@ -30,7 +30,7 @@ release_stale_lock() {
   local mt age
   mt=$(brief_file_mtime "$lock")
   # reloj real: el lock no sigue ROBERTOS_NOW (ese es el reloj de GitHub)
-  age=$(($( date +%s) - mt))
+  age=$(($(date +%s) - mt))
   if ((age > BRIEF_LOCK_MAX_AGE_SEC)); then
     rmdir "$lock" 2> /dev/null || true
   fi
@@ -86,7 +86,7 @@ cache_age() {
     echo 999999
     return
   fi
-  echo $(($( brief_now_epoch) - mt))
+  echo $(($(brief_now_epoch) - mt))
 }
 
 latest_doc() {

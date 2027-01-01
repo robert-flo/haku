@@ -36,17 +36,17 @@ fi
 while [[ $# -gt 0 ]]; do
   case $1 in
     -n | --dry-run)
-                  PREVIEW=1; shift
-                                   ;;
+      PREVIEW=1; shift
+      ;;
     --skip-gitleaks)
-                     SKIP_GITLEAKS=1; shift
-                                            ;;
+      SKIP_GITLEAKS=1; shift
+      ;;
     -h | --help)
-               usage; exit 0
-                             ;;
+      usage; exit 0
+      ;;
     --)
-        shift; break
-                     ;;
+      shift; break
+      ;;
     -*)
       gup_err "flag desconocida: $1"
       usage >&2
@@ -103,7 +103,7 @@ in_boveda() {
     return 0
   fi
   boveda=$(readlink -f "${HOME}/Work/tries/_boveda" 2> /dev/null || true)
-  if [[ -n ${boveda:-} && ($root == "$boveda" || $root == "$boveda"/*)   ]]; then
+  if [[ -n ${boveda:-} && ($root == "$boveda" || $root == "$boveda"/*) ]]; then
     return 0
   fi
   case $root in
@@ -156,7 +156,7 @@ allow_files() {
 repo_allowed() {
   local want=$1 line f
   local r
-  want=${want,,}   # la comparación no distingue mayúsculas (clones con remote viejo)
+  want=${want,,} # la comparación no distingue mayúsculas (clones con remote viejo)
   for r in "${DEFAULT_ALLOW[@]}"; do
     [[ $want == "${r,,}" ]] && return 0
   done
@@ -347,8 +347,8 @@ auto_what() {
     fi
   done
   names=$(
-          IFS=', '
-                    echo "${uniq[*]}"
+    IFS=', '
+    echo "${uniq[*]}"
   )
   names=${names:0:72}
   printf 'update %s file(s): %s' "$n" "$names"

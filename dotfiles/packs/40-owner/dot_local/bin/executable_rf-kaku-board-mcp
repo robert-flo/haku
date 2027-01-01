@@ -44,7 +44,7 @@ fi
 line=""
 rc=0
 line="$(SQLITE3="$SQLITE_BIN" "$helper" --store "$STORE")" || rc=$?
-if ((rc == 2))   || [[ "$(parse_stat "$line" integrity)" != "ok" ]]; then
+if ((rc == 2)) || [[ "$(parse_stat "$line" integrity)" != "ok" ]]; then
   printf 'rf-kaku-board-mcp: OPENBOARD_STORE ilegible o corrupto (%s). No se lanza kaku-board mcp.\n' "$STORE" >&2
   exit 1
 fi

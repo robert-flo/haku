@@ -46,12 +46,12 @@ while [[ $# -gt 0 ]]; do
     --json) WANT_JSON=1 ;;
     --cache) WANT_CACHE=1 ;;
     -h | --help)
-               usage; exit 0
-                             ;;
+      usage; exit 0
+      ;;
     *)
-       echo "brief: flag desconocido: $1" >&2
-                                               usage >&2; exit 2
-                                                                 ;;
+      echo "brief: flag desconocido: $1" >&2
+      usage >&2; exit 2
+      ;;
   esac
   shift
 done
@@ -67,26 +67,26 @@ GUM_WIDTHS="${TW_PR},${TW_REPO},${TW_EST}"
 
 if [[ -t 1 && -z ${NO_COLOR:-} ]]; then
   C_DIM=$'\e[2m'
-                  C_RED=$'\e[31m'
-                                   C_GRN=$'\e[32m'
-                                                    C_YEL=$'\e[33m'
-                                                                     C_RST=$'\e[0m'
+  C_RED=$'\e[31m'
+  C_GRN=$'\e[32m'
+  C_YEL=$'\e[33m'
+  C_RST=$'\e[0m'
 else
   C_DIM=''
-            C_RED=''
-                      C_GRN=''
-                                C_YEL=''
-                                          C_RST=''
+  C_RED=''
+  C_GRN=''
+  C_YEL=''
+  C_RST=''
 fi
 
 rule() {
-         local i
-                  for ((i = 0; i < WIDTH; i++)); do printf '─'; done
-                                                                        printf '\n'
+  local i
+  for ((i = 0; i < WIDTH; i++)); do printf '─'; done
+  printf '\n'
 }
 section() {
-            printf '\n%s\n' "$1"
-                                  rule
+  printf '\n%s\n' "$1"
+  rule
 }
 line() { printf '  %s\n' "$*"; }
 ok() { printf '  %s✓%s %s\n' "$C_GRN" "$C_RST" "$*"; }
@@ -204,7 +204,7 @@ if ((! WANT_JSON)) || ((WANT_CACHE)); then
 fi
 for bin in "${need[@]}"; do
   command -v "$bin" > /dev/null 2>&1 || {
-                                         bad "falta '$bin' en PATH"; exit 1
+    bad "falta '$bin' en PATH"; exit 1
   }
 done
 gh_cmd auth status > /dev/null 2>&1
@@ -481,11 +481,11 @@ render_table_from() {
       draft=$(jq -r '.draft' <<< "$item")
       st=OPEN
       if [[ $draft == true ]]; then
-                                    st+=', draft'
+        st+=', draft'
       elif [[ $mergeable == MERGEABLE ]]; then
-                                               st+=', mergeable'
+        st+=', mergeable'
       elif [[ $mergeable == CONFLICTING ]]; then
-                                                 st+=', conflictos'
+        st+=', conflictos'
       elif [[ $mergeable == UNKNOWN ]]; then st+=', UNKNOWN'; fi
       extra=$st
     else

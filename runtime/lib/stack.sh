@@ -24,7 +24,7 @@ require_invoking_user_session() {
 enable_stack_update_timer() {
   require_invoking_user_session
   if systemctl --user is-enabled --quiet "$STACK_UPDATE_TIMER" &&
-       systemctl --user is-active --quiet "$STACK_UPDATE_TIMER"; then
+    systemctl --user is-active --quiet "$STACK_UPDATE_TIMER"; then
     log_ok "[✓] $STACK_UPDATE_TIMER ya está activo."
     return 0
   fi

@@ -217,7 +217,7 @@ fi
 store_line=""
 store_rc=0
 store_line="$(run_board_stats --store "$STORE")" || store_rc=$?
-if ((store_rc == 2))   || [[ "$(parse_stat "$store_line" integrity)" != "ok" ]]; then
+if ((store_rc == 2)) || [[ "$(parse_stat "$store_line" integrity)" != "ok" ]]; then
   snapshot_store "$STORE" "$store_line" > /dev/null || true
   fail_alert "db-corrupt" \
     "kaku-board: base dañada" \
@@ -283,8 +283,8 @@ done
 if ! git -C "$CLONE_DIR" symbolic-ref --quiet HEAD > /dev/null 2>&1; then
   head_sha="$(git -C "$CLONE_DIR" rev-parse HEAD 2> /dev/null || true)"
   if [[ -n "$head_sha" ]] &&
-     git -C "$CLONE_DIR" rev-parse --verify --quiet origin/main > /dev/null 2>&1 &&
-     git -C "$CLONE_DIR" merge-base --is-ancestor "$head_sha" origin/main; then
+    git -C "$CLONE_DIR" rev-parse --verify --quiet origin/main > /dev/null 2>&1 &&
+    git -C "$CLONE_DIR" merge-base --is-ancestor "$head_sha" origin/main; then
     # HEAD suelto sin commits propios: reenganchar a la rama, no es un error.
     git -C "$CLONE_DIR" checkout --quiet main
     printf 'rf-kaku-board-sync: HEAD suelto reenganchado a main (%s)\n' "${head_sha:0:7}"
@@ -311,7 +311,7 @@ if [[ -n "$(git -C "$CLONE_DIR" stash list)" ]]; then
 fi
 
 if [[ -n "$(git -C "$CLONE_DIR" status --porcelain -- "$DUMP_NAME")" ]] ||
-   [[ -n "$(git -C "$CLONE_DIR" status --porcelain --untracked-files=no)" ]]; then
+  [[ -n "$(git -C "$CLONE_DIR" status --porcelain --untracked-files=no)" ]]; then
   fail_alert "dirty-worktree" \
     "kaku-board: cambios sin commitear en el clon" \
     "$CLONE_DIR tiene cambios pendientes en $DUMP_NAME o archivos versionados." \
@@ -361,7 +361,7 @@ fi
 # Guarda 4: snapshot, medir local vs HEAD:board.sql, volcar desde el snapshot
 integrity=""
 if ! integrity="$("$SQLITE_BIN" -cmd ".timeout 5000" "$STORE" "PRAGMA integrity_check;" 2>&1)" ||
-   [[ "$integrity" != "ok" ]]; then
+  [[ "$integrity" != "ok" ]]; then
   snapshot_store "$STORE" "$store_line" > /dev/null || true
   fail_alert "db-corrupt" \
     "kaku-board: base dañada" \
@@ -417,9 +417,9 @@ fi
 tmp_dump="$(mktemp "${TMPDIR:-/tmp}/rf-kaku-board-sync.XXXXXX.sql")"
 dump_ok=0
 if "$SQLITE_BIN" -cmd ".timeout 5000" "$snap_path" ".dump" > "$tmp_dump" 2> /dev/null &&
-   uv="$("$SQLITE_BIN" -cmd ".timeout 5000" "$snap_path" "PRAGMA user_version;" 2> /dev/null)" &&
-   [[ -n "$uv" ]] &&
-   printf 'PRAGMA user_version=%s;\n' "$uv" >> "$tmp_dump"; then
+  uv="$("$SQLITE_BIN" -cmd ".timeout 5000" "$snap_path" "PRAGMA user_version;" 2> /dev/null)" &&
+  [[ -n "$uv" ]] &&
+  printf 'PRAGMA user_version=%s;\n' "$uv" >> "$tmp_dump"; then
   dump_ok=1
 fi
 if [[ "$dump_ok" -ne 1 || ! -s "$tmp_dump" ]] || ! grep -q '^COMMIT;' "$tmp_dump"; then

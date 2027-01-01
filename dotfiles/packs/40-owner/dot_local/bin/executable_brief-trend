@@ -40,18 +40,18 @@ while [[ $# -gt 0 ]]; do
       ;;
     --days=*) DAYS=${1#*=} ;;
     -h | --help)
-               usage; exit 0
-                             ;;
+      usage; exit 0
+      ;;
     *)
-       echo "brief-trend: flag desconocido: $1" >&2
-                                                     usage >&2; exit 2
-                                                                       ;;
+      echo "brief-trend: flag desconocido: $1" >&2
+      usage >&2; exit 2
+      ;;
   esac
   shift
 done
 
 command -v jq > /dev/null 2>&1 || {
-                                   echo "brief-trend: falta jq" >&2; exit 1
+  echo "brief-trend: falta jq" >&2; exit 1
 }
 
 today=$(brief_today)

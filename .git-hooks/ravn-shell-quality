@@ -109,7 +109,7 @@ if [[ $QUALITY_SCOPE == staged ]]; then
 
   RESTAGED=0
   for file in "${STAGED_FILES[@]}"; do
-    if ! SHFMT_OUT=$(shfmt -i 2 -sr -kp -ci -w -- "$file" 2>&1); then
+    if ! SHFMT_OUT=$(shfmt -i 2 -sr -ci -w -- "$file" 2>&1); then
       printf "\033[31m✗ failed\033[0m\n"
       printf "\n%s\n" "$SHFMT_OUT"
       exit 1
@@ -129,7 +129,7 @@ if [[ $QUALITY_SCOPE == staged ]]; then
 else
   printf "  shfmt format...              "
 
-  if ! SHFMT_OUT=$(shfmt -i 2 -sr -kp -ci -d -- "${STAGED_FILES[@]}" 2>&1); then
+  if ! SHFMT_OUT=$(shfmt -i 2 -sr -ci -d -- "${STAGED_FILES[@]}" 2>&1); then
     printf "\033[31m✗ formatting needed\033[0m\n"
     printf "\n%s\n" "$SHFMT_OUT"
     exit 1

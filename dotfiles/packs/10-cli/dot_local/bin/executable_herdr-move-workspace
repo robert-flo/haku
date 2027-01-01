@@ -6,8 +6,8 @@ case "${1:-}" in
   up) delta=-1 ;;
   down) delta=1 ;;
   *)
-     echo "usage: herdr-move-workspace up|down" >&2; exit 1
-                                                            ;;
+    echo "usage: herdr-move-workspace up|down" >&2; exit 1
+    ;;
 esac
 
 list=$(herdr workspace list)

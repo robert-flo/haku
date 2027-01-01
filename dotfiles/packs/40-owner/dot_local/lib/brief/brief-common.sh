@@ -47,7 +47,7 @@ brief_generated_at() {
 
 brief_days_since() {
   local ts=$1
-  echo $((($(  brief_now_epoch) - $(date -d "$ts" +%s)) / 86400))
+  echo $((($(brief_now_epoch) - $(date -d "$ts" +%s)) / 86400))
 }
 
 brief_age_label() {
@@ -71,12 +71,12 @@ brief_load_env() {
       val=${line#*=}
       val=${val#"${val%%[![:space:]]*}"}
       if [[ $val == \"*\" ]]; then
-                                   val=${val#\"}
-                                                  val=${val%\"}
+        val=${val#\"}
+        val=${val%\"}
       fi
       if [[ $val == \'*\' ]]; then
-                                   val=${val#\'}
-                                                  val=${val%\'}
+        val=${val#\'}
+        val=${val%\'}
       fi
       PRIORIDAD_REPOS=$val
     fi
@@ -129,7 +129,7 @@ brief_atomic_append_line() {
 brief_file_mtime() {
   local f=$1
   [[ -e $f ]] || {
-                   echo 0; return
+    echo 0; return
   }
   stat -c %Y "$f" 2> /dev/null || echo 0
 }

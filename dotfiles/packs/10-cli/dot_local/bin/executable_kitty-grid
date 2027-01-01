@@ -14,18 +14,18 @@ DELAY="${GRID_DELAY:-1.5}"
 DRY="${GRID_DRY_RUN:-0}"
 
 niri_action() {
-    if [[ $DRY == 1 ]]; then
-        printf '[dry-run] niri msg action %s\n' "$*"
+  if [[ $DRY == 1 ]]; then
+    printf '[dry-run] niri msg action %s\n' "$*"
   else
-        niri msg action "$@" > /dev/null 2>&1 || true
+    niri msg action "$@" > /dev/null 2>&1 || true
   fi
 }
 
 window_ids() {
-    if [[ $DRY == 1 ]]; then
-        return 0
+  if [[ $DRY == 1 ]]; then
+    return 0
   fi
-    niri msg --json windows 2> /dev/null | jq -r '.[].id'
+  niri msg --json windows 2> /dev/null | jq -r '.[].id'
 }
 
 niri_action focus-workspace "$WS"
@@ -34,45 +34,45 @@ sleep 0.3
 known=" $(window_ids | tr '\n' ' ') "
 
 for ((c = 0; c < COLS; c++)); do
-    for ((r = 0; r < ROWS; r++)); do
-        if [[ $DRY == 1 ]]; then
-            echo '[dry-run] kitty'
-            new_id="dry-${c}-${r}"
+  for ((r = 0; r < ROWS; r++)); do
+    if [[ $DRY == 1 ]]; then
+      echo '[dry-run] kitty'
+      new_id="dry-${c}-${r}"
     else
-            setsid kitty > /dev/null 2>&1 &
-            new_id=""
-            for ((i = 0; i < WAIT * 5; i++)); do
-                for id in $(window_ids); do
-                    if [[ $known != *" $id "* ]]; then
-                        new_id="$id"
-                        break
+      setsid kitty > /dev/null 2>&1 &
+      new_id=""
+      for ((i = 0; i < WAIT * 5; i++)); do
+        for id in $(window_ids); do
+          if [[ $known != *" $id "* ]]; then
+            new_id="$id"
+            break
           fi
         done
-                [[ -n $new_id ]] && break
-                sleep 0.2
+        [[ -n $new_id ]] && break
+        sleep 0.2
       done
-            if [[ -z $new_id ]]; then
-                echo "kitty no apareció en ${WAIT}s; se omite esta celda" >&2
-                continue
+      if [[ -z $new_id ]]; then
+        echo "kitty no apareció en ${WAIT}s; se omite esta celda" >&2
+        continue
       fi
-            known+="$new_id "
+      known+="$new_id "
     fi
 
-        niri_action focus-window --id "$new_id"
-        niri_action set-column-width "20%"
-        niri_action set-window-height "50%"
+    niri_action focus-window --id "$new_id"
+    niri_action set-column-width "20%"
+    niri_action set-window-height "50%"
 
-        if ((r > 0)); then
-            # La ventana nueva abre como columna a la derecha; se consume en la
-            # columna anterior para quedar apilada debajo (mitad de alto).
-            niri_action focus-column-left
-            niri_action consume-window-into-column
-            niri_action set-column-width "20%"
-            niri_action set-window-height "50%"
+    if ((r > 0)); then
+      # La ventana nueva abre como columna a la derecha; se consume en la
+      # columna anterior para quedar apilada debajo (mitad de alto).
+      niri_action focus-column-left
+      niri_action consume-window-into-column
+      niri_action set-column-width "20%"
+      niri_action set-window-height "50%"
     fi
 
-        # Ritmo humano entre terminales (configurable con GRID_DELAY).
-        [[ $DRY == 1 ]] || sleep "$DELAY"
+    # Ritmo humano entre terminales (configurable con GRID_DELAY).
+    [[ $DRY == 1 ]] || sleep "$DELAY"
   done
 done
 

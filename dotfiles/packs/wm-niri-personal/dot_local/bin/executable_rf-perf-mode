@@ -147,7 +147,7 @@ max_temp() {
     [[ -r "$z" ]] || continue
     t="$(cat "$z" 2> /dev/null || echo 0)"
     [[ "$t" =~ ^[0-9]+$ ]] || continue
-    ((t > max))   && max="$t"
+    ((t > max)) && max="$t"
   done
   echo $((max / 1000))
 }
@@ -181,7 +181,7 @@ cmd_auto() {
       set_power_saver
       reload_niri
     fi
-  elif ((t <= TEMP_OFF))   && [[ "$s" == on-auto ]]; then
+  elif ((t <= TEMP_OFF)) && [[ "$s" == on-auto ]]; then
     cmd_off
     notify "Modo Rendimiento" "Desactivado: ${t} °C ≤ ${TEMP_OFF} °C"
   fi
@@ -189,11 +189,11 @@ cmd_auto() {
 
 cmd_guard() {
   case "${1:-}" in
-    on)  "$SYSTEMCTL_BIN" --user enable --now rf-perf-guard.timer ;;
+    on) "$SYSTEMCTL_BIN" --user enable --now rf-perf-guard.timer ;;
     off) "$SYSTEMCTL_BIN" --user disable --now rf-perf-guard.timer ;;
     *)
-       echo "uso: rf-perf-mode guard on|off" >&2; exit 2
-                                                         ;;
+      echo "uso: rf-perf-mode guard on|off" >&2; exit 2
+      ;;
   esac
 }
 
@@ -207,13 +207,13 @@ cmd_status() {
 
 case "${1:-status}" in
   on)
-           cmd_on manual
-                          notify "Modo Rendimiento" "Activado: animaciones, blur y transparencias off"
-                                                                                                       ;;
+    cmd_on manual
+    notify "Modo Rendimiento" "Activado: animaciones, blur y transparencias off"
+    ;;
   off)
-           cmd_off
-                    notify "Modo Rendimiento" "Desactivado: efectos restaurados"
-                                                                                 ;;
+    cmd_off
+    notify "Modo Rendimiento" "Desactivado: efectos restaurados"
+    ;;
   toggle)
     if [[ "$(state)" == on-* ]]; then
       cmd_off
@@ -223,10 +223,10 @@ case "${1:-status}" in
       notify "Modo Rendimiento" "Activado: animaciones, blur y transparencias off"
     fi
     ;;
-  status)  cmd_status ;;
-  auto)    cmd_auto ;;
-  guard)   cmd_guard "${2:-}" ;;
+  status) cmd_status ;;
+  auto) cmd_auto ;;
+  guard) cmd_guard "${2:-}" ;;
   *)
-     echo "uso: rf-perf-mode on|off|toggle|status|auto|guard on|off" >&2; exit 2
-                                                                                 ;;
+    echo "uso: rf-perf-mode on|off|toggle|status|auto|guard on|off" >&2; exit 2
+    ;;
 esac
