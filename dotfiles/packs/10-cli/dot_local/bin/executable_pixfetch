@@ -26,7 +26,7 @@ from pathlib import Path
 Image = ImageChops = None  # PIL is slow to import; only needed on a cache miss
 
 HOME = Path.home()
-ART_CANDIDATES = [HOME / "Pictures/pixel-art", Path("/z/pixel-art")]
+ART_CANDIDATES = [HOME / "Pictures/pixel-art", Path("/usr/share/pixel-art"), Path("/z/pixel-art")]
 ART_DIR = Path(os.environ["PIXFETCH_DIR"]) if os.environ.get("PIXFETCH_DIR") else next(
     (d for d in ART_CANDIDATES if d.is_dir()), ART_CANDIDATES[0])
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / "pixfetch"

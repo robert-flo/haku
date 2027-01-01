@@ -245,16 +245,26 @@
     ],
     "personal": [
       "bukanero-bin",
+      "cloudflare-cf-cli",
+      "devin-cli-bin",
       "grok-bot",
+      "grok-unified-bin",
       "herdr",
       "kaku-board",
       "kaku-herdr",
+      "mirasim-cli-bin",
       "openboard",
       "ravn-git-bare-clone",
       "ravn-omarchy-overlay",
       "ravn-sessionizer",
       "ravn-trio",
-      "ravn-webapps"
+      "ravn-webapps",
+      "rf-agent-skills",
+      "rf-pixel-art",
+      "ticktick-cli",
+      "torrential-bin",
+      "ttf-meslo-glow",
+      "zaly-cli"
     ],
     "aur": [
       "alma-desktop",

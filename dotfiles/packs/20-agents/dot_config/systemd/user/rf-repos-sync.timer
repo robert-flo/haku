@@ -1,0 +1,9 @@
+[Unit]
+Description=Actualizar repositorios GitHub en /z-home-repos al iniciar sesión
+
+[Timer]
+OnStartupSec=30s
+Unit=rf-repos-sync.service
+
+[Install]
+WantedBy=timers.target
