@@ -21,8 +21,6 @@ normalize_home() {
   printf '%s\n' "${value/#"$USER_HOME"/<home>}"
 }
 
-rf_dotfiles_dir="$(config_get --env RF_DOTFILES_DIR install.rf_dotfiles_dir)"
-
 printf 'KEY_ID=%s\n' "$KEY_ID"
 printf 'FINGERPRINT=%s\n' "$FINGERPRINT"
 printf 'KEY_URL=%s\n' "$KEY_URL"
@@ -50,7 +48,6 @@ for entry in "${WORKSPACE_SYMLINKS[@]}"; do
   IFS=$'\t' read -r link_rel target_rel <<< "$entry"
   printf 'WORKSPACE_SYMLINK=%s -> %s\n' "$link_rel" "$target_rel"
 done
-printf 'RF_DOTFILES_DIR=%s\n' "$rf_dotfiles_dir"
 printf 'PACMAN_CONF=%s\n' "$PACMAN_CONF"
 printf 'PACMAN_D=%s\n' "$PACMAN_D"
 printf 'PACMAN_REPO_NAME=%s\n' "$PACMAN_REPO_NAME"

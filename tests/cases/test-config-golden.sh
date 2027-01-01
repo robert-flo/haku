@@ -23,7 +23,6 @@ dump_scenario() {
     -u SUDOERS_D \
     -u OMARCHY_WORKSPACE_DIR \
     -u DEV_DIR \
-    -u RF_DOTFILES_DIR \
     -u FORKHUB_BIN \
     -u FORKHUB_CONF_DIR \
     -u SECRETS_UNLOCK_BIN \
