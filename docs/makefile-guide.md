@@ -211,14 +211,33 @@ Puedes listar el catálogo en vivo desde la terminal con `make help`.
 | `make sandbox-status` / `make sandbox-reset` | Estado del subvolumen Btrfs o rollback de fábrica del sandbox | `sandbox-reset`: Sí |
 | `make secrets` / `make lock-secrets` / `make test-secrets` | Desbloquea, recifra o verifica el bundle vía `aur-secrets` | `secrets`/`lock-secrets`: Sí |
 
-### Docker y sitio web (`make/docker.mk`, `make/website.mk`)
+### Docker (`make/docker.mk`)
 
 | Target | Qué hace | ¿Muta? |
 | :--- | :--- | :--- |
-| `make docker-build` / `make docker-run` / `make docker-test` | Construye imagen Arch systemd, abre shell o corre pruebas E2E en contenedor | Sí (imágenes locales) |
+| `make docker-build` | Construye la imagen local Arch con `systemd` | Sí (imagen local) |
+| `make docker-run` | Arranca el sandbox en contenedor y abre una shell de prueba | No (contenedor efímero) |
+| `make docker-test` | Ejecuta las pruebas E2E de dotfiles en un contenedor limpio | No (contenedor efímero) |
 | `make docker-clean` / `make docker-clean-all` | Elimina la imagen gestionada o todas las imágenes locales de prueba | Sí |
+
+### Sitio web (`make/website.mk`)
+
+| Target | Qué hace | ¿Muta? |
+| :--- | :--- | :--- |
 | `make website` | Muestra el catálogo completo de `website/Makefile` | No |
-| `make website-up` / `make website-verify` / `make website-deploy` | Arranque local, build+test o migración+deploy a Cloudflare (`CONFIRM=1`) | Según target |
+| `make website-doctor` | Audita el entorno de desarrollo del sitio web | No |
+| `make website-install` | Instala dependencias `npm` y Daybook CLI | Sí |
+| `make website-og` | Instala Playwright y Chromium (`OG_FLAGS=...`) | Sí |
+| `make website-build` | Construye el vault en `website/public/` (`VERBOSE=1`) | Sí |
+| `make website-serve` | Previsualiza el sitio estático (`ADDR=host:port`) | No |
+| `make website-dev` | Levanta `wrangler dev` local (`DEV_PORT=...`) | No |
+| `make website-version` | Imprime la versión instalada de Daybook CLI | No |
+| `make website-clean` | Elimina `website/public/` | Sí |
+| `make website-up` | Encadena `doctor` → `install` → `og` → `build` → `dev` | Sí |
+| `make website-test` | Ejecuta `test:worker` y `test:runtime` del sitio | No |
+| `make website-verify` | Construye el sitio y ejecuta todas las pruebas web | Sí (build) |
+| `make website-migrate` | Aplica migraciones D1 remotas (requiere `CONFIRM=1`) | Sí (remoto) |
+| `make website-deploy` | Aplica migraciones D1 y despliega el Worker (requiere `CONFIRM=1`) | Sí (remoto) |
 
 ---
 
