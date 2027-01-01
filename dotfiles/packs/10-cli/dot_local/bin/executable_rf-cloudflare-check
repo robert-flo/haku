@@ -17,12 +17,21 @@ PASS=0
 WARN=0
 FAIL=0
 
-ok()   { PASS=$((PASS + 1)); printf '  [OK]   %s\n' "$1"; }
-warn() { WARN=$((WARN + 1)); printf '  [WARN] %s\n' "$1"; }
-err()  { FAIL=$((FAIL + 1)); printf '  [FAIL] %s\n' "$1" >&2; }
+ok() {
+  PASS=$((PASS + 1))
+  printf '  [OK]   %s\n' "$1"
+}
+warn() {
+  WARN=$((WARN + 1))
+  printf '  [WARN] %s\n' "$1"
+}
+err() {
+  FAIL=$((FAIL + 1))
+  printf '  [FAIL] %s\n' "$1" >&2
+}
 
 usage() {
-  cat <<'EOF'
+  cat << 'EOF'
 Uso: rf-cloudflare-check [opción]
 
 Sin opciones:
@@ -67,20 +76,20 @@ cmd_set_account() {
   umask 077
   printf '%s\n' "$norm" > "$ACCOUNT_FILE"
   chmod 600 "$ACCOUNT_FILE"
-  if command -v systemctl >/dev/null 2>&1; then
-    systemctl --user set-environment "CLOUDFLARE_ACCOUNT_ID=$norm" 2>/dev/null || true
+  if command -v systemctl > /dev/null 2>&1; then
+    systemctl --user set-environment "CLOUDFLARE_ACCOUNT_ID=$norm" 2> /dev/null || true
   fi
   printf 'Account ID guardado localmente en %s (permisos 0600, fuera de git).\n' "$ACCOUNT_FILE"
 }
 
 cmd_login() {
-  if ! command -v wrangler >/dev/null 2>&1; then
+  if ! command -v wrangler > /dev/null 2>&1; then
     printf 'ERROR: wrangler no está en PATH.\n' >&2
     exit 1
   fi
   wrangler login
   sh -c 'wrangler whoami'
-  cat <<'EOF'
+  cat << 'EOF'
 
 Siguientes pasos de OAuth en esta PC/usuario (una sola vez):
   - AGY:      reinicia agy y ejecuta /plugin -> cloudflare -> Sign in (o /mcp)
@@ -92,12 +101,12 @@ EOF
 
 check_prereqs() {
   printf '==> 1. Prerrequisitos\n'
-  if command -v node >/dev/null 2>&1; then
+  if command -v node > /dev/null 2>&1; then
     local node_v node_major
-    node_v="$(node -v 2>/dev/null || true)"
+    node_v="$(node -v 2> /dev/null || true)"
     node_major="${node_v#v}"
     node_major="${node_major%%.*}"
-    if [[ "$node_major" =~ ^[0-9]+$ ]] && (( node_major >= 20 )); then
+    if [[ "$node_major" =~ ^[0-9]+$ ]] && ((node_major >= 20)); then
       ok "node $node_v (>= v20)"
     else
       err "node $node_v es demasiado viejo para Wrangler (requiere Node >= 20 LTS)"
@@ -106,15 +115,15 @@ check_prereqs() {
     err "node no está en PATH"
   fi
 
-  if command -v npm >/dev/null 2>&1; then
-    ok "npm $(npm -v 2>/dev/null || echo '?')"
+  if command -v npm > /dev/null 2>&1; then
+    ok "npm $(npm -v 2> /dev/null || echo '?')"
   else
     err "npm no está en PATH"
   fi
 
-  if command -v ldd >/dev/null 2>&1; then
+  if command -v ldd > /dev/null 2>&1; then
     local glibc_v
-    glibc_v="$(ldd --version 2>/dev/null | head -n 1 | grep -Eo '[0-9]+\.[0-9]+' | tail -n 1 || true)"
+    glibc_v="$(ldd --version 2> /dev/null | head -n 1 | grep -Eo '[0-9]+\.[0-9]+' | tail -n 1 || true)"
     if [[ -n "$glibc_v" ]] && version_ge "$glibc_v" "2.35"; then
       ok "glibc $glibc_v (>= 2.35)"
     else
@@ -124,17 +133,17 @@ check_prereqs() {
     warn "ldd no disponible; no se pudo comprobar glibc"
   fi
 
-  if command -v wrangler >/dev/null 2>&1; then
+  if command -v wrangler > /dev/null 2>&1; then
     local wr_v
-    wr_v="$(wrangler --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
+    wr_v="$(wrangler --version 2> /dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
     ok "wrangler ${wr_v:-instalado} ($(command -v wrangler))"
   else
     err "wrangler no está en PATH (en proyectos usa 'npm i -D wrangler@latest' o instala el paquete wrangler)"
   fi
 
-  if command -v cf >/dev/null 2>&1; then
+  if command -v cf > /dev/null 2>&1; then
     local cf_v
-    cf_v="$(cf --version 2>/dev/null | head -n 1 || true)"
+    cf_v="$(cf --version 2> /dev/null | head -n 1 || true)"
     ok "cf CLI ${cf_v:-instalada} ($(command -v cf))"
   else
     warn "cf CLI no está en PATH (se instala vía chezmoi apply en ~/.npm-global)"
@@ -192,11 +201,11 @@ check_mcp_json() {
     err "$label: falta $file (ejecuta chezmoi apply)"
     return
   fi
-  if ! command -v jq >/dev/null 2>&1; then
+  if ! command -v jq > /dev/null 2>&1; then
     warn "$label: falta jq para inspeccionar $file"
     return
   fi
-  if jq -e --arg name "$MCP_NAME" --arg url "$MCP_URL" "$jq_expr" "$file" >/dev/null 2>&1; then
+  if jq -e --arg name "$MCP_NAME" --arg url "$MCP_URL" "$jq_expr" "$file" > /dev/null 2>&1; then
     ok "$label: $MCP_NAME -> $MCP_URL ($file)"
   else
     err "$label: $MCP_NAME no coincide con $MCP_URL en $file"
@@ -209,19 +218,19 @@ check_mcps_and_skills() {
   local agy_bin=""
   if [[ -x "$HOME/.local/share/mise/shims/agy" ]]; then
     agy_bin="$HOME/.local/share/mise/shims/agy"
-  elif command -v agy >/dev/null 2>&1; then
+  elif command -v agy > /dev/null 2>&1; then
     agy_bin="$(command -v agy)"
   elif [[ -x "$HOME/.local/bin/agy" ]]; then
     agy_bin="$HOME/.local/bin/agy"
   fi
 
-  if [[ -n "$agy_bin" ]] && command -v jq >/dev/null 2>&1; then
-    if "$agy_bin" plugin list --json 2>/dev/null | jq -e '
+  if [[ -n "$agy_bin" ]] && command -v jq > /dev/null 2>&1; then
+    if "$agy_bin" plugin list --json 2> /dev/null | jq -e '
       (if type == "array" then .
         elif type == "object" then (.plugins // [])
         else [] end)
       | any(.name == "cloudflare" and (.enabled // true) == true)
-    ' >/dev/null 2>&1; then
+    ' > /dev/null 2>&1; then
       ok "AGY: plugin oficial cloudflare instalado (MCP + skills + reglas)"
     else
       err "AGY: falta plugin cloudflare (ejecuta chezmoi apply o: agy plugin install cloudflare@antigravity-plugins-partners)"
@@ -246,19 +255,19 @@ check_mcps_and_skills() {
 
 check_wrangler_auth() {
   printf '==> 4. Autenticación Wrangler (subshell no interactiva de agentes/make)\n'
-  if ! command -v wrangler >/dev/null 2>&1; then
+  if ! command -v wrangler > /dev/null 2>&1; then
     warn "wrangler ausente; se omite whoami"
     return
   fi
   local out rc=0
   out="$(sh -c 'wrangler whoami' 2>&1)" || rc=$?
-  if [[ "$rc" -ne 0 ]] || grep -Eqi 'not authenticated|You are not authenticated' <<<"$out"; then
+  if [[ "$rc" -ne 0 ]] || grep -Eqi 'not authenticated|You are not authenticated' <<< "$out"; then
     warn "Wrangler sin sesión en subshell no interactiva. Ejecuta: rf-cloudflare-check --login"
     return
   fi
   ok "sh -c 'wrangler whoami' autenticado (agentes y make deploy funcionarán)"
   if [[ -n "${CHECKED_ACCOUNT_ID:-}" ]]; then
-    if grep -Fiq "$CHECKED_ACCOUNT_ID" <<<"$out"; then
+    if grep -Fiq "$CHECKED_ACCOUNT_ID" <<< "$out"; then
       ok "la sesión de Wrangler incluye la cuenta configurada (${CHECKED_ACCOUNT_ID:0:6}…${CHECKED_ACCOUNT_ID: -4})"
     else
       err "la sesión de Wrangler NO muestra la cuenta configurada en $ACCOUNT_FILE"
@@ -284,7 +293,7 @@ main() {
     --login)
       cmd_login
       ;;
-    -h|--help)
+    -h | --help)
       usage
       ;;
     *)

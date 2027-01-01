@@ -30,9 +30,9 @@ release_stale_lock() {
   local mt age
   mt=$(brief_file_mtime "$lock")
   # reloj real: el lock no sigue ROBERTOS_NOW (ese es el reloj de GitHub)
-  age=$(( $(date +%s) - mt ))
+  age=$(($(date +%s) - mt))
   if ((age > BRIEF_LOCK_MAX_AGE_SEC)); then
-    rmdir "$lock" 2>/dev/null || true
+    rmdir "$lock" 2> /dev/null || true
   fi
 }
 
@@ -41,31 +41,33 @@ refresh_bg() {
   local lock=$ROBERTOS_CACHE_DIR/brief.refresh.lock
   mkdir -p "$ROBERTOS_CACHE_DIR"
   release_stale_lock "$lock"
-  if ! mkdir "$lock" 2>/dev/null; then
+  if ! mkdir "$lock" 2> /dev/null; then
     return 0
   fi
   local -a cmd=()
   if [[ -n ${ROBERTOS_BRIEF_REFRESH_CMD:-} ]]; then
     cmd=("$ROBERTOS_BRIEF_REFRESH_CMD")
-  elif command -v brief >/dev/null 2>&1; then
+  elif command -v brief > /dev/null 2>&1; then
     cmd=(brief --cache)
   else
     cmd=("$ROOT/bin/brief" --cache)
   fi
 
-  if command -v setsid >/dev/null 2>&1; then
+  if command -v setsid > /dev/null 2>&1; then
     # shellcheck disable=SC2016
     setsid bash -c '
       lock=$1
       shift
       trap '\''rmdir -- "$lock" 2>/dev/null || true'\'' EXIT
       "$@"
-    ' bash "$lock" "${cmd[@]}" </dev/null >/dev/null 2>&1 &
+    ' bash "$lock" "${cmd[@]}" < /dev/null > /dev/null 2>&1 &
   else
-    (
-      trap 'rmdir -- "$lock" 2>/dev/null || true' EXIT
-      "${cmd[@]}"
-    ) </dev/null >/dev/null 2>&1 &
+    bash -c '
+      lock="$1"
+      shift
+      trap '\''rmdir -- "$lock" 2>/dev/null || true'\'' EXIT
+      "$@"
+    ' bash "$lock" "${cmd[@]}" < /dev/null > /dev/null 2>&1 &
   fi
 }
 
@@ -75,7 +77,7 @@ cache_age() {
     mt=$(brief_file_mtime "$BRIEF_CACHE_TXT")
   else
     local latest
-    latest=$(find "$BRIEF_HISTORY_DIR" -maxdepth 1 -name '*.jsonl' 2>/dev/null | sort | tail -n 1 || true)
+    latest=$(find "$BRIEF_HISTORY_DIR" -maxdepth 1 -name '*.jsonl' 2> /dev/null | sort | tail -n 1 || true)
     if [[ -n ${latest:-} ]]; then
       mt=$(brief_file_mtime "$latest")
     fi
@@ -84,7 +86,7 @@ cache_age() {
     echo 999999
     return
   fi
-  echo $(( $(brief_now_epoch) - mt ))
+  echo $(($(brief_now_epoch) - mt))
 }
 
 latest_doc() {
@@ -122,7 +124,7 @@ foco=$(jq -r '
   | if length==0 then "MT: sin ítems abiertos"
     else "MT: " + ([.[] | ((.repo|split("/")[-1])+"#"+(.number|tostring) + (if .quiet then " quieto "+(.days_idle|tostring)+"d" else "" end))] | join(" · "))
     end
-' <<<"$doc" 2>/dev/null || echo "MT: ?")
+' <<< "$doc" 2> /dev/null || echo "MT: ?")
 
 quietos=$(jq -r '
   [.items // [] | .[] | select(.quiet)]
@@ -131,13 +133,13 @@ quietos=$(jq -r '
   | if length==0 then "Quietos: 0"
     else "Quietos: " + ([.[] | ((.repo|split("/")[-1])+"#"+(.number|tostring)+" "+(.days_idle|tostring)+"d")] | join(", "))
     end
-' <<<"$doc" 2>/dev/null || echo "Quietos: ?")
+' <<< "$doc" 2> /dev/null || echo "Quietos: ?")
 
 trend=""
-if command -v brief-trend >/dev/null 2>&1; then
-  trend=$(brief-trend --days 7 2>/dev/null | head -n 2 | paste -sd ' | ' - || true)
+if command -v brief-trend > /dev/null 2>&1; then
+  trend=$(brief-trend --days 7 2> /dev/null | head -n 2 | paste -sd ' | ' - || true)
 elif [[ -x $ROOT/bin/brief-trend ]]; then
-  trend=$("$ROOT/bin/brief-trend" --days 7 2>/dev/null | head -n 2 | paste -sd ' | ' - || true)
+  trend=$("$ROOT/bin/brief-trend" --days 7 2> /dev/null | head -n 2 | paste -sd ' | ' - || true)
 fi
 [[ -n $trend ]] && trend="Trend: $trend"
 

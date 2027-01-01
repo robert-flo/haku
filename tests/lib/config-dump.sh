@@ -151,8 +151,6 @@ printf 'STORAGE_RCLONE_MOUNT_CONFIG_FILE=%s\n' "$(config_get storage.rclone_moun
 printf 'STORAGE_RCLONE_MOUNT_REMOTE_SECTION=%s\n' "$(config_get storage.rclone_mount.remote_section)"
 printf 'STORAGE_RCLONE_MOUNT_UNIT=%s\n' "$(config_get storage.rclone_mount.unit)"
 
-declare -ga DISPOSABLE_USERS=()
-config_array DISPOSABLE_USERS workstation.disposable_users
 printf 'DISPOSABLE_USERS_COUNT=%d\n' "${#DISPOSABLE_USERS[@]}"
 for user in "${DISPOSABLE_USERS[@]}"; do
   printf 'DISPOSABLE_USER=%s\n' "$user"

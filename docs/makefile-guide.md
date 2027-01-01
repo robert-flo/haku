@@ -155,6 +155,7 @@ Puedes listar el catálogo en vivo desde la terminal con `make help`.
 | `make diff` | Muestra diff completo por pack contra `$HOME` (`PACK=<p>`; usa `hunk` si existe) | No (`DRY_RUN=1`) |
 | `make apply` | Apply completo: `sudo` una vez + `--force` (sistema + packs del usuario; `PACK=<p>`) | Sí (`DRY_RUN=1`) |
 | `make managed` | Lista archivos y symlinks gestionados por pack (`PACK=<p>`) | No |
+| `make ignored` | Lista rutas ignoradas por pack (`PACK=<p>`) | No |
 | `make profile-show` | Muestra perfil, shell, sesión SDDM y packs activos (`USER=<u>\|all`) | No |
 
 ### Paquetes SSoT (`make/packages.mk`)
@@ -197,7 +198,7 @@ Puedes listar el catálogo en vivo desde la terminal con `make help`.
 | `make install-hija` | Preflight + instalación completa rol `HIJA` | Sí (`DRY_RUN=1`) |
 | `make install-as` | Ejecuta `make install` como `USER=<usuario>` (E2E bare-metal) | Sí (`DRY_RUN=1`) |
 | `make install-clavis` / `make install-clavis-fast` | Convergencia completa o rápida (`--clavis-only`) para `niri` | Sí (`DRY_RUN=1`) |
-| `make install-alexsh` / `make install-haku` | Converge perfil `alexsh` o instala `niri-haku` | Sí (`DRY_RUN=1`) |
+| `make install-alexsh` | Converge perfil `alexsh` (`--alexsh-only`) | Sí (`DRY_RUN=1`) |
 | `make converge` / `make audit` | Ejecuta o audita en seco las capas opt-in `01–07` de `workstation-converge` | `converge`: Sí / `audit`: No |
 | `make test-idempotence` | Verifica idempotencia estricta en dry-run | No |
 | `make regen-user` / `make regen-test-users` | Regenera el home de `USER=<u>` o todos los `disposable_users` conservando UID/GID | Sí (`DRY_RUN=1`) |

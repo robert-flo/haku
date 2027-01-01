@@ -31,17 +31,17 @@ repos:
     rev: v5.0.0
     hooks:
       - id: check-added-large-files
-        exclude: ^dotfiles/packs/
+        exclude: \.tmpl$
       - id: check-merge-conflict
       - id: check-symlinks
       - id: check-json
-        exclude: (^|/)modify_|^dotfiles/packs/
+        exclude: (^|/)modify_|\.tmpl$|dot_config/zed/(settings|keymap|tasks)\.json$
       - id: check-yaml
-        exclude: ^dotfiles/packs/
+        exclude: \.tmpl$
       - id: check-toml
-        exclude: ^dotfiles/packs/
+        exclude: \.tmpl$
       - id: check-xml
-        exclude: ^dotfiles/packs/
+        exclude: \.tmpl$|(^|/)symlink_
       - id: end-of-file-fixer
       - id: trailing-whitespace
         args: ["--markdown-linebreak-ext=md,mdx"]

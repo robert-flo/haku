@@ -22,12 +22,12 @@ if [[ $# -gt 0 ]]; then
 fi
 
 case "$MODE" in
-  es|spanish)
+  es | spanish)
     LANG_ARG="spanish"
     PROFILE_KEY="es"
     PROFILE_DIR="TorrentialES"
     ;;
-  auto|en|english|original)
+  auto | en | english | original)
     LANG_ARG="auto"
     PROFILE_KEY="en"
     PROFILE_DIR="TorrentialEN"
@@ -38,16 +38,16 @@ case "$MODE" in
     ;;
 esac
 
-if ! command -v torrential >/dev/null 2>&1; then
+if ! command -v torrential > /dev/null 2>&1; then
   echo "Error: torrential no está instalado en PATH (~/.local/bin/torrential)." >&2
   exit 1
 fi
 
-torrential setup --language "$LANG_ARG" >/dev/null
+torrential setup --language "$LANG_ARG" > /dev/null
 
 URL=""
-if web_json="$(torrential web --no-open --json 2>/dev/null)"; then
-  URL="$(python3 -c 'import json,sys; print(json.loads(sys.stdin.read()).get("url",""))' <<<"$web_json" 2>/dev/null || true)"
+if web_json="$(torrential web --no-open --json 2> /dev/null)"; then
+  URL="$(python3 -c 'import json,sys; print(json.loads(sys.stdin.read()).get("url",""))' <<< "$web_json" 2> /dev/null || true)"
 fi
 URL="${URL:-http://127.0.0.1:47919}"
 # Usar localhost en lugar de 127.0.0.1 evita colisionar con OpenClaw Dashboard
@@ -58,14 +58,14 @@ URL="${URL/http:\/\/127.0.0.1/http:\/\/localhost}"
 DATA_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/rf-torrential-webapp/$PROFILE_KEY"
 mkdir -p "$DATA_DIR"
 
-if command -v ravn-launch-webapp >/dev/null 2>&1; then
+if command -v ravn-launch-webapp > /dev/null 2>&1; then
   exec ravn-launch-webapp "$URL" \
     --user-data-dir="$DATA_DIR" \
     --profile-directory="$PROFILE_DIR" \
     --no-first-run \
     --no-default-browser-check \
     "$@"
-elif command -v xdg-open >/dev/null 2>&1; then
+elif command -v xdg-open > /dev/null 2>&1; then
   exec xdg-open "$URL"
 else
   echo "Error: no se encontró ravn-launch-webapp ni xdg-open para abrir $URL" >&2

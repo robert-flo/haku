@@ -8,13 +8,13 @@
 # ==============================================================================
 set -euo pipefail
 
-{{- if or (eq .chezmoi.username "guest") (eq .chezmoi.username "sandbox") }}
-echo "==> [chezmoi] CLI unificada de Grok omitida para {{ .chezmoi.username }}."
+{{- if .user.disposable }}
+echo "==> [chezmoi] CLI unificada de Grok omitida para {{ .user.name }}."
 exit 0
 {{- else }}
 
 home="{{ .chezmoi.homeDir }}"
-user="{{ .chezmoi.username }}"
+user="{{ .user.name }}"
 export HOME="$home"
 export PATH="$home/.local/bin:${PATH:-/usr/bin:/bin}"
 

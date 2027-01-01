@@ -46,19 +46,22 @@ format: ## Apply repository formatting rules; may modify files
 	done; \
 	shell_files=(); \
 	while IFS= read -r -d '' file; do \
-	  [[ $$file == dotfiles/packs/* ]] && continue; \
-	  if [[ $$file == *.sh ]]; then \
-	    shell_files+=("$$file"); \
-	    continue; \
-	  fi; \
+	  [[ -f $$file ]] || continue; \
+	  [[ $$file == *.tmpl ]] && continue; \
+	  [[ $$(basename "$$file") == modify_* ]] && continue; \
 	  first_line=""; \
-	  first_line=$$(head -n 1 -- "$$file" 2> /dev/null || true); \
-	  if [[ $$first_line =~ ^\#\!.*(bash|sh) ]]; then \
+	  first_line=$$(head -n 1 -- "$$file" 2> /dev/null | tr -d '\0' || true); \
+	  if [[ $$file == *.sh ]]; then \
+	    if [[ $$first_line == '#!'* ]] && [[ ! $$first_line =~ ^\#\!.*(/|[[:space:]])(bash|sh)([[:space:]]|$$) ]]; then \
+	      continue; \
+	    fi; \
+	    shell_files+=("$$file"); \
+	  elif [[ $$first_line =~ ^\#\!.*(/|[[:space:]])(bash|sh)([[:space:]]|$$) ]]; then \
 	    shell_files+=("$$file"); \
 	  fi; \
 	done < <(git ls-files --cached --others --exclude-standard -z); \
 	if (($${#shell_files[@]} > 0)); then \
-	  shfmt -i 2 -sr -kp -ci -w -- "$${shell_files[@]}"; \
+	  shfmt -i 2 -sr -ci -w -- "$${shell_files[@]}"; \
 	fi
 	@printf "\n$(GREEN)  ✓ formatting complete$(NC)\n\n"
 

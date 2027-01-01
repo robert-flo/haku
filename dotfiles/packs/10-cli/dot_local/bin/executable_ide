@@ -4,7 +4,7 @@ if [ "${HERDR_ENV:-}" = "1" ] || [ -n "${HERDR_ACTIVE_PANE_ID:-}" ] || [ -n "${H
   pane=$(herdr pane neighbor --direction left --current | jq -r '.result.neighbor | .neighbor_pane_id // .pane_id')
   pane=$(herdr pane split "$pane" --direction down --ratio 0.8 --focus | jq -r '.result.pane.pane_id')
   pane=$(herdr pane split "$pane" --direction right --ratio 0.34 --focus | jq -r '.result.pane.pane_id')
-  herdr pane split "$pane" --direction right --ratio 0.5 --focus >/dev/null
+  herdr pane split "$pane" --direction right --ratio 0.5 --focus > /dev/null
   exit
 fi
 
@@ -15,7 +15,7 @@ if [ -n "$REX_BLOCK" ] && [ -z "$TMUX" ]; then
     '.windows[] | select([.. | .block_id? // empty] | index($caller)) | .focused_block_id')
   pane=$(rex split -s "$REX_SESSION" -b "$pane" --split=below --ratio 30 --json | jq -r '.block_ids[0]')
   pane=$(rex split -s "$REX_SESSION" -b "$pane" --split=right --ratio 66 --json | jq -r '.block_ids[0]')
-  rex split -s "$REX_SESSION" -b "$pane" --split=right --ratio 50 >/dev/null
+  rex split -s "$REX_SESSION" -b "$pane" --split=right --ratio 50 > /dev/null
   exit
 fi
 

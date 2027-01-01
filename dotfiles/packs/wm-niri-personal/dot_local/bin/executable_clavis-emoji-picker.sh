@@ -5,8 +5,8 @@ set -euo pipefail
 EMOJI_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/clavis/emojis.txt"
 
 if [[ ! -f "$EMOJI_FILE" ]]; then
-    mkdir -p "$(dirname "$EMOJI_FILE")"
-    python3 -c "
+  mkdir -p "$(dirname "$EMOJI_FILE")"
+  python3 -c "
 import unicodedata
 
 emojis = [
@@ -152,10 +152,10 @@ fi
 CHOSEN="$(fuzzel --dmenu -p "😀 Emoji: " -l 15 -w 45 < "$EMOJI_FILE" || true)"
 
 if [[ -n "$CHOSEN" ]]; then
-    EMOJI="$(echo "$CHOSEN" | awk '{print $1}')"
-    printf '%s' "$EMOJI" | wl-copy
-    if command -v wtype > /dev/null 2>&1; then
-        wtype "$EMOJI" 2> /dev/null || true
+  EMOJI="$(echo "$CHOSEN" | awk '{print $1}')"
+  printf '%s' "$EMOJI" | wl-copy
+  if command -v wtype > /dev/null 2>&1; then
+    wtype "$EMOJI" 2> /dev/null || true
   fi
-    notify-send -a "Emoji" -i "face-smile" "Emoji Copiado" "$EMOJI se copió al portapapeles."
+  notify-send -a "Emoji" -i "face-smile" "Emoji Copiado" "$EMOJI se copió al portapapeles."
 fi

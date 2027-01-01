@@ -6,7 +6,6 @@
 
 [commit]
     verbose = true
-	gpgsign = true
 
 [core]
     editor = nvim
@@ -93,7 +92,6 @@
 
 [tag]
     sort = -version:refname
-	gpgsign = true
 
 [filter "lfs"]
     clean = git-lfs clean -- %f
@@ -108,9 +106,4 @@
 [include]
     path = {{ .chezmoi.homeDir }}/.config/git/gitconfig.local
 	path = {{ .chezmoi.homeDir }}/.config/git/blade-runner.gitconfig
-[user]
-	name = Roberto Flores
-	email = 25asab015@ujmd.edu.sv
-	signingkey = {{ .chezmoi.homeDir }}/.ssh/id_ed25519.pub
-[gpg]
-	format = ssh
+	path = {{ .chezmoi.homeDir }}/.config/git/identity.gitconfig

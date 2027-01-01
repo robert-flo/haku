@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# chezmoi entry, stage 0.00: IPv4 preference (/etc/gai.conf) and [linuxmobile]
+# pacman repo. Runs before 00-duos, 03-pacman-repo, and 08-packages.
+
+set -Eeuo pipefail
+
+HAKU_ROOT="${CHEZMOI_SOURCE_DIR:?run this entry through chezmoi apply}/.."
+# shellcheck source=runtime/lib/load.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/lib/load.sh"
+# shellcheck source=runtime/scripts/network-and-repos.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/scripts/network-and-repos.sh"
+network_and_repos_main

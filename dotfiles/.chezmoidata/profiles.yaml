@@ -52,6 +52,7 @@ profiles:
       shell: clavis-personal
       packs:
         - 00-core
+        - 05-identity
         - shell-clavis
         - 10-cli
         - 20-agents
@@ -61,6 +62,7 @@ profiles:
       shell: clavis-classic
       packs:
         - 00-core
+        - 05-identity
         - shell-clavis
         - 10-cli
         - 20-agents
@@ -69,31 +71,21 @@ profiles:
     niri-vanilla:
       shell: clavis-upstream
       packs:
-        - 00-core
         - shell-minimal
         - wm-niri-vanilla
     hypr-vanilla:
       shell: clavis-hyprland
       packs:
-        - 00-core
         - shell-minimal
         - wm-hypr-clavis
     nyxuri-desktop:
       shell: nyxuri
       packs:
-        - 00-core
         - shell-nyxuri
-        - 20-agents
-        - 30-apps
-        - wm-nyxuri
     omarchy-desktop:
       shell: omarchy
       packs:
-        - 00-core
         - shell-omarchy
-        - 10-cli
-        - 20-agents
-        - 30-apps
         - wm-hypr-omarchy
     alexsh-desktop:
       shell: alexsh
@@ -111,12 +103,14 @@ profiles:
         - 40-owner
       linger: true
       disposable: false
+      personal_agents: true
       amnesic: ""
     niri-classic:
       recipe: clavis-classic
       extra_packs: []
       linger: false
       disposable: false
+      personal_agents: true
       amnesic: ""
     niri-upstream:
       recipe: niri-vanilla

@@ -50,6 +50,7 @@ packs_resolve_json() {
         recipe: $uobj.recipe,
         linger: ($uobj.linger // false),
         disposable: ($uobj.disposable // false),
+        personal_agents: ($uobj.personal_agents // false),
         amnesic: ($uobj.amnesic // "")
       },
       shell_id: $robj.shell,
@@ -82,11 +83,28 @@ packs_list_for_user() {
   done < <(packs_resolve_json "$user" | jq -r '.packs[]')
 }
 
+# Fails when profiles.yaml names a pack whose directory is missing.
+packs_require_declared_dirs() {
+  local user="$1"
+  local packs_root="" pack=""
+
+  packs_user_declared "$user" || return 0
+  packs_root="$(_packs_root_dir)"
+  while IFS= read -r pack; do
+    [[ -n $pack ]] || continue
+    if [[ ! -d "$packs_root/$pack" ]]; then
+      log_err "packs: el pack '${pack}' está declarado para '${user}' y no existe en ${packs_root}."
+      return 1
+    fi
+  done < <(packs_list_for_user "$user")
+}
+
 # Writes the chezmoi --override-data-file JSON for a user.
 packs_write_override_json() {
   local user="$1"
   local out_file="$2"
-  packs_resolve_json "$user" > "$out_file"
+  packs_resolve_json "$user" | jq --arg u "$user" --arg home "/home/${user}" \
+    '. + {chezmoi: {username: $u, homeDir: $home}}' > "$out_file"
 }
 
 # Internal: list managed destination paths for a pack source dir.
@@ -119,8 +137,9 @@ packs_check_collisions() {
   local i=0 j=0 overlap="" had_collision=false
 
   packs_user_declared "$user" || return 0
+  packs_require_declared_dirs "$user" || return 1
   packs_root="$(_packs_root_dir)"
-  mapfile -t active_packs < <(packs_list_for_user --existing "$user")
+  mapfile -t active_packs < <(packs_list_for_user "$user")
   if ((${#active_packs[@]} == 0)); then
     return 0
   fi
@@ -240,7 +259,8 @@ packs_apply_user() {
 
   packs_root="$(_packs_root_dir)"
   state_dir="$(_packs_state_dir)"
-  mapfile -t active_packs < <(packs_list_for_user --existing "$user")
+  packs_require_declared_dirs "$user" || return 1
+  mapfile -t active_packs < <(packs_list_for_user "$user")
 
   packs_check_collisions "$user" "$extra_source_dir" || return 1
 
@@ -359,12 +379,20 @@ _packs_resolve_selected() {
     log_err "Usuario '${user}' no está declarado en profiles.yaml."
     return 1
   }
-  mapfile -t all_packs < <(packs_list_for_user --existing "$user")
+  packs_require_declared_dirs "$user" || return 1
+  mapfile -t all_packs < <(packs_list_for_user "$user")
+  if ((${#all_packs[@]} == 1)) && [[ -z ${all_packs[0]} ]]; then
+    all_packs=()
+  fi
   if [[ -z $only_pack ]]; then
+    if ((${#all_packs[@]} == 0)); then
+      return 0
+    fi
     printf '%s\n' "${all_packs[@]}"
     return 0
   fi
   for p in "${all_packs[@]}"; do
+    [[ -n $p ]] || continue
     if [[ $p == "$only_pack" ]]; then
       found=true
       break
@@ -404,15 +432,23 @@ packs_status() {
   local tmp_dir="" override_file="" pack="" out="" line=""
   local -a selected=()
 
-  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack")
+  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack") || return 1
   ((${#selected[@]} > 0)) || return 0
+  if ((${#selected[@]} == 1)) && [[ -z ${selected[0]} ]]; then
+    return 0
+  fi
 
   tmp_dir="$(mktemp -d)"
   override_file="$tmp_dir/override.json"
   packs_write_override_json "$user" "$override_file"
 
   for pack in "${selected[@]}"; do
-    out="$(_packs_run_one "$pack" "$override_file" --color=false status 2> /dev/null || true)"
+    [[ -n $pack ]] || continue
+    if ! out="$(_packs_run_one "$pack" "$override_file" --color=false status)"; then
+      rm -rf "$tmp_dir"
+      log_err "packs: chezmoi status falló en el pack '${pack}' para '${user}'."
+      return 1
+    fi
     while IFS= read -r line; do
       [[ -n $line ]] || continue
       printf '[%s] %s\n' "$pack" "$line"
@@ -429,15 +465,23 @@ packs_diff() {
   local tmp_dir="" override_file="" pack="" out=""
   local -a selected=()
 
-  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack")
+  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack") || return 1
   ((${#selected[@]} > 0)) || return 0
+  if ((${#selected[@]} == 1)) && [[ -z ${selected[0]} ]]; then
+    return 0
+  fi
 
   tmp_dir="$(mktemp -d)"
   override_file="$tmp_dir/override.json"
   packs_write_override_json "$user" "$override_file"
 
   for pack in "${selected[@]}"; do
-    out="$(_packs_run_one "$pack" "$override_file" diff 2> /dev/null || true)"
+    [[ -n $pack ]] || continue
+    if ! out="$(_packs_run_one "$pack" "$override_file" diff)"; then
+      rm -rf "$tmp_dir"
+      log_err "packs: chezmoi diff falló en el pack '${pack}' para '${user}'."
+      return 1
+    fi
     if [[ -n $out ]]; then
       printf '=== [%s] ===\n%s\n' "$pack" "$out"
     fi
@@ -455,15 +499,23 @@ packs_lose() {
   local found=0
   local -a selected=()
 
-  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack")
+  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack") || return 1
   ((${#selected[@]} > 0)) || return 0
+  if ((${#selected[@]} == 1)) && [[ -z ${selected[0]} ]]; then
+    return 0
+  fi
 
   tmp_dir="$(mktemp -d)"
   override_file="$tmp_dir/override.json"
   packs_write_override_json "$user" "$override_file"
 
   for pack in "${selected[@]}"; do
-    out="$(_packs_run_one "$pack" "$override_file" --color=false status 2> /dev/null || true)"
+    [[ -n $pack ]] || continue
+    if ! out="$(_packs_run_one "$pack" "$override_file" --color=false status)"; then
+      rm -rf "$tmp_dir"
+      log_err "packs: chezmoi status falló en el pack '${pack}' para '${user}'."
+      return 1
+    fi
     while IFS= read -r line; do
       [[ -n $line ]] || continue
       col2="${line:1:1}"
@@ -479,6 +531,39 @@ packs_lose() {
   ((found == 0))
 }
 
+# Lists chezmoi ignored paths across selected packs for $user.
+packs_ignored() {
+  local user="$1"
+  local only_pack="${2:-}"
+  local tmp_dir="" override_file="" pack="" out="" line=""
+  local -a selected=()
+
+  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack") || return 1
+  ((${#selected[@]} > 0)) || return 0
+  if ((${#selected[@]} == 1)) && [[ -z ${selected[0]} ]]; then
+    return 0
+  fi
+
+  tmp_dir="$(mktemp -d)"
+  override_file="$tmp_dir/override.json"
+  packs_write_override_json "$user" "$override_file"
+
+  for pack in "${selected[@]}"; do
+    [[ -n $pack ]] || continue
+    if ! out="$(_packs_run_one "$pack" "$override_file" ignored | LC_ALL=C sort -u)"; then
+      rm -rf "$tmp_dir"
+      log_err "packs: chezmoi ignored falló en el pack '${pack}' para '${user}'."
+      return 1
+    fi
+    while IFS= read -r line; do
+      [[ -n $line ]] || continue
+      printf '[%s] %s\n' "$pack" "$line"
+    done <<< "$out"
+  done
+
+  rm -rf "$tmp_dir"
+}
+
 # Lists all managed files and symlinks across selected packs for $user.
 packs_managed() {
   local user="$1"
@@ -486,15 +571,23 @@ packs_managed() {
   local tmp_dir="" override_file="" pack="" out="" line=""
   local -a selected=()
 
-  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack")
+  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack") || return 1
   ((${#selected[@]} > 0)) || return 0
+  if ((${#selected[@]} == 1)) && [[ -z ${selected[0]} ]]; then
+    return 0
+  fi
 
   tmp_dir="$(mktemp -d)"
   override_file="$tmp_dir/override.json"
   packs_write_override_json "$user" "$override_file"
 
   for pack in "${selected[@]}"; do
-    out="$(_packs_run_one "$pack" "$override_file" managed --include=files,symlinks --path-style=relative 2> /dev/null | LC_ALL=C sort -u || true)"
+    [[ -n $pack ]] || continue
+    if ! out="$(_packs_run_one "$pack" "$override_file" managed --include=files,symlinks --path-style=relative | LC_ALL=C sort -u)"; then
+      rm -rf "$tmp_dir"
+      log_err "packs: chezmoi managed falló en el pack '${pack}' para '${user}'."
+      return 1
+    fi
     while IFS= read -r line; do
       [[ -n $line ]] || continue
       printf '[%s] %s\n' "$pack" "$line"
@@ -519,6 +612,42 @@ packs_safe_apply() {
   packs_apply_selected "$user" "$only_pack"
 }
 
+# Resets entryState for all run_onchange_* scripts across selected packs so the
+# next chezmoi apply --force re-executes them.
+packs_reset_onchange_state() {
+  local user="$1"
+  local only_pack="${2:-}"
+  local tmp_dir="" override_file="" state_dir="" pack="" scripts="" script=""
+  local -a selected=()
+
+  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack") || return 1
+  ((${#selected[@]} > 0)) || return 0
+  if ((${#selected[@]} == 1)) && [[ -z ${selected[0]} ]]; then
+    return 0
+  fi
+
+  state_dir="$(_packs_state_dir)"
+  tmp_dir="$(mktemp -d)"
+  override_file="$tmp_dir/override.json"
+  packs_write_override_json "$user" "$override_file"
+
+  for pack in "${selected[@]}"; do
+    [[ -n $pack ]] || continue
+    if [[ ${DRY_RUN:-false} == "true" ]]; then
+      log_info "[DRY-RUN] Limpiando entryState de scripts run_onchange_* en pack '${pack}' para ${user}"
+      continue
+    fi
+    [[ -f "$state_dir/${pack}.boltdb" ]] || continue
+    scripts="$(_packs_run_one "$pack" "$override_file" managed --include=scripts --path-style=absolute 2> /dev/null || true)"
+    while IFS= read -r script; do
+      [[ -n $script ]] || continue
+      _packs_run_one "$pack" "$override_file" state delete --bucket=entryState --key="$script" > /dev/null 2>&1 || true
+    done <<< "$scripts"
+  done
+
+  rm -rf "$tmp_dir"
+}
+
 # Applies either a single pack or all active packs for $user (always --force).
 packs_apply_selected() {
   local user="$1"
@@ -532,6 +661,7 @@ packs_apply_selected() {
   fi
 
   _packs_resolve_selected "$user" "$only_pack" > /dev/null || return 1
+  packs_check_collisions "$user" || return 1
   state_dir="$(_packs_state_dir)"
   [[ ${DRY_RUN:-false} == "true" ]] || mkdir -p "$state_dir"
 
@@ -591,7 +721,7 @@ packs_morning() {
     j="$(packs_resolve_json "$user")"
     recipe="$(jq -r '.user.recipe' <<< "$j")"
     shell_id="$(jq -r '.shell_id' <<< "$j")"
-    mapfile -t plist < <(packs_list_for_user --existing "$user")
+    mapfile -t plist < <(packs_list_for_user "$user")
     packs_csv="$(
       IFS=','
       printf '%s' "${plist[*]}"

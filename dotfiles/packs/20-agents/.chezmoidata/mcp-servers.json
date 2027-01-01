@@ -1,6 +1,6 @@
 {
   "groups": {
-    "personal-agents": ["niri", "niri-classic"]
+    "personal-agents": []
   },
   "secret_dirs": [
     {

@@ -3,8 +3,8 @@
 # de forma idempotente y sin sudo para el usuario actual.
 set -euo pipefail
 
-if ! command -v seed-vscode-config >/dev/null 2>&1; then
+if ! command -v seed-vscode-config > /dev/null 2>&1; then
   exit 0
 fi
 
-seed-vscode-config || true
+seed-vscode-config

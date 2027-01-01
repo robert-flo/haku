@@ -7,18 +7,10 @@
 # ==============================================================================
 set -euo pipefail
 
-# Feature exclusiva del perfil clavis (misma deteccion que .chezmoiignore.tmpl).
-perfil="${CHEZMOI_PROFILE:-}"
-if [[ -z "$perfil" ]]; then
-  case "$(id -un 2>/dev/null || true)" in
-    niri-upstream|niri-haku) perfil="clavis-upstream" ;;
-    niri*) perfil="clavis" ;;
-    nyxuri|nyxuri-test|nyxuri-legacy) perfil="nyxuri" ;;
-    *) perfil="omarchy" ;;
-  esac
-fi
-if [[ "$perfil" != "clavis" ]]; then
-  echo "==> [browser-launchers] Perfil ${perfil}: sin overrides de etiquetas; omitiendo."
+# Feature exclusiva del perfil clavis (declarado en profiles.yaml via .shell.type).
+shell_type={{ .shell.type | toJson }}
+if [[ "$shell_type" != "clavis" ]]; then
+  echo "==> [browser-launchers] Shell ${shell_type}: sin overrides de etiquetas; omitiendo."
   exit 0
 fi
 

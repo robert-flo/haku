@@ -5,8 +5,8 @@ set -euo pipefail
 CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/clavis/display-color.json"
 
 if [[ ! -f "$CONFIG_FILE" ]]; then
-    mkdir -p "$(dirname "$CONFIG_FILE")"
-    cat <<'EOF' > "$CONFIG_FILE"
+  mkdir -p "$(dirname "$CONFIG_FILE")"
+  cat << 'EOF' > "$CONFIG_FILE"
 {
   "gamma": 1,
   "contrast": 1,
@@ -46,7 +46,7 @@ print('ON' if data['nightEnabled'] else 'OFF')
 ")
 
 if [[ "$STATUS" == "ON" ]]; then
-    notify-send -a "Clavis" -i "nightlight" "Cuidado Ocular" "Modo Noche Activado (4000 K)"
+  notify-send -a "Clavis" -i "nightlight" "Cuidado Ocular" "Modo Noche Activado (4000 K)"
 else
-    notify-send -a "Clavis" -i "nightlight" "Cuidado Ocular" "Modo Noche Desactivado"
+  notify-send -a "Clavis" -i "nightlight" "Cuidado Ocular" "Modo Noche Desactivado"
 fi

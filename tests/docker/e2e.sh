@@ -93,6 +93,34 @@ check_runtime_loads() {
   pass "the runtime base loads through its chezmoi entry"
 }
 
+check_packs_multiuser() {
+  local tmp_base="" u="" uhome="" ustate="" status_out=""
+  tmp_base="$(mktemp -d)"
+
+  for u in niri-upstream hypr-upstream nyxuri omarchy alexsh; do
+    uhome="$tmp_base/$u"
+    ustate="$uhome/.local/state/haku/packs"
+    mkdir -p "$uhome"
+    if ! HOME="$uhome" HAKU_PACKS_STATE_DIR="$ustate" DRY_RUN=false CHANGES=0 \
+      bash -c 'HAKU_ROOT="$1"; source "$1/runtime/lib/load.sh"; packs_apply_user "$2"' _ "$HAKU_ROOT" "$u"; then
+      rm -rf "$tmp_base"
+      fail "packs_apply_user failed for $u in container"
+    fi
+    status_out="$(HOME="$uhome" HAKU_PACKS_STATE_DIR="$ustate" \
+      bash -c 'HAKU_ROOT="$1"; source "$1/runtime/lib/load.sh"; packs_status "$2"' _ "$HAKU_ROOT" "$u")" || {
+        rm -rf "$tmp_base"
+        fail "packs_status failed for $u in container"
+      }
+    if [[ -n $status_out ]]; then
+      rm -rf "$tmp_base"
+      fail "packs_status reported drift after apply for $u: $status_out"
+    fi
+  done
+
+  rm -rf "$tmp_base"
+  pass "multi-user packs_apply_user converges cleanly with zero drift (niri-upstream, hypr-upstream, nyxuri, omarchy, alexsh)"
+}
+
 check_repo_tests() {
   if ! bash "$HAKU_ROOT/tests/run.sh"; then
     fail "the repository test suite failed inside the sandbox"
@@ -105,6 +133,7 @@ main() {
   check_templates_render
   check_files_apply
   check_runtime_loads
+  check_packs_multiuser
   check_repo_tests
   printf '\n✓ all end-to-end checks passed\n'
 }

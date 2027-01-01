@@ -35,6 +35,9 @@ converge_users() {
   if ((${#DISPOSABLE_USERS[@]} > 0)); then
     flags+=(--disposable-users "${DISPOSABLE_USERS[*]}")
   fi
+  if ((${#LINGER_USERS[@]} > 0)); then
+    flags+=(--linger-users "${LINGER_USERS[*]}")
+  fi
 
   run_users_converge "${flags[@]}" --check || status=$?
   if ((status == 0)); then

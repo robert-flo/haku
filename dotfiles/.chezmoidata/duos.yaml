@@ -2,34 +2,34 @@
 duos:
   - name: workstation-converge
     repo: https://github.com/robert-flo/aur-workstation-converge-arch.git
-    ref: HEAD
+    ref: 3c6c1d0dda1a45b7d875e9ae06ed7154aab4fcfd
   - name: rf-stack-update
     repo: https://github.com/robert-flo/aur-stack-update-arch.git
-    ref: HEAD
+    ref: 28abc8c3272a95670edb5456ab24416f98955f0c
   - name: forkhub
     repo: https://github.com/robert-flo/aur-forkhub-arch.git
-    ref: HEAD
+    ref: f0078687923cd84e4d87f8e0af6165932040291e
   - name: shared_dir
     repo: https://github.com/robert-flo/aur-shared_dir-arch.git
-    ref: HEAD
+    ref: 865f20282b8d3b2a60b3a1ffe35dd5d8900a668b
   - name: google-dev
     repo: https://github.com/robert-flo/aur-google-dev-arch.git
-    ref: HEAD
+    ref: 6fce80bdc2bbd3672569bac9d2c0088837ef6f02
   - name: synchub
     repo: https://github.com/robert-flo/aur-synchub-arch.git
-    ref: HEAD
+    ref: a8e7baf4aa53072207950c433faba39169802cdd
   - name: aur-secrets
     repo: https://github.com/robert-flo/aur-secrets-arch.git
-    ref: HEAD
+    ref: 45484c700825d88cd248a89ecc2efefee6520b59
   - name: aur-yt-tools
     repo: https://github.com/robert-flo/aur-yt-tools-arch.git
-    ref: HEAD
+    ref: 211e05676c822026e4593a4f0100825f5d524df1
   - name: vscode-config
     repo: https://github.com/robert-flo/aur-vscode-config-arch.git
-    ref: HEAD
+    ref: f24180056df4cbaca562975eedbe373a1847bcd0
   - name: rf-night-shutdown
     repo: https://github.com/robert-flo/aur-night-shutdown-arch.git
-    ref: HEAD
+    ref: e54087673d252a3e4d4fcd6edb71955d48086c2c
   - name: brief-table
     repo: https://github.com/robert-flo/aur-brief-table-arch.git
-    ref: HEAD
+    ref: 3dbc2d6ac4916303d1003b08a19504a973c24afb

@@ -2,8 +2,8 @@
 set -euo pipefail
 
 if [[ $# -ne 2 ]]; then
-    printf 'Usage: %s INPUT.svg OUTPUT.png\n' "$0" >&2
-    exit 2
+  printf 'Usage: %s INPUT.svg OUTPUT.png\n' "$0" >&2
+  exit 2
 fi
 
 # Rasterize at the SVG's intrinsic size: theme margins use these same pixels.

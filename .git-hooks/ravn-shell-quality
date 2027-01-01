@@ -51,15 +51,17 @@ esac
 
 while IFS= read -r -d '' file; do
   [[ ! -f $file ]] && continue
-  [[ $file == dotfiles/packs/* ]] && continue
+  [[ $file == *.tmpl ]] && continue
+  [[ $(basename "$file") == modify_* ]] && continue
 
+  first_line=$(head -n 1 -- "$file" 2> /dev/null | tr -d '\0' || true)
   if [[ $file == *.sh ]]; then
-    STAGED_FILES+=("$file")
-  else
-    first_line=$(head -n 1 -- "$file" 2> /dev/null || true)
-    if [[ $first_line =~ ^#\!.*(bash|sh) ]]; then
-      STAGED_FILES+=("$file")
+    if [[ $first_line == '#!'* ]] && [[ ! $first_line =~ ^#\!.*(/|[[:space:]])(bash|sh)([[:space:]]|$) ]]; then
+      continue
     fi
+    STAGED_FILES+=("$file")
+  elif [[ $first_line =~ ^#\!.*(/|[[:space:]])(bash|sh)([[:space:]]|$) ]]; then
+    STAGED_FILES+=("$file")
   fi
 done < <("${FILE_COMMAND[@]}" 2> /dev/null || true)
 
@@ -107,7 +109,7 @@ if [[ $QUALITY_SCOPE == staged ]]; then
 
   RESTAGED=0
   for file in "${STAGED_FILES[@]}"; do
-    if ! SHFMT_OUT=$(shfmt -i 2 -sr -kp -ci -w -- "$file" 2>&1); then
+    if ! SHFMT_OUT=$(shfmt -i 2 -sr -ci -w -- "$file" 2>&1); then
       printf "\033[31m✗ failed\033[0m\n"
       printf "\n%s\n" "$SHFMT_OUT"
       exit 1
@@ -127,7 +129,7 @@ if [[ $QUALITY_SCOPE == staged ]]; then
 else
   printf "  shfmt format...              "
 
-  if ! SHFMT_OUT=$(shfmt -i 2 -sr -kp -ci -d -- "${STAGED_FILES[@]}" 2>&1); then
+  if ! SHFMT_OUT=$(shfmt -i 2 -sr -ci -d -- "${STAGED_FILES[@]}" 2>&1); then
     printf "\033[31m✗ formatting needed\033[0m\n"
     printf "\n%s\n" "$SHFMT_OUT"
     exit 1

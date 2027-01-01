@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Blade Runner for fzf
 # Generated from lua/blade-runner/palette.lua by scripts/extras/cli.lua — do not edit by hand.
 # Source this file in your ~/.bashrc or ~/.zshrc.

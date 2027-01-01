@@ -28,19 +28,10 @@ if [[ -z "${RF_ZEN_HOME+x}" ]]; then
   fi
 fi
 
-# Feature exclusiva del perfil clavis (misma deteccion que .chezmoiignore.tmpl).
-perfil="${CHEZMOI_PROFILE:-}"
-if [[ -z "$perfil" ]]; then
-  case "$(id -un 2>/dev/null || true)" in
-    niri-upstream) perfil="clavis-upstream" ;;
-    niri-haku) perfil="clavis-upstream" ;;
-    niri*) perfil="clavis" ;;
-    nyxuri|nyxuri-test|nyxuri-legacy) perfil="nyxuri" ;;
-    *) perfil="omarchy" ;;
-  esac
-fi
-if [[ "$perfil" != "clavis" ]]; then
-  echo "==> [zen] Perfil ${perfil}: las webapps en Zen por contenedores son solo de clavis; omitiendo."
+# Feature exclusiva del perfil clavis (declarado en profiles.yaml via .shell.type).
+shell_type={{ .shell.type | toJson }}
+if [[ "$shell_type" != "clavis" ]]; then
+  echo "==> [zen] Shell ${shell_type}: las webapps en Zen por contenedores son solo de clavis; omitiendo."
   exit 0
 fi
 

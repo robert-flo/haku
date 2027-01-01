@@ -13,12 +13,12 @@ if [[ ! -d "$(dirname "$ART_DIR")" ]]; then
   exit 0
 fi
 
-if find "$ART_DIR" -type f \( -iname '*.png' -o -iname '*.gif' -o -iname '*.webp' -o -iname '*.bmp' \) -print -quit 2>/dev/null | grep -q .; then
+if [[ -n "$(find "$ART_DIR" -type f \( -iname '*.png' -o -iname '*.gif' -o -iname '*.webp' -o -iname '*.bmp' \) -print -quit 2> /dev/null)" ]]; then
   exit 0
 fi
 
 for cmd in curl unzip; do
-  if ! command -v "$cmd" >/dev/null 2>&1; then
+  if ! command -v "$cmd" > /dev/null 2>&1; then
     echo "==> [chezmoi] pixel-art: falta $cmd; se omite."
     exit 0
   fi
@@ -33,7 +33,7 @@ src="$tmp/x/pixel-art"
 [[ -d "$src" ]] || src="$tmp/x"
 
 mkdir -p "$ART_DIR"
-cp -r "$src/." "$ART_DIR/"
-chgrp -R wheel "$ART_DIR" 2>/dev/null || true
-chmod -R g+rX,o-rwx "$ART_DIR" 2>/dev/null || true
+cp -R "$src/." "$ART_DIR/"
+chgrp -R wheel "$ART_DIR" 2> /dev/null || true
+chmod -R g+rX,o-rwx "$ART_DIR" 2> /dev/null || true
 echo "==> [chezmoi] pixel-art instalado ($(find "$ART_DIR" -type f | wc -l) archivos)."
