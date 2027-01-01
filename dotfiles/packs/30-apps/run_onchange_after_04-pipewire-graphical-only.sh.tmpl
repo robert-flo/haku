@@ -1,0 +1,23 @@
+{{- if eq .shell.type "clavis" -}}
+#!/usr/bin/env bash
+# Retira pipewire.service, pipewire-pulse.service y filter-chain.service de
+# default.target.wants para evitar que usuarios con linger=true arranquen
+# PipeWire/WirePlumber antes del login gráfico en seat0 (Arch ya provee socket
+# activation global en /etc/systemd/user/sockets.target.wants/pipewire*.socket).
+set -euo pipefail
+
+wants_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/default.target.wants"
+[[ -d "$wants_dir" ]] || exit 0
+
+removed=0
+for unit in pipewire.service pipewire-pulse.service filter-chain.service; do
+  if [[ -L "$wants_dir/$unit" || -e "$wants_dir/$unit" ]]; then
+    rm -f "$wants_dir/$unit"
+    removed=$((removed + 1))
+  fi
+done
+
+if ((removed > 0)); then
+  echo "==> [chezmoi] Retirados ${removed} enlaces PipeWire de default.target.wants para {{ .user.name }} (se usa socket activation)."
+fi
+{{ end -}}

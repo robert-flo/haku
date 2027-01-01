@@ -2,7 +2,7 @@
 duos:
   - name: workstation-converge
     repo: https://github.com/robert-flo/aur-workstation-converge-arch.git
-    ref: 9c71dd4cb6698e76f74069ac5439169609c6aa09
+    ref: f11a1a8df593fe1c1aa7fa8b3e15edcf8f3bb1d2
   - name: rf-stack-update
     repo: https://github.com/robert-flo/aur-stack-update-arch.git
     ref: 28abc8c3272a95670edb5456ab24416f98955f0c
