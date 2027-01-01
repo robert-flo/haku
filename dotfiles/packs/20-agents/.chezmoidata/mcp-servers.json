@@ -1,6 +1,7 @@
 {
   "groups": {
-    "personal-agents": []
+    "personal-agents": [],
+    "owner": []
   },
   "secret_dirs": [
     {
@@ -48,13 +49,10 @@
   },
   "servers": {
     "openboard": {
-      "scope": "all",
+      "group": "owner",
       "transport": "stdio",
       "command": "rf-kaku-board-mcp",
       "args": ["mcp"],
-      "env": {
-        "OPENBOARD_STORE": "/z/kaku-board/OpenBoard.sqlite"
-      },
       "clients": ["agy", "grok", "cursor", "opencode", "zaly"]
     },
     "tinyfish": {

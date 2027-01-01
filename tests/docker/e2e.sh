@@ -117,8 +117,45 @@ check_packs_multiuser() {
     fi
   done
 
+  for u in niri-classic niri; do
+    uhome="$tmp_base/$u"
+    ustate="$uhome/.local/state/haku/packs"
+    mkdir -p "$uhome"
+    if ! HOME="$uhome" HAKU_PACKS_STATE_DIR="$ustate" HAKU_PACKS_EXCLUDE_SCRIPTS=true DRY_RUN=false CHANGES=0 \
+      bash -c 'HAKU_ROOT="$1"; source "$1/runtime/lib/load.sh"; packs_apply_user "$2"' _ "$HAKU_ROOT" "$u"; then
+      rm -rf "$tmp_base"
+      fail "packs_apply_user (files/templates) failed for $u in container"
+    fi
+    status_out="$(HOME="$uhome" HAKU_PACKS_STATE_DIR="$ustate" HAKU_PACKS_EXCLUDE_SCRIPTS=true \
+      bash -c 'HAKU_ROOT="$1"; source "$1/runtime/lib/load.sh"; packs_status "$2"' _ "$HAKU_ROOT" "$u")" || {
+        rm -rf "$tmp_base"
+        fail "packs_status (files/templates) failed for $u in container"
+      }
+    if [[ -n $status_out ]]; then
+      rm -rf "$tmp_base"
+      fail "packs_status reported drift after apply for $u: $status_out"
+    fi
+  done
+
+  if [[ ! -f "$tmp_base/niri/.config/environment.d/90-kaku-board.conf" ]]; then
+    rm -rf "$tmp_base"
+    fail "niri missing 40-owner 90-kaku-board.conf after packs_apply_user"
+  fi
+  if [[ ! -f "$tmp_base/niri/.config/noctalia/tools/orbit-items.toml" ]]; then
+    rm -rf "$tmp_base"
+    fail "niri missing wm-niri-personal orbit-items.toml after packs_apply_user"
+  fi
+  if [[ -e "$tmp_base/niri-classic/.config/environment.d/90-kaku-board.conf" ]]; then
+    rm -rf "$tmp_base"
+    fail "niri-classic leaked 90-kaku-board.conf"
+  fi
+  if grep -rnq "OPENBOARD_STORE" "$tmp_base/niri-classic/.zshenv" "$tmp_base/niri-classic/.config/zsh" "$tmp_base/niri-classic/.config/fish" 2> /dev/null; then
+    rm -rf "$tmp_base"
+    fail "niri-classic leaked OPENBOARD_STORE into shell configs"
+  fi
+
   rm -rf "$tmp_base"
-  pass "multi-user packs_apply_user converges cleanly with zero drift (niri-upstream, hypr-upstream, nyxuri, omarchy, alexsh)"
+  pass "multi-user packs_apply_user converges cleanly with zero drift (niri-upstream, hypr-upstream, nyxuri, omarchy, alexsh, niri-classic, niri)"
 }
 
 check_repo_tests() {

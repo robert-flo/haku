@@ -17,6 +17,7 @@ RUN pacman -Syu --noconfirm --needed \
       base-devel \
       chezmoi \
       jq \
+      python \
       github-cli \
     && pacman -Scc --noconfirm
 
@@ -58,6 +59,7 @@ COPY bin /opt/haku/bin
 COPY assets /opt/haku/assets
 COPY tests /opt/haku/tests
 COPY scripts /opt/haku/scripts
+COPY tools /opt/haku/tools
 RUN chown -R tester:tester /opt/haku
 
 STOPSIGNAL SIGRTMIN+3

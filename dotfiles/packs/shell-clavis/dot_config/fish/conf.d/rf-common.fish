@@ -7,9 +7,6 @@
 set -gx T3CODE_TELEMETRY_ENABLED false
 set -gx T3CODE_OTEL_SDK_DISABLED true
 
-# KakuBoard: almacén SQLite compartido multi-usuario. Misma variable que bash, zsh y environment.d.
-set -gx OPENBOARD_STORE /z/kaku-board/OpenBoard.sqlite
-
 # Navegador por defecto (Google Chrome estable). Coincide con Exec= de google-chrome.desktop.
 set -gx BROWSER google-chrome-stable
 
