@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REAL_DEVIN="$HOME/.local/share/devin/cli/_versions/current/bin/devin"
-
-if [[ ! -x "$REAL_DEVIN" ]]; then
-  echo "No encuentro el binario real de Devin en: $REAL_DEVIN" >&2
-  echo "Ejecuta 'chezmoi apply' o instala Devin CLI con: curl -fsSL https://cli.devin.ai/install.sh | bash" >&2
+if [[ -x "/usr/bin/devin-cli" ]]; then
+  REAL_DEVIN="/usr/bin/devin-cli"
+elif [[ -x "$HOME/.local/share/devin/cli/_versions/current/bin/devin" ]]; then
+  REAL_DEVIN="$HOME/.local/share/devin/cli/_versions/current/bin/devin"
+else
+  echo "No encuentro el binario real de Devin (/usr/bin/devin-cli). Instala 'devin-cli-bin' vía pacman." >&2
   exit 1
 fi
 

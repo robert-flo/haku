@@ -46,8 +46,6 @@ if [[ "$personal_agents" != "true" ]]; then
   exit 0
 fi
 
-npm_prefix="$home/.npm-global"
-
 if ! command -v jq >/dev/null 2>&1; then
   echo "ERROR: jq no está disponible para verificar plugins de agentes." >&2
   exit 1
@@ -167,22 +165,10 @@ if [[ -d "$cf_skills_src" ]]; then
   fi
 fi
 
-# --- 3. CLIs globales en ~/.npm-global (@ticktick/ticktick-cli y cf) ----------
-if ! command -v npm >/dev/null 2>&1; then
-  echo "ERROR: npm no está en PATH; no se instalan CLIs globales de agentes." >&2
-  exit 1
+# --- 3. Enlazar catálogo local de skills empaquetado (rf-agent-skills) --------
+if [[ -x "/usr/bin/rf-skills-link" && -d "/usr/share/rf-skills/skills" ]]; then
+  HOME="$home" /usr/bin/rf-skills-link --source /usr/share/rf-skills/skills >/dev/null 2>&1 || true
 fi
-ensure_npm_global() {
-  local pkg="$1"
-  if ! NPM_CONFIG_PREFIX="$npm_prefix" npm ls -g --depth=0 --prefix "$npm_prefix" "$pkg" >/dev/null 2>&1; then
-    mkdir -p "$npm_prefix"
-    NPM_CONFIG_PREFIX="$npm_prefix" npm install -g "$pkg"
-  else
-    echo "==> [chezmoi] CLI $pkg ya está en $npm_prefix."
-  fi
-}
-ensure_npm_global "@ticktick/ticktick-cli"
-ensure_npm_global "cf"
 
 # --- 4. Regla oficial de cf CLI en AGENTS.md de usuario (idempotente) ---------
 cf_rule="When interacting with Cloudflare, use the cf CLI unless the project has a Wrangler configuration file."

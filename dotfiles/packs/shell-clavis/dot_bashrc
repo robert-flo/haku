@@ -43,7 +43,13 @@ fi
 
 [[ -r "$OMARCHY_PATH/default/bash/rc" ]] && source "$OMARCHY_PATH/default/bash/rc"
 
-export PIXFETCH_DIR="${PIXFETCH_DIR:-/z/pixel-art}"
+if [[ -z "${PIXFETCH_DIR:-}" ]]; then
+  if [[ -d /usr/share/pixel-art ]]; then
+    export PIXFETCH_DIR="/usr/share/pixel-art"
+  else
+    export PIXFETCH_DIR="/z/pixel-art"
+  fi
+fi
 alias ls='ls --color=auto'
 alias grep='grep --color=auto'
 alias cx='codex --dangerously-bypass-approvals-and-sandbox'
