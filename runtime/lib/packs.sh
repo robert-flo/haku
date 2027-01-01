@@ -220,13 +220,30 @@ _packs_purge_orphans() {
 
     log_change "[CAMBIO] Purgando pack huérfano '${pack}' para ${user}..."
     CHANGES=$((CHANGES + 1))
+    if [[ ${HAKU_PACKS_EXCLUDE_SCRIPTS:-false} == "true" ]]; then
+      apply_args+=(--exclude scripts)
+    fi
     if [[ ${DRY_RUN:-false} == "true" ]]; then
       log_info "[DRY-RUN] Purgaría destinos gestionados por pack '${pack}' y borraría ${db}"
       continue
     fi
 
-    if [[ -d "$packs_root/$pack" ]]; then
-      dummy_cfg="$(mktemp -u --suffix=.toml)"
+    local -a targets=()
+    dummy_cfg="$(mktemp -u --suffix=.toml)"
+    mapfile -t targets < <("$chezmoi" \
+      --config "$dummy_cfg" \
+      --persistent-state "$db" \
+      state dump 2> /dev/null |
+      jq -r '.entryState // {} | to_entries[] | select(.value.type == "file" or .value.type == "symlink") | .key' 2> /dev/null || true)
+
+    if ((${#targets[@]} > 0)); then
+      for target in "${targets[@]}"; do
+        [[ -n $target ]] || continue
+        case "$target" in
+          "${HOME%/}/"*) rm -f -- "$target" ;;
+        esac
+      done
+    elif [[ -d "$packs_root/$pack" ]]; then
       while IFS= read -r target; do
         [[ -n $target ]] || continue
         rm -f -- "${HOME}/${target}"
@@ -288,6 +305,9 @@ packs_apply_user() {
       --override-data-file "$override_file"
       apply --force
     )
+    if [[ ${HAKU_PACKS_EXCLUDE_SCRIPTS:-false} == "true" ]]; then
+      apply_args+=(--exclude scripts)
+    fi
     if [[ ${DRY_RUN:-false} == "true" ]]; then
       apply_args+=(--dry-run)
       log_info "[DRY-RUN] Aplicando pack '${pack}' para ${user}"
@@ -442,9 +462,14 @@ packs_status() {
   override_file="$tmp_dir/override.json"
   packs_write_override_json "$user" "$override_file"
 
+  local -a status_args=(--color=false status)
+  if [[ ${HAKU_PACKS_EXCLUDE_SCRIPTS:-false} == "true" ]]; then
+    status_args+=(--exclude scripts)
+  fi
+
   for pack in "${selected[@]}"; do
     [[ -n $pack ]] || continue
-    if ! out="$(_packs_run_one "$pack" "$override_file" --color=false status)"; then
+    if ! out="$(_packs_run_one "$pack" "$override_file" "${status_args[@]}")"; then
       rm -rf "$tmp_dir"
       log_err "packs: chezmoi status falló en el pack '${pack}' para '${user}'."
       return 1
@@ -509,9 +534,14 @@ packs_lose() {
   override_file="$tmp_dir/override.json"
   packs_write_override_json "$user" "$override_file"
 
+  local -a status_args=(--color=false status)
+  if [[ ${HAKU_PACKS_EXCLUDE_SCRIPTS:-false} == "true" ]]; then
+    status_args+=(--exclude scripts)
+  fi
+
   for pack in "${selected[@]}"; do
     [[ -n $pack ]] || continue
-    if ! out="$(_packs_run_one "$pack" "$override_file" --color=false status)"; then
+    if ! out="$(_packs_run_one "$pack" "$override_file" "${status_args[@]}")"; then
       rm -rf "$tmp_dir"
       log_err "packs: chezmoi status falló en el pack '${pack}' para '${user}'."
       return 1
@@ -633,6 +663,9 @@ packs_reset_onchange_state() {
 
   for pack in "${selected[@]}"; do
     [[ -n $pack ]] || continue
+    if [[ ${HAKU_PACKS_EXCLUDE_SCRIPTS:-false} == "true" ]]; then
+      apply_args+=(--exclude scripts)
+    fi
     if [[ ${DRY_RUN:-false} == "true" ]]; then
       log_info "[DRY-RUN] Limpiando entryState de scripts run_onchange_* en pack '${pack}' para ${user}"
       continue
@@ -732,7 +765,12 @@ packs_morning() {
     packs_csv="(ninguno)"
   fi
 
-  status_all="$(packs_status "$user" 2> /dev/null || true)"
+  local status_rc=0
+  status_all="$(packs_status "$user")" || status_rc=$?
+  if ((status_rc != 0)); then
+    log_err "packs_morning: falló packs_status para '${user}' (exit ${status_rc})."
+    return "$status_rc"
+  fi
   while IFS= read -r line; do
     [[ -n $line ]] || continue
     local body="${line#*\] }"

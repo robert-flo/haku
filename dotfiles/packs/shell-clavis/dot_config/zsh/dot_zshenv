@@ -1,8 +1,5 @@
 #!/usr/bin/env zsh
 
-# KakuBoard: almacén SQLite compartido multi-usuario (también con ZDOTDIR activo).
-export OPENBOARD_STORE=/z/kaku-board/OpenBoard.sqlite
-
 # Navegador por defecto (Google Chrome estable). Coincide con Exec= de google-chrome.desktop.
 export BROWSER=google-chrome-stable
 

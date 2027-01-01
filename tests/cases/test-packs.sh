@@ -107,6 +107,22 @@ assert_eq "pack huérfano contó 1 cambio" "1" "$CHANGES"
 assert_ok "archivo de pack huérfano eliminado" test ! -e "$HOME/.config/orphan/old.conf"
 assert_ok "boltdb de pack huérfano eliminado" test ! -e "$HAKU_PACKS_STATE_DIR/legacy-removed.boltdb"
 
+# 4b. Orphan pack purge when the pack directory was already deleted from the repo
+mkdir -p "$SYNTH_PACKS/deleted-from-repo/dot_config/vanished"
+printf 'gone\n' > "$SYNTH_PACKS/deleted-from-repo/dot_config/vanished/item.conf"
+chezmoi --source "$SYNTH_PACKS/deleted-from-repo" \
+  --config "$TMP_DIR/vanished.toml" \
+  --persistent-state "$HAKU_PACKS_STATE_DIR/deleted-from-repo.boltdb" \
+  apply --force
+assert_ok "archivo de pack a borrar existe antes de purgar" test -f "$HOME/.config/vanished/item.conf"
+rm -rf "$SYNTH_PACKS/deleted-from-repo"
+# shellcheck disable=SC2034
+CHANGES=0
+assert_ok "packs_apply_user purga pack borrado del repo usando boltdb" packs_apply_user hypr-upstream
+assert_eq "pack borrado del repo contó 1 cambio" "1" "$CHANGES"
+assert_ok "archivo de pack borrado del repo eliminado" test ! -e "$HOME/.config/vanished/item.conf"
+assert_ok "boltdb de pack borrado del repo eliminado" test ! -e "$HAKU_PACKS_STATE_DIR/deleted-from-repo.boltdb"
+
 # 5. packs_show renders table cleanly
 show_out="$(packs_show all)"
 assert_ok "packs_show lista hypr-upstream" grep -q "hypr-upstream" <<< "$show_out"
