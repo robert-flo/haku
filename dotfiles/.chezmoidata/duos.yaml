@@ -21,3 +21,15 @@ duos:
   - name: aur-secrets
     repo: https://github.com/robert-flo/aur-secrets-arch.git
     ref: HEAD
+  - name: aur-yt-tools
+    repo: https://github.com/robert-flo/aur-yt-tools-arch.git
+    ref: HEAD
+  - name: vscode-config
+    repo: https://github.com/robert-flo/aur-vscode-config-arch.git
+    ref: HEAD
+  - name: rf-night-shutdown
+    repo: https://github.com/robert-flo/aur-night-shutdown-arch.git
+    ref: HEAD
+  - name: brief-table
+    repo: https://github.com/robert-flo/aur-brief-table-arch.git
+    ref: HEAD

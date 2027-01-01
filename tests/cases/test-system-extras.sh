@@ -104,9 +104,7 @@ assert_true "90-kaku-board.conf written" grep -Fxq 'OPENBOARD_STORE=/z/kaku-boar
 assert_true "99-t3code.conf written" grep -Fxq 'T3CODE_TELEMETRY_ENABLED=false' "$ROOT/etc/environment.d/99-t3code.conf"
 assert_true "hosts blocks ingest.t3.codes" grep -Fxq '0.0.0.0 ingest.t3.codes' "$ROOT/etc/hosts"
 assert_true "etc/gitconfig has /z-home-repos/*" _has_safe_dir
-assert_true "yt-audio installed executable" test -x "$ROOT/usr/local/bin/yt-audio"
-assert_true "yt-common.sh installed" test -f "$ROOT/usr/local/lib/yt-tools/yt-common.sh"
-assert_true "rf-night-shutdown installed" test -x "$ROOT/usr/local/bin/rf-night-shutdown"
+assert_true "omarchy-personal-update installed executable" test -x "$ROOT/usr/local/bin/omarchy-personal-update"
 assert_true "rf-gsr-block installed" test -x "$ROOT/usr/local/bin/rf-gsr-block"
 assert_true "spicetify pacman hook installed" test -f "$ROOT/etc/pacman.d/hooks/spicetify-permissions.hook"
 assert_true "omarchy-personal-update.timer installed" test -f "$ROOT/etc/systemd/system/omarchy-personal-update.timer"
