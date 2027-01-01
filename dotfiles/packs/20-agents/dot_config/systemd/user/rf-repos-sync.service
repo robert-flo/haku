@@ -1,0 +1,14 @@
+[Unit]
+Description=Sincronización segura de repositorios GitHub en /z-home-repos (ravn-wt)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/usr/bin/ravn-wt
+ConditionPathIsDirectory=/z-home-repos
+
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=45min
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/ravn-wt sync --github --from-systemd

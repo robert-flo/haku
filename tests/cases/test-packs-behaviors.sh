@@ -45,6 +45,12 @@ assert_ok "packages.json incluye linuxmobile/oxfmt, omarchy/opencode y omarchy/h
   jq -e '(.packages.official | index("linuxmobile/oxfmt") != null) and (.packages.official | index("omarchy/opencode") != null) and (.packages.official | index("omarchy/hunk") != null)' "$REPO_ROOT/assets/packages.json" > /dev/null
 assert_ok "hooks mise redundantes de hunk y opencode fueron retirados" \
   bash -c 'test ! -e "$1/dotfiles/packs/10-cli/run_onchange_after_install-hunk.sh.tmpl" && test ! -e "$1/dotfiles/packs/20-agents/run_onchange_after_install-opencode.sh.tmpl"' _ "$REPO_ROOT"
+for pkg in cloudflare-cf-cli devin-cli-bin grok-unified-bin mirasim-cli-bin rf-agent-skills rf-pixel-art ticktick-cli torrential-bin ttf-meslo-glow zaly-cli; do
+  assert_ok "packages.json incluye $pkg en personal" \
+    jq -e --arg p "$pkg" '.packages.personal | index($p) != null' "$REPO_ROOT/assets/packages.json" > /dev/null
+done
+dl_hooks="$(grep -rnE '(curl[[:space:]]+-|npm[[:space:]]+install[[:space:]]+-g|pnpm[[:space:]]+add[[:space:]]+-g|mise[[:space:]]+use[[:space:]]+-g)' "$REPO_ROOT"/dotfiles/packs/*/run_* 2> /dev/null || true)"
+assert_eq "0 hooks descargadores imperativos (curl/npm/pnpm/mise) en dotfiles/packs/" "" "$dl_hooks"
 assert_ok "packages.json no incluye ravn-home-common ni ravn-home-niri" \
   jq -e '([.packages.personal[]] | index("ravn-home-common") == null) and ([.packages.personal[]] | index("ravn-home-niri") == null)' "$REPO_ROOT/assets/packages.json" > /dev/null
 
