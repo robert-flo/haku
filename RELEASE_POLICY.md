@@ -4,38 +4,44 @@ This file is the canonical source for the repository's branch and pull-request p
 
 ## Branch model
 
-This repository uses `main` as the published branch and `dev` as the branch that receives auxiliary work.
+This repository uses `main` as the published branch and `dev` as the integration branch that receives auxiliary work.
 
-All changes must follow this path:
+All regular changes follow this path:
 
 ```text
-auxiliary branch/worktree → pull request → dev → release branch → main
+auxiliary branch/worktree → pull request → dev → pull request (dev → main) → main
 ```
 
 ## Rules for branches
 
 - Make changes on an auxiliary branch and open a pull request into `dev`.
 - An auxiliary branch may have many commits. Keep it linear.
-- `dev` receives the auxiliary branch and keeps those commits. Do not squash them into `dev`.
-- `main` receives only from `dev`, as one commit, through a merge commit.
-- Before that merge, put the new work of `dev` into one commit on a release branch based on `main`.
-- Merge that release branch into `main` with `--no-ff`. Do not use GitHub squash merge: it leaves one commit with one parent, and the side tree does not appear.
+- Every pull request into `dev` and every push to `dev` runs the full CI suite (`Run Pre-Commit Hooks`, `Validate changed shell scripts`, `Run Docker E2E tests`).
+- Promote validated work from `dev` to `main` via a pull request (`base: main`, `head: dev`).
+- Merge the `dev → main` promotion pull request without deleting `dev`, then fast-forward `dev` to `main` so both branches stay aligned.
 - Direct commits and pushes to `main` are not allowed.
-- Before merging, rebase the branch onto its remote base. Do not merge the base into the branch.
+- Before merging an auxiliary branch, rebase it onto its remote base. Do not merge the base into the branch.
 - After a rebase, update the remote branch only with `git push --force-with-lease`. Do not use `git push --force`.
-- After `main` has the merge commit, update `dev` to that same point.
-- Temporary branches are deleted after their pull requests are merged, unless Roberto says otherwise.
+- Temporary auxiliary branches are deleted after their pull requests are merged, unless Roberto says otherwise.
 - The pull request must describe the validations run.
 
-```text
-*    merge commit on main
-|\
-| *  one commit, the squash of dev
-|/
-*    main before the merge
-```
+## Fast-path `dev → main` promotion and CI Gate
 
-This policy is enforced only by convention, not by a tool. The Quality Gate checks format and lint, but it does not block direct commits to `main`. Until branch protection exists, follow it as if it were blocked.
+To avoid running duplicate heavy CI jobs (including Docker E2E) on code that already passed full validation on `dev`, `.github/workflows/ci.yml` uses a two-stage gate (`Verify dev CI` → `CI Gate`):
+
+| Trigger | Behavior |
+| --- | --- |
+| Pull request into `dev` | Runs all 3 heavy jobs (`Run Pre-Commit Hooks`, `Validate changed shell scripts`, `Run Docker E2E tests`). |
+| Push to `dev` | Runs all 3 heavy jobs. |
+| Pull request `dev → main` (same repository) | `Verify dev CI` checks GitHub Actions for a completed, green full CI run on `dev` whose commit tree SHA (`git rev-parse HEAD^{tree}`) matches the exact tree being promoted. When verified, the 3 heavy jobs are skipped and `CI Gate` passes in under 60 seconds. |
+| Push to `main` after a validated `dev → main` merge | `Verify dev CI` matches the pushed commit's tree SHA against the verified green `dev` run and skips redundant heavy jobs. |
+| Direct hotfix pull request into `main` (`head != dev`) or cross-repo PR | Runs all 3 heavy jobs unconditionally. |
+| `dev → main` without green `dev` evidence or with a diverged merge tree | Falls back to running all 3 heavy jobs; never approves blindly. |
+| Manual `workflow_dispatch` | Runs all 3 heavy jobs unconditionally. |
+
+### Required status check compatibility
+
+`CI Gate` (`ci-status`) runs with `if: always()` after `promotion-gate` and the 3 heavy jobs. It always finishes as `success` or `failure` (never `skipped` or `pending`), making `CI Gate` the single deterministic status check suitable for branch protection on `dev` and `main`.
 
 ## Repository bootstrap
 
