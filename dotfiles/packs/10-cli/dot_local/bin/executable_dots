@@ -1,79 +1,75 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# dots — Atajo rápido para traer y aplicar rf-dotfiles solo al usuario actual.
+# dots — Atajo rápido para traer y aplicar packs desde haku solo al usuario actual.
 #
 # Por defecto (modo directo):
-#   1. Actualiza /z/rf-dotfiles con `git pull --ff-only` si el árbol está limpio.
-#   2. Ejecuta `chezmoi apply --source=/z/rf-dotfiles` solo para el usuario actual.
+#   1. Actualiza /z/haku con `git pull --ff-only` si el árbol está limpio.
+#   2. Ejecuta `runtime/scripts/packs.sh apply` (--force) solo para tu usuario.
 # ==============================================================================
 set -euo pipefail
 
-CHEZMOI_BIN="${CHEZMOI_BIN:-chezmoi}"
 GIT_BIN="${GIT_BIN:-git}"
 MAKE_BIN="${MAKE_BIN:-make}"
-GIT_REMOTE="${RF_DOTFILES_REMOTE:-origin}"
-GIT_BRANCH="${RF_DOTFILES_BRANCH:-master}"
+GIT_REMOTE="${HAKU_REMOTE:-origin}"
+GIT_BRANCH="${HAKU_BRANCH:-main}"
 
 usage() {
-  cat <<'EOF'
-Uso: dots [opciones] [subcomando]
+  cat << 'EOF'
+Uso: dots [opciones] [subcomando] [pack]
 
-Sin subcomando (apply directo solo para tu usuario):
-  Actualiza /z/rf-dotfiles (`git pull --ff-only` si está limpio) y corre
-  `chezmoi apply --source=/z/rf-dotfiles` solo en tu $HOME.
+Sin subcomando (apply directo de packs para tu usuario):
+  Actualiza /z/haku (`git pull --ff-only` si está limpio) y aplica los packs
+  declarados para tu usuario en profiles.yaml (con --force).
 
-Opciones de apply:
-  -f, --force       Pasa --force a chezmoi apply (el repo gana sin preguntar)
+Opciones:
+  -f, --force       Fuerza apply (activo por defecto en packs.sh)
   -n, --no-pull     Omite git pull y aplica la copia actual en disco
       --dry-run     Previsualiza cambios sin tocar red ni escribir archivos
   -h, --help        Muestra esta ayuda
 
-Subcomandos (sin tener que hacer cd a /z/rf-dotfiles):
-  diff              Muestra el diff completo contra tu $HOME
-  status            Lista archivos/scripts pendientes en tu $HOME
-  lose              Muestra archivos locales que un apply pisaría
-  morning           Tablero rápido (commit, perfil, sudo, lose, scripts)
-  safe              Aplica solo si no hay cambios locales que perder
-  pull              Actualiza /z/rf-dotfiles sin aplicar
-  source            Imprime la ruta de la fuente usada
+Subcomandos (sin hacer cd a /z/haku):
+  apply [pack]      Apply completo (make apply: sudo + sistema + packs; o solo [pack])
+  diff [pack]       Muestra el diff completo por pack contra tu $HOME
+  status [pack]     Lista archivos/scripts pendientes por pack en tu $HOME
+  lose [pack]       Muestra archivos locales que un apply pisaría
+  managed [pack]    Lista archivos y symlinks gestionados por pack
+  morning           Tablero rápido (commit, perfil, packs, sudo, lose, scripts)
+  safe [pack]       Aplica solo si no hay cambios locales que perder
+  pull              Actualiza /z/haku sin aplicar
+  source            Imprime la ruta de haku usada
 
 Variables opcionales:
-  RF_DOTFILES_SOURCE  Sobrescribe la ruta del repo (por defecto: /z/rf-dotfiles)
+  HAKU_SOURCE       Sobrescribe la ruta del repo (por defecto: /z/haku)
 EOF
 }
 
 resolve_source() {
-  local candidate
-  if [[ -n "${RF_DOTFILES_SOURCE:-}" ]]; then
-    if [[ -f "$RF_DOTFILES_SOURCE/.chezmoiignore.tmpl" ]]; then
-      printf '%s\n' "$RF_DOTFILES_SOURCE"
+  if [[ -n ${HAKU_SOURCE:-} ]]; then
+    if [[ -f "$HAKU_SOURCE/dotfiles/.chezmoidata/profiles.yaml" ]]; then
+      printf '%s\n' "$HAKU_SOURCE"
       return 0
     fi
-    printf 'ERROR: RF_DOTFILES_SOURCE=%s no es un clon válido de rf-dotfiles.\n' "$RF_DOTFILES_SOURCE" >&2
+    printf 'ERROR: HAKU_SOURCE=%s no es un clon válido de haku.\n' "$HAKU_SOURCE" >&2
     return 1
   fi
 
-  if [[ -f "/z/rf-dotfiles/.chezmoiignore.tmpl" ]]; then
-    printf '%s\n' "/z/rf-dotfiles"
-    return 0
-  fi
+  for candidate in /z/haku /z-home-repos/PROYECTO_HAKU/haku; do
+    if [[ -f "$candidate/dotfiles/.chezmoidata/profiles.yaml" ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
 
-  candidate="$("$CHEZMOI_BIN" source-path 2>/dev/null || true)"
-  if [[ -n "$candidate" && -f "$candidate/.chezmoiignore.tmpl" ]]; then
-    printf '%s\n' "$(readlink -f -- "$candidate")"
-    return 0
-  fi
-
-  printf 'ERROR: no se encontró /z/rf-dotfiles ni una fuente válida de chezmoi.\n' >&2
+  printf 'ERROR: no se encontró /z/haku ni un clon válido de haku.\n' >&2
   return 1
 }
 
 pull_source() {
   local source="$1"
-  if ! "$GIT_BIN" -C "$source" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  if ! "$GIT_BIN" -C "$source" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
     return 0
   fi
-  if [[ -n "$("$GIT_BIN" -C "$source" status --porcelain 2>/dev/null || true)" ]]; then
+  if [[ -n $("$GIT_BIN" -C "$source" status --porcelain 2> /dev/null || true) ]]; then
     printf '==> [dots] Aviso: %s tiene cambios sin commit; se omite git pull y se aplica la copia local.\n' "$source" >&2
     return 0
   fi
@@ -82,74 +78,77 @@ pull_source() {
 }
 
 main() {
-  local force=0
   local do_pull=1
   local dry_run=0
   local subcmd=""
+  local pack=""
+  local user=""
+  user="$(id -un)"
 
-  while [[ $# -gt 0 ]]; do
+  while (($# > 0)); do
     case "$1" in
-      -f|--force)
-        force=1
-        ;;
-      -n|--no-pull)
-        do_pull=0
-        ;;
-      -nf|-fn)
-        do_pull=0
-        force=1
-        ;;
-      --dry-run|--dry)
-        dry_run=1
-        do_pull=0
-        ;;
-      -h|--help)
+      -h | --help)
         usage
         return 0
         ;;
-      diff|status|lose|morning|safe|pull|source)
-        if [[ -n "$subcmd" ]]; then
-          printf 'ERROR: subcomando extra no esperado: %s\n' "$1" >&2
-          return 2
-        fi
+      -f | --force)
+        shift
+        ;;
+      -n | --no-pull)
+        do_pull=0
+        shift
+        ;;
+      --dry-run)
+        dry_run=1
+        do_pull=0
+        shift
+        ;;
+      apply | diff | status | lose | managed | morning | safe | pull | source)
         subcmd="$1"
+        shift
+        if (($# > 0)) && [[ $1 != -* ]]; then
+          pack="$1"
+          shift
+        fi
         ;;
       *)
-        printf 'ERROR: opción o subcomando desconocido: %s\n\n' "$1" >&2
+        printf 'ERROR: argumento desconocido: %s\n' "$1" >&2
         usage >&2
         return 2
         ;;
     esac
-    shift
   done
 
-  local source
+  local source=""
   source="$(resolve_source)"
+  local packs_sh="$source/runtime/scripts/packs.sh"
+  local dry_bool="false"
+  ((dry_run == 1)) && dry_bool="true"
 
   case "$subcmd" in
     source)
       printf '%s\n' "$source"
-      return 0
       ;;
-    status)
-      exec "$CHEZMOI_BIN" status --source="$source"
+    pull)
+      pull_source "$source"
       ;;
-    diff|lose|morning|safe|pull)
-      exec "$MAKE_BIN" -C "$source" --no-print-directory "$subcmd"
+    morning)
+      DRY_RUN="$dry_bool" "$packs_sh" morning "$user" "$source"
       ;;
-    "")
-      if (( do_pull )); then
+    status | diff | lose | managed | safe)
+      DRY_RUN="$dry_bool" "$packs_sh" "$subcmd" "$user" "$pack"
+      ;;
+    apply)
+      if ((do_pull == 1)); then
         pull_source "$source"
       fi
-      local -a apply_args=(apply "--source=$source")
-      if (( force )); then
-        apply_args+=(--force)
+      "$MAKE_BIN" -C "$source" DRY_RUN="$dry_run" USER="$user" PACK="$pack" apply
+      ;;
+    "")
+      if ((do_pull == 1)); then
+        pull_source "$source"
       fi
-      if (( dry_run )); then
-        apply_args+=(--dry-run --verbose)
-      fi
-      printf '==> [dots] Aplicando dotfiles para %s desde %s...\n' "${USER:-$(id -un)}" "$source"
-      exec "$CHEZMOI_BIN" "${apply_args[@]}"
+      DRY_RUN="$dry_bool" "$packs_sh" apply "$user" "$pack"
       ;;
   esac
 }

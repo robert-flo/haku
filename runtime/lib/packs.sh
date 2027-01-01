@@ -347,3 +347,290 @@ packs_show() {
       "$u" "$recipe" "${shell_id}(${prefix})" "$session" "$flags" "$packs_csv"
   done
 }
+
+# Internal: resolve active existing packs for $user, optionally narrowed to $only_pack.
+_packs_resolve_selected() {
+  local user="$1"
+  local only_pack="${2:-}"
+  local p="" found=false
+  local -a all_packs=()
+
+  packs_user_declared "$user" || {
+    log_err "Usuario '${user}' no está declarado en profiles.yaml."
+    return 1
+  }
+  mapfile -t all_packs < <(packs_list_for_user --existing "$user")
+  if [[ -z $only_pack ]]; then
+    printf '%s\n' "${all_packs[@]}"
+    return 0
+  fi
+  for p in "${all_packs[@]}"; do
+    if [[ $p == "$only_pack" ]]; then
+      found=true
+      break
+    fi
+  done
+  if [[ $found != true ]]; then
+    log_err "Pack '${only_pack}' no pertenece a los packs activos de '${user}'."
+    return 1
+  fi
+  printf '%s\n' "$only_pack"
+}
+
+# Internal: run a chezmoi subcommand against a single pack with isolated state.
+_packs_run_one() {
+  local pack="$1"
+  local override_file="$2"
+  shift 2
+  local packs_root="" state_dir="" chezmoi="" dummy_cfg=""
+
+  packs_root="$(_packs_root_dir)"
+  state_dir="$(_packs_state_dir)"
+  chezmoi="$(_packs_chezmoi_bin)"
+  dummy_cfg="$(mktemp -u --suffix=.toml)"
+
+  "$chezmoi" \
+    --source "$packs_root/$pack" \
+    --config "$dummy_cfg" \
+    --persistent-state "$state_dir/${pack}.boltdb" \
+    --override-data-file "$override_file" \
+    "$@"
+}
+
+# Shows chezmoi status across all selected packs for $user.
+packs_status() {
+  local user="$1"
+  local only_pack="${2:-}"
+  local tmp_dir="" override_file="" pack="" out="" line=""
+  local -a selected=()
+
+  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack")
+  ((${#selected[@]} > 0)) || return 0
+
+  tmp_dir="$(mktemp -d)"
+  override_file="$tmp_dir/override.json"
+  packs_write_override_json "$user" "$override_file"
+
+  for pack in "${selected[@]}"; do
+    out="$(_packs_run_one "$pack" "$override_file" --color=false status 2> /dev/null || true)"
+    while IFS= read -r line; do
+      [[ -n $line ]] || continue
+      printf '[%s] %s\n' "$pack" "$line"
+    done <<< "$out"
+  done
+
+  rm -rf "$tmp_dir"
+}
+
+# Shows chezmoi diff across all selected packs for $user.
+packs_diff() {
+  local user="$1"
+  local only_pack="${2:-}"
+  local tmp_dir="" override_file="" pack="" out=""
+  local -a selected=()
+
+  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack")
+  ((${#selected[@]} > 0)) || return 0
+
+  tmp_dir="$(mktemp -d)"
+  override_file="$tmp_dir/override.json"
+  packs_write_override_json "$user" "$override_file"
+
+  for pack in "${selected[@]}"; do
+    out="$(_packs_run_one "$pack" "$override_file" diff 2> /dev/null || true)"
+    if [[ -n $out ]]; then
+      printf '=== [%s] ===\n%s\n' "$pack" "$out"
+    fi
+  done
+
+  rm -rf "$tmp_dir"
+}
+
+# Lists existing files in $HOME that an apply would overwrite (M) or delete (D).
+# Exits 0 when nothing would be lost, 1 when at least one file is at risk.
+packs_lose() {
+  local user="$1"
+  local only_pack="${2:-}"
+  local tmp_dir="" override_file="" pack="" out="" line="" col2="" path=""
+  local found=0
+  local -a selected=()
+
+  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack")
+  ((${#selected[@]} > 0)) || return 0
+
+  tmp_dir="$(mktemp -d)"
+  override_file="$tmp_dir/override.json"
+  packs_write_override_json "$user" "$override_file"
+
+  for pack in "${selected[@]}"; do
+    out="$(_packs_run_one "$pack" "$override_file" --color=false status 2> /dev/null || true)"
+    while IFS= read -r line; do
+      [[ -n $line ]] || continue
+      col2="${line:1:1}"
+      path="${line:3}"
+      if [[ $col2 == "M" || $col2 == "D" ]]; then
+        printf '[%s] %s\n' "$pack" "$path"
+        found=1
+      fi
+    done <<< "$out"
+  done
+
+  rm -rf "$tmp_dir"
+  ((found == 0))
+}
+
+# Lists all managed files and symlinks across selected packs for $user.
+packs_managed() {
+  local user="$1"
+  local only_pack="${2:-}"
+  local tmp_dir="" override_file="" pack="" out="" line=""
+  local -a selected=()
+
+  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack")
+  ((${#selected[@]} > 0)) || return 0
+
+  tmp_dir="$(mktemp -d)"
+  override_file="$tmp_dir/override.json"
+  packs_write_override_json "$user" "$override_file"
+
+  for pack in "${selected[@]}"; do
+    out="$(_packs_run_one "$pack" "$override_file" managed --include=files,symlinks --path-style=relative 2> /dev/null | LC_ALL=C sort -u || true)"
+    while IFS= read -r line; do
+      [[ -n $line ]] || continue
+      printf '[%s] %s\n' "$pack" "$line"
+    done <<< "$out"
+  done
+
+  rm -rf "$tmp_dir"
+}
+
+# Applies selected packs only when packs_lose reports 0 files at risk.
+packs_safe_apply() {
+  local user="$1"
+  local only_pack="${2:-}"
+  local lose_out=""
+
+  if ! lose_out="$(packs_lose "$user" "$only_pack")"; then
+    printf '%s\n' "$lose_out" >&2
+    log_err "packs safe: abortado porque hay archivos locales que se pisarían (usá 'make diff' o 'make apply')."
+    return 1
+  fi
+
+  packs_apply_selected "$user" "$only_pack"
+}
+
+# Applies either a single pack or all active packs for $user (always --force).
+packs_apply_selected() {
+  local user="$1"
+  local only_pack="${2:-}"
+  local tmp_dir="" override_file="" state_dir=""
+  local -a apply_args=()
+
+  if [[ -z $only_pack ]]; then
+    packs_apply_user "$user"
+    return $?
+  fi
+
+  _packs_resolve_selected "$user" "$only_pack" > /dev/null || return 1
+  state_dir="$(_packs_state_dir)"
+  [[ ${DRY_RUN:-false} == "true" ]] || mkdir -p "$state_dir"
+
+  tmp_dir="$(mktemp -d)"
+  override_file="$tmp_dir/override.json"
+  packs_write_override_json "$user" "$override_file"
+
+  apply_args=(apply --force)
+  if [[ ${DRY_RUN:-false} == "true" ]]; then
+    apply_args+=(--dry-run)
+    log_info "[DRY-RUN] Aplicando pack '${only_pack}' para ${user}"
+  else
+    log_info "Aplicando pack '${only_pack}' para ${user}..."
+  fi
+
+  if ! _packs_run_one "$only_pack" "$override_file" "${apply_args[@]}"; then
+    rm -rf "$tmp_dir"
+    log_err "packs: falló chezmoi apply del pack '${only_pack}' para '${user}'."
+    return 1
+  fi
+
+  rm -rf "$tmp_dir"
+  log_ok "[✓] pack '${only_pack}' aplicado para '${user}'."
+}
+
+# Read-only morning board for $user against $source_dir (defaults to HAKU_ROOT).
+packs_morning() {
+  local user="$1"
+  local source_dir="${2:-$HAKU_ROOT}"
+  local remote="${GIT_REMOTE:-origin}"
+  local branch="${BASE_BRANCH:-main}"
+  local fetch_state="no" commit="unknown" origin_sha="unknown"
+  local same="unknown" behind="unknown" ahead="unknown"
+  local sudo_state="no" recipe="" shell_id="" packs_csv=""
+  local status_all="" lose_lines="" script_lines="" line="" col2=""
+
+  if git -C "$source_dir" rev-parse --git-dir > /dev/null 2>&1; then
+    if [[ ${DRY_RUN:-false} != "true" ]] && git -C "$source_dir" fetch "$remote" "$branch" > /dev/null 2>&1; then
+      fetch_state="yes"
+    fi
+    commit="$(git -C "$source_dir" rev-parse --short HEAD 2> /dev/null || echo unknown)"
+    if git -C "$source_dir" rev-parse --verify "${remote}/${branch}" > /dev/null 2>&1; then
+      origin_sha="$(git -C "$source_dir" rev-parse --short "${remote}/${branch}")"
+      behind="$(git -C "$source_dir" rev-list --count "HEAD..${remote}/${branch}")"
+      ahead="$(git -C "$source_dir" rev-list --count "${remote}/${branch}..HEAD")"
+      [[ $commit == "$origin_sha" ]] && same="yes" || same="no"
+    fi
+  fi
+
+  if [[ $EUID -eq 0 ]] || sudo -n true 2> /dev/null; then
+    sudo_state="yes"
+  fi
+
+  if packs_user_declared "$user"; then
+    local j=""
+    local -a plist=()
+    j="$(packs_resolve_json "$user")"
+    recipe="$(jq -r '.user.recipe' <<< "$j")"
+    shell_id="$(jq -r '.shell_id' <<< "$j")"
+    mapfile -t plist < <(packs_list_for_user --existing "$user")
+    packs_csv="$(
+      IFS=','
+      printf '%s' "${plist[*]}"
+    )"
+  else
+    recipe="(no declarado)"
+    shell_id="-"
+    packs_csv="(ninguno)"
+  fi
+
+  status_all="$(packs_status "$user" 2> /dev/null || true)"
+  while IFS= read -r line; do
+    [[ -n $line ]] || continue
+    local body="${line#*\] }"
+    col2="${body:1:1}"
+    if [[ $col2 == "M" || $col2 == "D" ]]; then
+      lose_lines+="${line}"$'\n'
+    elif [[ $col2 == "R" ]]; then
+      script_lines+="${line}"$'\n'
+    fi
+  done <<< "$status_all"
+
+  printf 'source:  %s\n' "$source_dir"
+  printf 'commit:  %s\n' "$commit"
+  printf 'origin:  %s (%s/%s)\n' "$origin_sha" "$remote" "$branch"
+  printf 'same:    %s (ahead: %s, behind: %s, fetch: %s)\n' "$same" "$ahead" "$behind" "$fetch_state"
+  printf 'user:    %s (recipe: %s, shell: %s)\n' "$user" "$recipe" "$shell_id"
+  printf 'packs:   %s\n' "${packs_csv:-(ninguno)}"
+  printf 'sudo:    %s\n' "$sudo_state"
+  printf 'lose:\n'
+  if [[ -n $lose_lines ]]; then
+    printf '%s' "$lose_lines" | sed 's/^/  /'
+  else
+    printf '  (ninguno)\n'
+  fi
+  printf 'scripts:\n'
+  if [[ -n $script_lines ]]; then
+    printf '%s' "$script_lines" | sed 's/^/  /'
+  else
+    printf '  (ninguno)\n'
+  fi
+}
