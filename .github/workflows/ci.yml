@@ -17,10 +17,44 @@ on:
 
 permissions:
   contents: read
+  actions: read
+  checks: read
 
 jobs:
+  promotion-gate:
+    name: Verify dev CI
+    runs-on: ubuntu-latest
+    outputs:
+      run_full: ${{ steps.gate.outputs.run_full }}
+      mode: ${{ steps.gate.outputs.mode }}
+      reason: ${{ steps.gate.outputs.reason }}
+      verified_run_id: ${{ steps.gate.outputs.verified_run_id }}
+      verified_sha: ${{ steps.gate.outputs.verified_sha }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Evaluate promotion gate
+        id: gate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF: ${{ github.ref }}
+          WORKFLOW_FILE: ci.yml
+        run: |
+          TARGET_TREE_SHA="$(git rev-parse HEAD^{tree})"
+          export TARGET_TREE_SHA
+          .github/scripts/ci-promotion-gate.sh
+
   pre-commit:
     name: Run Pre-Commit Hooks
+    needs: [promotion-gate]
+    if: needs.promotion-gate.outputs.run_full == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -68,6 +102,8 @@ jobs:
 
   changed-shell:
     name: Validate changed shell scripts
+    needs: [promotion-gate]
+    if: needs.promotion-gate.outputs.run_full == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -110,6 +146,8 @@ jobs:
 
   docker-test:
     name: Run Docker E2E tests
+    needs: [promotion-gate]
+    if: needs.promotion-gate.outputs.run_full == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -117,3 +155,44 @@ jobs:
 
       - name: Run make docker-test
         run: make docker-test
+
+  ci-status:
+    name: CI Gate
+    runs-on: ubuntu-latest
+    needs: [promotion-gate, pre-commit, changed-shell, docker-test]
+    if: always()
+    steps:
+      - name: Validate final CI status
+        shell: bash
+        env:
+          GATE_RESULT: ${{ needs.promotion-gate.result }}
+          RUN_FULL: ${{ needs.promotion-gate.outputs.run_full }}
+          MODE: ${{ needs.promotion-gate.outputs.mode }}
+          REASON: ${{ needs.promotion-gate.outputs.reason }}
+          VERIFIED_RUN_ID: ${{ needs.promotion-gate.outputs.verified_run_id }}
+          PRE_COMMIT_RESULT: ${{ needs.pre-commit.result }}
+          CHANGED_SHELL_RESULT: ${{ needs.changed-shell.result }}
+          DOCKER_TEST_RESULT: ${{ needs.docker-test.result }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ "$GATE_RESULT" != "success" ]]; then
+            echo "CI Gate failed: promotion-gate finished with '${GATE_RESULT}'." >&2
+            exit 1
+          fi
+
+          if [[ "$RUN_FULL" == "false" ]]; then
+            if [[ "$MODE" != "fast-promotion" || -z "$VERIFIED_RUN_ID" ]]; then
+              echo "CI Gate failed: fast-promotion missing verified dev run evidence." >&2
+              exit 1
+            fi
+            echo "CI Gate passed via fast-promotion (verified dev run ${VERIFIED_RUN_ID}): ${REASON}"
+            exit 0
+          fi
+
+          if [[ "$PRE_COMMIT_RESULT" != "success" || "$CHANGED_SHELL_RESULT" != "success" || "$DOCKER_TEST_RESULT" != "success" ]]; then
+            echo "CI Gate failed: pre-commit=${PRE_COMMIT_RESULT}, changed-shell=${CHANGED_SHELL_RESULT}, docker-test=${DOCKER_TEST_RESULT}" >&2
+            exit 1
+          fi
+
+          echo "CI Gate passed via full validation suite: ${REASON}"
