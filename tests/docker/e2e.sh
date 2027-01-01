@@ -169,7 +169,8 @@ check_install_identity() (
   sudo -n useradd --create-home niri-upstream
   chmod o-rwx -- "$HAKU_ROOT"
   trap 'chmod o+rx -- "$HAKU_ROOT"; sudo -n userdel -r niri-upstream' EXIT
-  local before="" config=/home/niri-upstream/.config/niri/config.kdl
+  local before="" seed_before="" config=/home/niri-upstream/.config/niri/config.kdl
+  local seed=/var/lib/workstation-converge/home-seeds/niri-upstream.tar
   apply_as_headless_profile() {
     # shellcheck disable=SC2016 # executed by Bash with its own runtime
     env XDG_RUNTIME_DIR=/not-the-target DBUS_SESSION_BUS_ADDRESS=unix:path=/not-the-target/bus \
@@ -182,8 +183,12 @@ check_install_identity() (
   apply_as_headless_profile
   [[ $(sudo -n stat -c %U "$config") == "niri-upstream" ]]
   before="$(sudo -n stat -c '%y %z' "$config")"
+  [[ $(stat -c '%u:%g:%a' "$seed") == "0:0:644" ]]
+  tar -xOf "$seed" ./.config/niri/config.kdl | sudo -n cmp - "$config"
+  seed_before="$(stat -c '%y %z' "$seed")"
   apply_as_headless_profile
   [[ $(sudo -n stat -c '%y %z' "$config") == "$before" ]]
+  [[ $(stat -c '%y %z' "$seed") == "$seed_before" ]]
   pass "install applies packs twice as a headless local user without access to the checkout"
 )
 

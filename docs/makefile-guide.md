@@ -96,6 +96,8 @@ Ejecuta `make install` (PADRE) o `make install-hija` desde el usuario puente `om
 
 Usa `make install DRY_RUN=1` para ver qué perfiles entrarían en la convergencia. Cuando no hay una sesión gráfica activa para un perfil, se aplican sus archivos sin ejecutar sus hooks; puedes completar los hooks con `make apply` desde su sesión gráfica.
 
+`guest`, `sandbox` y `niri-upstream` restauran los archivos de su perfil al iniciar sesión desde semillas locales generadas por `make install`, sin leer el checkout ni ejecutar hooks de packs. `guest` usa RAM y `sandbox` requiere Btrfs en `/home`. Si `sandbox` aún tiene un directorio normal, se conserva como `/home/sandbox.pre-amnesic` al convertirlo.
+
 `make profile-show` muestra qué perfiles están habilitados. Deshabilitar un perfil no borra su cuenta ni su `HOME`: tanto `profile-show` como `make install` avisan si aún existe una cuenta local y muestran su uso de disco si se puede medir. Volver a activar `alexsh` habilita su instalador dedicado.
 
 Para retirar una cuenta:

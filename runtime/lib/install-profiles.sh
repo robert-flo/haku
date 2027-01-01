@@ -1,6 +1,43 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+install_profile_seed_path() {
+  case "$1" in
+    guest | sandbox | niri-upstream | nyxuri-upstream)
+      printf '/var/lib/workstation-converge/home-seeds/%s.tar\n' "$1"
+      ;;
+    *) return 1 ;;
+  esac
+}
+
+install_profile_seed() (
+  local user="$1" archive="$2" stage=""
+  stage="$(mktemp -d)"
+  trap 'rm -rf -- "$stage"' EXIT
+  mkdir -m 0700 "$stage/home"
+  HOME="$stage/home" HAKU_PACKS_STATE_DIR="$stage/state" HAKU_PACKS_EXCLUDE_SCRIPTS=true packs_apply_user "$user"
+  tar --sort=name --mtime=@0 --owner=0 --group=0 --format=gnu -cf "$stage/home.tar" -C "$stage/home" .
+  if [[ ! -L $archive && -f $archive && $(stat -c '%u:%g:%a' -- "$archive") == "0:0:644" ]] &&
+    cmp -s -- "$stage/home.tar" "$archive"; then
+    return 0
+  fi
+  # shellcheck disable=SC2016 # the privileged shell receives only paths and installs data
+  as_root /usr/bin/bash -c '
+    set -Eeuo pipefail
+    dir="${2%/*}"
+    install -d -o root -g root -m 0755 -- "$dir"
+    temp="$(mktemp -- "${2}.XXXXXXXX")"
+    trap '\''rm -f -- "$temp"'\'' EXIT
+    install -o root -g root -m 0644 -- "$1" "$temp"
+    mv -fT -- "$temp" "$2"
+  ' _ "$stage/home.tar" "$archive"
+)
+
+install_profile_is_disposable() {
+  jq -e --arg user "$1" '.profiles.users[$user] | .enabled == true and .disposable == true' \
+    <<< "$HAKU_CONFIG" > /dev/null
+}
+
 install_graphical_runtime() {
   local user="$1" uid="$2" session="" type="" runtime="/run/user/$2"
 
@@ -64,7 +101,7 @@ install_packs_as_user() {
 
 install_user_profile() (
   local user="$1" account="" uid="" home="" runtime="" exclude="${HAKU_PACKS_EXCLUDE_SCRIPTS:-false}"
-  local packs=""
+  local packs="" seed=""
 
   if [[ $user == "alexsh" ]]; then
     _converge_layer01_mode "Perfil alexsh" "--alexsh-only" --admin-user "$INVOKING_USER" --only-user "$user"
@@ -85,8 +122,15 @@ install_user_profile() (
     log_err "Cuenta no válida para aplicar packs: $user"
     return 1
   fi
+  if seed="$(install_profile_seed_path "$user")" && install_profile_is_disposable "$user"; then
+    install_profile_seed "$user" "$seed"
+  fi
 
   if ! runtime="$(install_graphical_runtime "$user" "$uid")"; then
+    if [[ $user == "guest" || $user == "sandbox" ]]; then
+      log_info "Semilla lista para la próxima sesión amnésica de ${user}."
+      return 0
+    fi
     log_info "Sin sesión gráfica para ${user}; se omiten hooks de packs."
     exclude=true
   fi
@@ -103,7 +147,7 @@ install_user_profile() (
 )
 
 install_profiles() {
-  local user="" enabled=""
+  local user="" enabled="" seed=""
   local -a users=()
   enabled="$(packs_list_enabled_users)"
   if [[ -n $enabled ]]; then
@@ -115,6 +159,12 @@ install_profiles() {
   if [[ $DRY_RUN == "true" ]]; then
     log_info "Perfiles habilitados (simulación): ${users[*]:-ninguno}"
   else
+    for user in guest sandbox niri-upstream nyxuri-upstream; do
+      if seed="$(install_profile_seed_path "$user")" && [[ -f $seed ]] &&
+        ! install_profile_is_disposable "$user"; then
+        as_root rm -f -- "$seed"
+      fi
+    done
     log_ok "Perfiles convergidos: ${users[*]:-ninguno}"
   fi
   packs_report_disabled_users "${DISABLED_USERS[@]}"

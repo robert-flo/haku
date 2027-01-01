@@ -176,6 +176,7 @@ remove_user_confirm_and_delete() {
   fi
   userdel -r -- "$user"
   rm -f -- "/etc/sudoers.d/04_${user}" "/etc/sudoers.d/zz_04_${user}"
+  rm -f -- "/var/lib/workstation-converge/home-seeds/${user}.tar"
   if [[ $user == "guest" ]]; then
     rm -f -- /etc/sudoers.d/99_guest-deny
   fi
