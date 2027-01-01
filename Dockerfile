@@ -62,6 +62,7 @@ COPY scripts /opt/haku/scripts
 COPY tools /opt/haku/tools
 COPY Makefile /opt/haku/Makefile
 COPY make /opt/haku/make
+COPY .github/scripts /opt/haku/.github/scripts
 RUN chown -R tester:tester /opt/haku
 
 STOPSIGNAL SIGRTMIN+3
