@@ -36,6 +36,26 @@ packs_user_declared() {
   jq -e --arg u "$user" '.profiles.users | has($u)' <<< "$HAKU_CONFIG" > /dev/null 2>&1
 }
 
+packs_list_enabled_users() {
+  config_profile_users enabled
+}
+
+packs_report_disabled_users() {
+  local user="" account="" home="" usage=""
+  for user in "$@"; do
+    account="$(getent -s files passwd "$user")" || continue
+    IFS=: read -r _ _ _ _ _ home _ <<< "$account"
+    if [[ $home == "/home/$user" ]]; then
+      usage="$(du -shx -- "$home" 2> /dev/null ||
+        sudo -n du -shx -- "$home" 2> /dev/null || true)"
+    else
+      usage=""
+    fi
+    usage="${usage%%$'\t'*}"
+    log_warn "Perfil deshabilitado presente: ${user} (${home}, ${usage:-uso no disponible})"
+  done
+}
+
 # Prints resolved JSON object for a declared user:
 # {user, recipe, shell_id, shell, packs, linger, disposable, amnesic}
 packs_resolve_json() {
@@ -48,6 +68,7 @@ packs_resolve_json() {
       user: {
         name: $u,
         recipe: $uobj.recipe,
+        enabled: ($uobj.enabled == true),
         linger: ($uobj.linger // false),
         disposable: ($uobj.disposable // false),
         personal_agents: ($uobj.personal_agents // false),
@@ -325,8 +346,8 @@ packs_apply_user() {
 # Prints a human-readable summary table for one user or all declared users.
 packs_show() {
   local target="${1:-all}"
-  local packs_root="" u="" recipe="" shell_id="" prefix="" session="" flags="" packs_csv=""
-  local -a users=()
+  local packs_root="" u="" recipe="" enabled="" shell_id="" prefix="" session="" flags="" packs_csv=""
+  local -a users=() disabled=()
 
   packs_root="$(_packs_root_dir)"
   if [[ $target == "all" ]]; then
@@ -339,14 +360,16 @@ packs_show() {
     users=("$target")
   fi
 
-  printf '%-16s %-16s %-16s %-16s %-14s %s\n' \
-    "USER" "RECIPE" "SHELL" "SDDM_SESSION" "FLAGS" "PACKS (presentes en ${packs_root#"$HAKU_ROOT/"})"
+  printf '%-16s %-8s %-16s %-16s %-16s %-14s %s\n' \
+    "USER" "ENABLED" "RECIPE" "SHELL" "SDDM_SESSION" "FLAGS" "PACKS (presentes en ${packs_root#"$HAKU_ROOT/"})"
   printf '%s\n' "--------------------------------------------------------------------------------------------------------------"
 
   for u in "${users[@]}"; do
     local j="" linger="" disp="" amn="" p="" mark=""
     local -a plist=() pdisp=()
     j="$(packs_resolve_json "$u")"
+    enabled="$(jq -r '.user.enabled' <<< "$j")"
+    [[ $enabled == "true" ]] || disabled+=("$u")
     recipe="$(jq -r '.user.recipe' <<< "$j")"
     shell_id="$(jq -r '.shell_id' <<< "$j")"
     prefix="$(jq -r '.shell.prefix' <<< "$j")"
@@ -380,9 +403,10 @@ packs_show() {
       )"
     fi
 
-    printf '%-16s %-16s %-16s %-16s %-14s %s\n' \
-      "$u" "$recipe" "${shell_id}(${prefix})" "$session" "$flags" "$packs_csv"
+    printf '%-16s %-8s %-16s %-16s %-16s %-14s %s\n' \
+      "$u" "$enabled" "$recipe" "${shell_id}(${prefix})" "$session" "$flags" "$packs_csv"
   done
+  packs_report_disabled_users "${disabled[@]}"
 }
 
 # Internal: resolve active existing packs for $user, optionally narrowed to $only_pack.

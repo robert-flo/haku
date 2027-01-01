@@ -14,7 +14,7 @@ Esta guía explica **cómo se trabaja con el `Makefile` de `haku`** y con el com
    - En `haku` ya no existe un único árbol monolítico con `.chezmoiignore`. Cada usuario tiene su perfil, shell y lista ordenada de packs declarados en `dotfiles/.chezmoidata/profiles.yaml` (`00-core`, `shell-*`, `wm-*`, `10-cli`, `20-agents`, `30-apps`, `40-owner`).
    - Puedes inspeccionar tu matriz de packs en cualquier momento con `make profile-show` o `make profile-show USER=all`, y acotar cualquier target diario a un solo pack con `PACK=<nombre>` (por ejemplo `make diff PACK=30-apps`).
 3. **`DRY_RUN=1` y comportamiento por defecto de `make apply`:**
-   - Todos los targets que mutan estado soportan `DRY_RUN=1` para previsualizar qué harían sin modificar el sistema.
+   - Los targets de convergencia soportan `DRY_RUN=1` para previsualizar qué harían sin modificar el sistema.
    - `make apply` ejecuta un **apply completo por defecto**: solicita `sudo` una vez (con keepalive que muere al terminar), reconcilia el plano de sistema (`assets/packages.json` + `system-extras`) y aplica los packs del usuario con `--force`. Si quieres aplicar solo al `$HOME` sin riesgo de pisar ediciones locales, usa **`make safe`**.
 
 ---
@@ -90,7 +90,27 @@ make pull             # git pull --ff-only en /z/haku y en el clon actual
 
 ---
 
-## 3. Flujo al hacer cambios en el repositorio
+## 3. Instalación multiusuario y baja de cuentas
+
+Ejecuta `make install` (PADRE) o `make install-hija` desde el usuario puente `omarchy`. Ambos convergen el plano de sistema y los packs de todos los perfiles con `enabled: true` en `dotfiles/.chezmoidata/profiles.yaml`. Prepara el acceso a GitHub y a `sudo` no interactivo antes de empezar; el instalador no solicita credenciales.
+
+Usa `make install DRY_RUN=1` para ver qué perfiles entrarían en la convergencia. Cuando no hay una sesión gráfica activa para un perfil, se aplican sus archivos sin ejecutar sus hooks; puedes completar los hooks con `make apply` desde su sesión gráfica.
+
+`guest`, `sandbox` y `niri-upstream` restauran los archivos de su perfil al iniciar sesión desde semillas locales generadas por `make install`, sin leer el checkout ni ejecutar hooks de packs. `guest` usa RAM y `sandbox` requiere Btrfs en `/home`. Si `sandbox` aún tiene un directorio normal, se conserva como `/home/sandbox.pre-amnesic` al convertirlo.
+
+`make profile-show` muestra qué perfiles están habilitados. Deshabilitar un perfil no borra su cuenta ni su `HOME`: tanto `profile-show` como `make install` avisan si aún existe una cuenta local y muestran su uso de disco si se puede medir. Volver a activar `alexsh` habilita su instalador dedicado.
+
+Para retirar una cuenta:
+
+1. Deshabilita su perfil si no quieres que la siguiente instalación vuelva a crearlo.
+2. Ejecuta `make remove-user-init` una sola vez en un terminal. Guarda el hash de una contraseña independiente en `/etc/haku/remove-user.hash` (`root:root`, `0600`).
+3. Cierra las sesiones de la cuenta y ejecuta `make remove-user USER=<usuario>` en un terminal. Ingresa la contraseña y revisa el espacio ocupado antes de confirmar escribiendo el nombre de la cuenta.
+
+La baja es irreversible y no permite borrar la cuenta invocadora. No usa credenciales del entorno y rechaza la entrada o salida redirigida. Es una barrera operativa contra borrados accidentales, no un control de acceso contra quien ya tiene acceso a `root`.
+
+---
+
+## 4. Flujo al hacer cambios en el repositorio
 
 Cuando editas packs, scripts, `assets/packages.json` o `make/*.mk` en una rama o worktree:
 
@@ -133,7 +153,7 @@ Cuando editas packs, scripts, `assets/packages.json` o `make/*.mk` en una rama o
 
 ---
 
-## 4. Referencia rápida de targets
+## 5. Referencia rápida de targets
 
 Puedes listar el catálogo en vivo desde la terminal con `make help`.
 
@@ -242,7 +262,7 @@ Puedes listar el catálogo en vivo desde la terminal con `make help`.
 
 ---
 
-## 5. Variables útiles
+## 6. Variables útiles
 
 - `DRY_RUN=1`: Previsualiza comandos sin modificar archivos ni ejecutar cambios.
 - `PACK=<nombre>`: Limita `status`, `diff`, `lose`, `safe`, `apply` o `managed` a un único pack (ej. `PACK=30-apps`).

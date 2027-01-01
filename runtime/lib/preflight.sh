@@ -51,7 +51,7 @@ run_preflight_update() {
 # preflight_main runs the Omarchy update as the configured Omarchy user.
 preflight_main() {
   local current_user=""
-  local -a update_argv=()
+  local -a update_argv=() login_args=("${OMARCHY_PREFLIGHT_LOGIN_ARGS[@]}")
 
   if [[ -n ${RF_SKIP_PREFLIGHT:-} ]] && preflight_flag RF_SKIP_PREFLIGHT "$RF_SKIP_PREFLIGHT"; then
     log_info "Omarchy preflight skipped by RF_SKIP_PREFLIGHT."
@@ -76,8 +76,11 @@ preflight_main() {
     run_preflight_update "${update_argv[@]}"
   else
     log_change "Running $OMARCHY_PREFLIGHT_UPDATE_COMMAND as $OMARCHY_PREFLIGHT_USER..."
+    if [[ ${HAKU_NON_INTERACTIVE:-0} == "1" && ${OMARCHY_PREFLIGHT_LOGIN_BIN##*/} == "sudo" ]]; then
+      login_args=(-n "${login_args[@]}")
+    fi
     run_preflight_update "$OMARCHY_PREFLIGHT_LOGIN_BIN" \
-      "${OMARCHY_PREFLIGHT_LOGIN_ARGS[@]}" "$OMARCHY_PREFLIGHT_USER" "${update_argv[@]}"
+      "${login_args[@]}" "$OMARCHY_PREFLIGHT_USER" "${update_argv[@]}"
   fi
   log_ok "[✓] Omarchy preflight finished as $OMARCHY_PREFLIGHT_USER."
 }
