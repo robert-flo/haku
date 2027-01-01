@@ -98,6 +98,7 @@ profiles:
 
   users:
     niri:
+      enabled: true
       recipe: clavis-full
       extra_packs:
         - 40-owner
@@ -106,6 +107,7 @@ profiles:
       personal_agents: true
       amnesic: ""
     niri-classic:
+      enabled: true
       recipe: clavis-classic
       extra_packs: []
       linger: false
@@ -113,48 +115,56 @@ profiles:
       personal_agents: true
       amnesic: ""
     niri-upstream:
+      enabled: true
       recipe: niri-vanilla
       extra_packs: []
       linger: false
       disposable: true
       amnesic: ""
     hypr-upstream:
+      enabled: true
       recipe: hypr-vanilla
       extra_packs: []
       linger: false
       disposable: true
       amnesic: ""
     nyxuri:
+      enabled: false
       recipe: nyxuri-desktop
       extra_packs: []
       linger: false
       disposable: false
       amnesic: ""
     nyxuri-upstream:
+      enabled: false
       recipe: nyxuri-desktop
       extra_packs: []
       linger: false
       disposable: true
       amnesic: ""
     omarchy:
+      enabled: true
       recipe: omarchy-desktop
       extra_packs: []
       linger: false
       disposable: false
       amnesic: ""
     alexsh:
+      enabled: false
       recipe: alexsh-desktop
       extra_packs: []
       linger: false
       disposable: false
       amnesic: ""
     guest:
+      enabled: true
       recipe: amnesic-minimal
       extra_packs: []
       linger: false
       disposable: true
       amnesic: ram
     sandbox:
+      enabled: true
       recipe: amnesic-minimal
       extra_packs: []
       linger: false

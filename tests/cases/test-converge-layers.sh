@@ -48,8 +48,22 @@ stage() {
     WORKSTATION_CONVERGE_BIN="$stub_dir/workstation-converge" "$@"
 }
 
-# 1. All disabled by default -> no-op, CHANGES=0
+# 1. All configured layers check by default; explicit opt-out still works.
 capture stage << 'EOF'
+converge_all_layers
+EOF
+assert_status "default layers succeed" 0
+assert_eq "each default layer checks once" 5 "$(count_lines "$calls")"
+assert_has "layer 02 configures a wallpaper repository" "$(< "$calls")" "--wallpapers-repo https://github.com/robert-flo/wallpaper-collection.git"
+assert_has "layer 04 scopes the global Clavis build without alexsh" "$(< "$calls")" "--only-user niri"
+assert_has "sandbox boot reset is enabled with sandbox" "$(< "$calls")" "sandbox-btrfs-boot-reset.service"
+
+capture stage << 'EOF'
+CONVERGE_LAYER_02=false
+CONVERGE_LAYER_03=false
+CONVERGE_LAYER_04=false
+CONVERGE_LAYER_05=false
+CONVERGE_LAYER_07=false
 converge_all_layers
 printf 'CHANGES=%s\n' "$CHANGES"
 EOF
@@ -117,7 +131,7 @@ EOF
 assert_status "layer 03 failing check aborts with exit 6" 6
 
 # 5. Chezmoi entry renders converge.yaml hash and guards CHEZMOI_SOURCE_DIR
-entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/02-stack/run_onchange_after_02-converge-layers.sh.tmpl"
+entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/02-stack/run_after_02-converge-layers.sh.tmpl"
 rendered="$(chezmoi --source "$HAKU_ROOT" --config "$SANDBOX/no-chezmoi.toml" execute-template < "$entry")"
 cfg_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/converge.yaml")"
 assert_has "entry carries converge.yaml hash" "$rendered" "converge.yaml hash: ${cfg_hash%% *}"

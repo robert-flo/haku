@@ -384,9 +384,7 @@ _sysex_ensure_user_groups() {
   if [[ -n ${SYSTEM_EXTRAS_GROUP_USERS:-} ]]; then
     read -r -a users <<< "$SYSTEM_EXTRAS_GROUP_USERS"
   elif [[ -n ${HAKU_CONFIG:-} ]]; then
-    mapfile -t users < <(
-      jq -r '.profiles.users | to_entries[] | select((.value.disposable // false) == false) | .key' <<< "$HAKU_CONFIG"
-    )
+    mapfile -t users < <(config_profile_users base)
   fi
 
   for grp in "${groups[@]}"; do
@@ -453,7 +451,7 @@ _sysex_xdg_trash() {
   if [[ -n ${SYSTEM_EXTRAS_TRASH_USERS:-} ]]; then
     read -r -a users <<< "$SYSTEM_EXTRAS_TRASH_USERS"
   elif [[ -n ${HAKU_CONFIG:-} ]]; then
-    mapfile -t users < <(jq -r '.profiles.users | keys_unsorted[]' <<< "$HAKU_CONFIG")
+    mapfile -t users < <(config_profile_users enabled)
   fi
 
   for user in "${users[@]}"; do

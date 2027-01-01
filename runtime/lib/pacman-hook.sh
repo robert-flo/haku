@@ -84,7 +84,7 @@ fi
 
 if ! cmp -s "$TMP_FILE" "$PACMAN_CONF"; then
   if [[ $EUID -ne 0 && ! -w $PACMAN_CONF ]]; then
-    sudo install -m 644 "$TMP_FILE" "$PACMAN_CONF"
+    as_root install -m 644 "$TMP_FILE" "$PACMAN_CONF"
   else
     install -m 644 "$TMP_FILE" "$PACMAN_CONF"
   fi

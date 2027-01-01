@@ -49,8 +49,19 @@ stage() {
     WORKSTATION_CONVERGE_BIN="$stub_dir/workstation-converge" "$@"
 }
 
-# 1. Disabled by default: zero calls, CHANGES=0
+# 1. Default install runs all three checks. Disabling them makes them no-ops.
 capture stage << 'EOF'
+converge_hardware
+converge_amnesic
+converge_sddm
+EOF
+assert_status "default Layer 01 stages succeed" 0
+assert_eq "default Layer 01 stages each check once" 3 "$(count_lines "$calls")"
+
+capture stage << 'EOF'
+WORKSTATION_HARDWARE_ENABLED=false
+WORKSTATION_AMNESIC_ENABLED=false
+WORKSTATION_SDDM_ENABLED=false
 converge_hardware
 converge_amnesic
 converge_sddm
@@ -118,9 +129,9 @@ assert_has "sddm passes --sddm-wallpaper" "$(< "$calls")" "--sddm-wallpaper /tmp
 # 6. Chezmoi entries render workstation.yaml hash and guard CHEZMOI_SOURCE_DIR
 settings_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/workstation.yaml")"
 for entry_name in \
-  "01-system/run_onchange_before_05-hardware.sh.tmpl" \
-  "01-system/run_onchange_before_06-amnesic.sh.tmpl" \
-  "01-system/run_onchange_before_07-sddm.sh.tmpl"; do
+  "01-system/run_before_05-hardware.sh.tmpl" \
+  "01-system/run_before_06-amnesic.sh.tmpl" \
+  "01-system/run_before_07-sddm.sh.tmpl"; do
   entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/$entry_name"
   rendered="$(chezmoi --source "$HAKU_ROOT" --config "$SANDBOX/no-chezmoi.toml" execute-template < "$entry")"
   assert_has "$entry_name carries workstation.yaml hash" "$rendered" "workstation.yaml hash: ${settings_hash%% *}"

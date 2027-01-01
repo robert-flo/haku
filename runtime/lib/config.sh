@@ -80,6 +80,30 @@ config_query() {
   jq -er --arg path "$1" "$CONFIG_JQ $2" "${@:3}" <<< "$HAKU_CONFIG"
 }
 
+config_profile_users() {
+  local selection="$1"
+  jq -r --arg selection "$selection" '
+    (.profiles.users // {}) | to_entries[]
+    | select(if $selection == "disabled" then .value.enabled == false
+      else .value.enabled == true and
+        (if $selection == "base" then .value.disposable != true
+         elif $selection == "disposable" then .value.disposable == true
+         elif $selection == "linger" then .value.linger == true
+         else true end)
+      end)
+    | .key
+  ' <<< "$HAKU_CONFIG"
+}
+
+config_profile_filter_legacy() {
+  jq -r '
+    (.profiles.users // {}) as $users
+    | $ARGS.positional[] as $user
+    | select(($users | has($user) | not) or $users[$user].enabled == true)
+    | $user
+  ' --args "$@" <<< "$HAKU_CONFIG"
+}
+
 # config_get [--env NAME] <path> prints one required value. A set, non-empty
 # NAME wins, but the file must still hold the value.
 config_get() {

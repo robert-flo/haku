@@ -161,28 +161,31 @@ assert_true "omarchy-personal-update.timer enabled" grep -Fxq 'enable --now omar
 assert_true "rf-night-shutdown.service enabled for boot" grep -Fxq 'enable rf-night-shutdown.service' "$MOCK_LOG"
 assert_true "rf-gsr-block.service started immediately" grep -Fxq 'start rf-gsr-block.service' "$MOCK_LOG"
 
-# Verify _sysex_xdg_trash reads .profiles.users via jq without SYSTEM_EXTRAS_TRASH_USERS or yq
-# even in CI/Docker where the current user (runner/tester) is not in production profiles.yaml.
-if jq -e --arg u "$(id -un)" '.profiles.users | has($u)' <<< "$HAKU_CONFIG" > /dev/null 2>&1; then
-  assert_true "XDG trash dir created with mode 700 (from HAKU_CONFIG via jq)" test "$(stat -c %a "$ROOT/.Trash-$(id -u)")" = "700"
-else
-  TRASH_ROOT="$TMP_DIR/trash_rootfs"
-  mkdir -p "$TRASH_ROOT"
-  # shellcheck disable=SC2016
+TRASH_ROOT="$TMP_DIR/trash_rootfs"
+mkdir -p "$TRASH_ROOT"
+trash_dir="$TRASH_ROOT/.Trash-$(id -u)"
+configure_profile_trash() {
+  local enabled="$1"
+  # shellcheck disable=SC2016 # evaluated in the sandbox process
   bash -c '
     set -Eeuo pipefail
     HAKU_ROOT="$1"
     source "$1/runtime/lib/log.sh"
+    source "$1/runtime/lib/config.sh"
     source "$1/runtime/lib/system-extras.sh"
-    HAKU_CONFIG="$(jq -n --arg u "$(id -un)" "{profiles:{users:{(\$u):{}}}}")"
+    HAKU_CONFIG="$(jq -n --arg u "$(id -un)" --argjson enabled "$3" \
+      "{profiles:{users:{(\$u):{enabled:\$enabled}}}}")"
     export SYSTEM_EXTRAS_ROOT="$2"
     unset SYSTEM_EXTRAS_TRASH_USERS
     DRY_RUN=false
     CHANGES=0
     _sysex_xdg_trash
-  ' _ "$REPO_ROOT" "$TRASH_ROOT"
-  assert_true "XDG trash dir created with mode 700 (from HAKU_CONFIG via jq)" test "$(stat -c %a "$TRASH_ROOT/.Trash-$(id -u)")" = "700"
-fi
+  ' _ "$REPO_ROOT" "$TRASH_ROOT" "$enabled"
+}
+configure_profile_trash false
+assert_true "XDG trash dir not created for disabled profile" test ! -e "$trash_dir"
+configure_profile_trash true
+assert_true "XDG trash dir created with mode 700 for enabled profile" test "$(stat -c %a "$trash_dir")" = "700"
 
 # Run 2: strict idempotency (CHANGES=0)
 CHANGES=0

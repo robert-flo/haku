@@ -165,12 +165,35 @@ check_repo_tests() {
   pass "the repository test suite passes inside the sandbox"
 }
 
+check_install_identity() (
+  sudo -n useradd --create-home niri-upstream
+  chmod o-rwx -- "$HAKU_ROOT"
+  trap 'chmod o+rx -- "$HAKU_ROOT"; sudo -n userdel -r niri-upstream' EXIT
+  local before="" config=/home/niri-upstream/.config/niri/config.kdl
+  apply_as_headless_profile() {
+    # shellcheck disable=SC2016 # executed by Bash with its own runtime
+    env XDG_RUNTIME_DIR=/not-the-target DBUS_SESSION_BUS_ADDRESS=unix:path=/not-the-target/bus \
+      HAKU_ROOT="$HAKU_ROOT" CHEZMOI_BIN="$(command -v chezmoi)" bash -c '
+        source "$HAKU_ROOT/runtime/lib/load.sh"
+        source "$HAKU_ROOT/runtime/lib/install-profiles.sh"
+        install_user_profile niri-upstream
+      '
+  }
+  apply_as_headless_profile
+  [[ $(sudo -n stat -c %U "$config") == "niri-upstream" ]]
+  before="$(sudo -n stat -c '%y %z' "$config")"
+  apply_as_headless_profile
+  [[ $(sudo -n stat -c '%y %z' "$config") == "$before" ]]
+  pass "install applies packs twice as a headless local user without access to the checkout"
+)
+
 main() {
   printf '\n▸ haku dotfiles end-to-end checks (container)\n\n'
   check_templates_render
   check_files_apply
   check_runtime_loads
   check_packs_multiuser
+  check_install_identity
   check_repo_tests
   printf '\n✓ all end-to-end checks passed\n'
 }

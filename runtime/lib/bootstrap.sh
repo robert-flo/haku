@@ -92,7 +92,7 @@ ensure_gh_auth() {
     exit 1
   fi
 
-  if ! has_controlling_tty; then
+  if [[ ${HAKU_NON_INTERACTIVE:-0} == "1" ]] || ! has_controlling_tty; then
     log_err "GitHub CLI no autenticado y no hay TTY para lanzar '${BOOTSTRAP_GIT_SETUP_BIN}'."
     log_err "Ejecutá '${BOOTSTRAP_GIT_SETUP_BIN} ${BOOTSTRAP_GIT_SETUP_SUBCOMMAND}' manualmente y relanzá la instalación."
     exit 1

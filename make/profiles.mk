@@ -10,4 +10,4 @@ help-profiles: ## Show modular profile and pack targets
 	@printf "  make profile-show         Muestra la matriz de usuarios, shells y packs (USER=<u>|all)\n"
 
 profile-show: ## [Perfiles] Muestra perfil, shell, sesión SDDM y packs activos (USER=<u>|all)
-	@bash "$(CURDIR)/runtime/scripts/packs.sh" show "$(if $(USER),$(USER),all)"
+	@bash "$(CURDIR)/runtime/scripts/packs.sh" show "$(if $(filter command line,$(origin USER)),$(USER),all)"
