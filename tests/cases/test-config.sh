@@ -282,12 +282,11 @@ capture with_runtime HOME="$other_home" << 'EOF'
   printf 'expected USER_HOME != HOME (%s)\n' "$USER_HOME" >&2
   exit 1
 }
-declare -ga timers=() watchers=() monitored=() units=() disposable=()
+declare -ga timers=() watchers=() monitored=() units=()
 config_array timers synchub.timers
 config_array watchers synchub.watchers
 config_array monitored storage.monitored_dirs
 config_array units storage.watcher_units
-config_array disposable workstation.disposable_users
 IFS=,
 printf '%s\n' \
   "owner=$(config_file synchub.bin)" \
@@ -303,7 +302,7 @@ printf '%s\n' \
   "storage.rclone_mount.config_file=$(config_get storage.rclone_mount.config_file)" \
   "storage.rclone_mount.remote_section=$(config_get storage.rclone_mount.remote_section)" \
   "storage.rclone_mount.unit=$(config_get storage.rclone_mount.unit)" \
-  "workstation.disposable_users=${#disposable[@]}" \
+  "profiles.disposable_users=${#DISPOSABLE_USERS[@]}" \
   "secrets.bundle.raw=$(config_get secrets.bundle)" \
   "secrets.bundle.path=$(config_path secrets.bundle /anchor)" \
   "USER_HOME=$USER_HOME"
@@ -325,7 +324,7 @@ storage.rclone_mount.cloud_dir=/z-drive/cloud
 storage.rclone_mount.config_file=/etc/rclone/rclone.conf
 storage.rclone_mount.remote_section=gdrive
 storage.rclone_mount.unit=rclone-gdrive-mount.service
-workstation.disposable_users=0
+profiles.disposable_users=5
 secrets.bundle.raw=~/.local/share/haku-secrets/bundle.age
 secrets.bundle.path=${future_user_home}/.local/share/haku-secrets/bundle.age
 EOF

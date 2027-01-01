@@ -1,4 +1,4 @@
-{{- if hasPrefix "niri" .chezmoi.username -}}
+{{- if eq .shell.type "clavis" -}}
 [flavor]
 light = "clavis-light"
 dark = "clavis-dark"

@@ -13,7 +13,7 @@ CURSOR_CONFIG_DIR="{{ .chezmoi.homeDir }}/.config/cursor"
 MAIN_FILE="$DOT_CURSOR_DIR/cli-config.json"
 ALT_FILE="$CURSOR_CONFIG_DIR/cli-config.json"
 
-echo "==> [chezmoi] Desactivando atribución de Cursor para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Desactivando atribución de Cursor para {{ .user.name }}..."
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "==> [chezmoi] Error: jq no está disponible para actualizar $MAIN_FILE." >&2

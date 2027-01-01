@@ -83,18 +83,18 @@ IFS=$'\x1f' read -r display effort ctx_raw dir gemini_5h_remaining gemini_5h_res
     (.quota["gemini-weekly"].reset_in_seconds // 0 | tostring),
     (.quota["3p-5h"].remaining_fraction // 1 | tostring),
     (.quota["3p-weekly"].remaining_fraction // 1 | tostring)
-  ] | join("\u001f")' <<<"$input"
+  ] | join("\u001f")' <<< "$input"
 )
 
 dir=${dir%/}
 base=${dir##*/}
 pct=$(round_nearest "$ctx_raw")
 branch=""
-if [[ -n $dir && -d $dir ]] && b=$(git -C "$dir" branch --show-current 2>/dev/null); then
+if [[ -n $dir && -d $dir ]] && b=$(git -C "$dir" branch --show-current 2> /dev/null); then
   if [[ -z $b ]]; then
-    b=$(git -C "$dir" rev-parse --short HEAD 2>/dev/null || true)
+    b=$(git -C "$dir" rev-parse --short HEAD 2> /dev/null || true)
   fi
-  if [[ -n $(git -C "$dir" status --porcelain --untracked-files=no 2>/dev/null) ]]; then
+  if [[ -n $(git -C "$dir" status --porcelain --untracked-files=no 2> /dev/null) ]]; then
     b+="*"
   fi
   branch=$b

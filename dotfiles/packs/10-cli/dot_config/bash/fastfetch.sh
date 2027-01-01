@@ -8,7 +8,7 @@ fastfetch() {
       --)
         break
         ;;
-      --logo|--logo=*|-l|-l*)
+      --logo | --logo=* | -l | -l*)
         command fastfetch "$@"
         return
         ;;
@@ -25,7 +25,7 @@ fastfetch() {
   fi
 
   local total="${#logos[@]}"
-  if (( total == 0 )); then
+  if ((total == 0)); then
     command fastfetch "$@"
     return
   fi
@@ -40,12 +40,12 @@ fastfetch() {
     idx=0
   fi
 
-  idx=$(( 10#$idx % total ))
+  idx=$((10#$idx % total))
   local logo="${logos[$idx]}"
-  local next_idx=$(( (idx + 1) % total ))
+  local next_idx=$(((idx + 1) % total))
 
-  if mkdir -p "$cache_dir" 2>/dev/null; then
-    printf '%s\n' "$next_idx" > "$index_file" 2>/dev/null || true
+  if mkdir -p "$cache_dir" 2> /dev/null; then
+    printf '%s\n' "$next_idx" > "$index_file" 2> /dev/null || true
   fi
 
   command fastfetch --logo "$logo" --logo-type kitty "$@"

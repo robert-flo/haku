@@ -8,7 +8,7 @@
 # ==============================================================================
 set -euo pipefail
 
-echo "==> [chezmoi] Instalando/actualizando hunk vía mise para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Instalando/actualizando hunk vía mise para {{ .user.name }}..."
 
 if ! command -v mise >/dev/null 2>&1; then
   echo "==> [chezmoi] Omitiendo instalación de hunk (mise no disponible)."

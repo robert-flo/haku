@@ -1,15 +1,3 @@
-{{- $profile := env "CHEZMOI_PROFILE" -}}
-{{- if not $profile -}}
-{{-   if or (eq .chezmoi.username "niri-upstream") (eq .chezmoi.username "niri-haku") -}}
-{{-     $profile = "clavis-upstream" -}}
-{{-   else if hasPrefix "niri" .chezmoi.username -}}
-{{-     $profile = "clavis" -}}
-{{-   else if or (eq .chezmoi.username "nyxuri") (eq .chezmoi.username "nyxuri-test") (eq .chezmoi.username "nyxuri-legacy") -}}
-{{-     $profile = "nyxuri" -}}
-{{-   else -}}
-{{-     $profile = "omarchy" -}}
-{{-   end -}}
-{{- end -}}
 --ozone-platform=wayland
 --password-store=gnome-libsecret
 --enable-gpu-rasterization
@@ -18,7 +6,7 @@
 --no-default-browser-check
 {{- /* Las extensiones de Omarchy solo en el perfil omarchy y solo si existen: un --load-extension
        con una ruta ausente deja a Chromium bloqueado en el diálogo "Error Loading Extension". */}}
-{{- if eq $profile "omarchy" }}
+{{- if eq .shell.type "omarchy" }}
 {{- $dirs := list }}
 {{- range $ext := list "copy-url" "yt-dlp" "whatsapp-slim" }}
 {{-   $dir := printf "/usr/share/omarchy/default/chromium/extensions/%s" $ext }}

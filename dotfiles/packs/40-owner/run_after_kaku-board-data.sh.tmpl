@@ -17,7 +17,7 @@
 # ==============================================================================
 set -euo pipefail
 
-{{- if or (eq .chezmoi.username "guest") (eq .chezmoi.username "sandbox") }}
+{{- if .user.disposable }}
 exit 0
 {{- else }}
 

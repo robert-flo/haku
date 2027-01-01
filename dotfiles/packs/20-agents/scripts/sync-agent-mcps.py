@@ -474,12 +474,19 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--home", type=Path, help="Directorio HOME destino")
     parser.add_argument("--user", required=True, help="Nombre de usuario efectivo")
     parser.add_argument("--check", action="store_true", help="Solo verificar sin escribir cambios")
+    parser.add_argument("--group", action="append", default=[], help="Grupo adicional al que pertenece --user (desde profiles.yaml)")
     parser.add_argument("--in-group", help="Devuelve 0 si --user pertenece al grupo indicado, 1 si no")
     args = parser.parse_args(argv)
 
     try:
         manifest = load_manifest(args.manifest)
-        groups: dict[str, list[str]] = manifest.get("groups", {})
+        groups: dict[str, list[str]] = {
+            k: list(v) for k, v in manifest.get("groups", {}).items()
+        }
+        for grp in args.group:
+            members = groups.setdefault(grp, [])
+            if args.user not in members:
+                members.append(args.user)
         if args.in_group is not None:
             if args.in_group not in groups:
                 fail(f"grupo desconocido en el manifiesto: {args.in_group!r}")

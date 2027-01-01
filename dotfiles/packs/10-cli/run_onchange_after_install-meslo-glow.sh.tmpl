@@ -15,7 +15,7 @@ FONT_DIR="${MESLO_GLOW_FONT_DIR:-{{ .chezmoi.homeDir }}/.fonts/MesloGlow}"
 FORCE="${MESLO_GLOW_FORCE:-0}"
 MARKER="$FONT_DIR/.release-id"
 
-echo "==> [chezmoi] Verificando fuente Meslo Glow para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Verificando fuente Meslo Glow para {{ .user.name }}..."
 
 fail_or_warn() {
   if [[ "${RF_APPLY_FULL:-0}" == 1 ]]; then

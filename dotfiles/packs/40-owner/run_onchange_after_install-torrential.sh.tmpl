@@ -7,7 +7,7 @@
 # ==============================================================================
 set -euo pipefail
 
-{{- if or (eq .chezmoi.username "guest") (eq .chezmoi.username "sandbox") }}
+{{- if .user.disposable }}
 exit 0
 {{- else }}
 
@@ -18,7 +18,7 @@ UNIT_DIR="$TARGET_HOME/.config/systemd/user"
 export HOME="$TARGET_HOME"
 export PATH="$INSTALL_DIR:$PATH"
 
-echo "==> [chezmoi] Configurando torrential para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Configurando torrential para {{ .user.name }}..."
 
 fail_or_warn() {
   if [[ "${RF_APPLY_FULL:-0}" == 1 ]]; then

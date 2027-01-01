@@ -4,7 +4,7 @@
 # setting.json. Con RF_APPLY_FULL=1 un fallo real termina con exit != 0.
 set -euo pipefail
 
-{{- if or (eq .chezmoi.username "guest") (eq .chezmoi.username "sandbox") }}
+{{- if .user.disposable }}
 exit 0
 {{- else }}
 
@@ -52,7 +52,7 @@ case "$(uname -m)" in
 esac
 artifact="mirasim-linux-${arch}.tar.xz"
 
-echo "==> [chezmoi] Instalando CLI oficial de Mira para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Instalando CLI oficial de Mira para {{ .user.name }}..."
 final_url=""
 status=0
 final_url="$(curl -fsSIL --retry 3 -o /dev/null -w '%{url_effective}' "$DOWNLOAD_URL")" || status=$?

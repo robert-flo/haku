@@ -9,13 +9,13 @@
 # rf-kaku-board-stats hash: {{ include "dot_local/bin/executable_rf-kaku-board-stats" | sha256sum }}
 set -euo pipefail
 
-{{- if or (eq .chezmoi.username "guest") (eq .chezmoi.username "sandbox") }}
+{{- if .user.disposable }}
 exit 0
 {{- else }}
 
 TARGET_HOME="${RF_KAKU_BOARD_SYNC_HOME:-{{ .chezmoi.homeDir }}}"
 OWNER_USER="${RF_KAKU_BOARD_SYNC_OWNER:-niri}"
-CURRENT_USER="${RF_KAKU_BOARD_SYNC_USER:-{{ .chezmoi.username }}}"
+CURRENT_USER="${RF_KAKU_BOARD_SYNC_USER:-{{ .user.name }}}"
 SCRIPT_PATH="${RF_KAKU_BOARD_SYNC_BIN:-$TARGET_HOME/.local/bin/rf-kaku-board-sync}"
 UNIT_DIR="${RF_KAKU_BOARD_SYNC_UNIT_DIR:-$TARGET_HOME/.config/systemd/user}"
 SYSTEMCTL_BIN="${RF_KAKU_BOARD_SYNC_SYSTEMCTL:-systemctl}"

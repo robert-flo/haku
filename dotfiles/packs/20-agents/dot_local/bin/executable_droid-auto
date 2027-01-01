@@ -11,7 +11,7 @@ if [[ -n "${PATH:-}" ]]; then
     [[ "$candidate" -ef "$SELF" ]] && continue
     BIN="$candidate"
     break
-  done < <(type -aP "$TARGET" 2>/dev/null || true)
+  done < <(type -aP "$TARGET" 2> /dev/null || true)
 fi
 
 if [[ -z "$BIN" ]]; then

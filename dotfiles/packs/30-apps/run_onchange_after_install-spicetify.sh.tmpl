@@ -50,7 +50,7 @@ fi
 # error, es «ya hecho». `spicetify apply` sin backup propio tampoco sirve (exige un backup de
 # su propia versión) y `restore`/`clear` destruirían el parche ajeno: no se corre nada.
 if [[ "$has_backup" == false ]] && spotify_applied; then
-  echo "==> [chezmoi] Spotify ($SPOTIFY_DIR) ya está parcheado por Spicetify (otro usuario) y {{ .chezmoi.username }} no tiene backup propio: no hay nada que hacer, no se toca el parche."
+  echo "==> [chezmoi] Spotify ($SPOTIFY_DIR) ya está parcheado por Spicetify (otro usuario) y {{ .user.name }} no tiene backup propio: no hay nada que hacer, no se toca el parche."
   exit 0
 fi
 
@@ -66,7 +66,7 @@ if [[ ! -f "$PREFS_FILE" ]]; then
 fi
 
 if [[ "$has_backup" == true ]]; then
-  echo "==> [chezmoi] Aplicando tema y extensiones de Spicetify para {{ .chezmoi.username }}..."
+  echo "==> [chezmoi] Aplicando tema y extensiones de Spicetify para {{ .user.name }}..."
   if spotify_applied; then
     # Sin *.spa no hay de dónde rehacer el backup: solo `apply` (con el backup propio).
     spicetify apply
@@ -84,6 +84,6 @@ else
       printf 'app.last-launched-version="%s"\n' "$spotify_version" >> "$PREFS_FILE"
     fi
   fi
-  echo "==> [chezmoi] Creando backup y aplicando Spicetify para {{ .chezmoi.username }}..."
+  echo "==> [chezmoi] Creando backup y aplicando Spicetify para {{ .user.name }}..."
   spicetify backup apply
 fi

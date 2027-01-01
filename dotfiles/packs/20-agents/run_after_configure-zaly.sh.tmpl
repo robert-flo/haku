@@ -12,9 +12,9 @@ CONFIG_DIR="{{ .chezmoi.homeDir }}/.config/zaly"
 CONFIG_FILE="$CONFIG_DIR/config.json"
 FRAGMENT="{{ .chezmoi.sourceDir }}/scripts/zaly-settings.json"
 
-echo "==> [chezmoi] Configurando zaly para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Configurando zaly para {{ .user.name }}..."
 
-profile_user="{{ .chezmoi.username }}"
+profile_user="{{ .user.name }}"
 if [[ "$profile_user" == "guest" || "$profile_user" == "sandbox" ]]; then
   echo "==> [chezmoi] Perfil invitado/sandbox: se omite la configuración de zaly."
   exit 0

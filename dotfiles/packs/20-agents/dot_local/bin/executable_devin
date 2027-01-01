@@ -12,7 +12,7 @@ fi
 # Respetar --permission-mode explicito si el usuario pasa uno
 for arg in "$@"; do
   case "$arg" in
-    --permission-mode|--permission-mode=*)
+    --permission-mode | --permission-mode=*)
       exec "$REAL_DEVIN" "$@"
       ;;
     --)

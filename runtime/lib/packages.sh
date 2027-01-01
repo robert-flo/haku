@@ -70,12 +70,18 @@ _pkgs_reconcile_pacman() {
     if ! _pkgs_installed "$pkg"; then
       if _pkgs_pacman -Si "$pkg" > /dev/null 2>&1; then
         missing+=("$pkg")
+      else
+        log_err "packages: '${pkg}' no está instalado y pacman -Si no lo encuentra."
+        return 1
       fi
     fi
   done < <(jq -r '.packages.official[]?, .packages.personal[]?' "$manifest")
 
   if _pkgs_pacman -Qu herdr > /dev/null 2>&1; then
     missing+=("herdr")
+  fi
+  if _pkgs_installed ravn-webapps && _pkgs_pacman -Qu ravn-webapps > /dev/null 2>&1; then
+    missing+=("ravn-webapps")
   fi
 
   if ((${#missing[@]} == 0)); then
@@ -117,7 +123,7 @@ _pkgs_reconcile_aur() {
   if [[ ${DRY_RUN:-false} == "true" ]]; then
     return 0
   fi
-  _pkgs_yay -S --needed --noconfirm "${missing[@]}" || true
+  _pkgs_yay -S --needed --noconfirm "${missing[@]}"
 }
 
 _pkgs_ensure_java21() {

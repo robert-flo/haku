@@ -23,7 +23,7 @@ WANT_JSON=0
 DAYS=7
 
 usage() {
-  cat <<EOF
+  cat << EOF
 uso: brief-trend [--json] [--days N]
 Lee \$ROBERTOS_DATA_DIR/brief/AAAA-MM-DD.jsonl de los últimos N días
 (default 7) y compara con los N anteriores.
@@ -39,13 +39,20 @@ while [[ $# -gt 0 ]]; do
       DAYS=${1:?}
       ;;
     --days=*) DAYS=${1#*=} ;;
-    -h|--help) usage; exit 0 ;;
-    *) echo "brief-trend: flag desconocido: $1" >&2; usage >&2; exit 2 ;;
+    -h | --help)
+      usage; exit 0
+      ;;
+    *)
+      echo "brief-trend: flag desconocido: $1" >&2
+      usage >&2; exit 2
+      ;;
   esac
   shift
 done
 
-command -v jq >/dev/null 2>&1 || { echo "brief-trend: falta jq" >&2; exit 1; }
+command -v jq > /dev/null 2>&1 || {
+  echo "brief-trend: falta jq" >&2; exit 1
+}
 
 today=$(brief_today)
 start_cur=$(date -d "$today - $((DAYS - 1)) days" +%F)
@@ -84,11 +91,11 @@ if [[ -z $cur ]]; then
 fi
 
 mt_prs_count() {
-  jq '[.items // [] | .[] | select(.priority and .kind=="pr")] | length' <<<"$1" 2>/dev/null || echo 0
+  jq '[.items // [] | .[] | select(.priority and .kind=="pr")] | length' <<< "$1" 2> /dev/null || echo 0
 }
 
 quiet_list() {
-  jq -c '[.items // [] | .[] | select(.quiet) | {id, repo, number, days_idle, title, kind, priority}] | sort_by(-.days_idle)' <<<"$1"
+  jq -c '[.items // [] | .[] | select(.quiet) | {id, repo, number, days_idle, title, kind, priority}] | sort_by(-.days_idle)' <<< "$1"
 }
 
 cur_mt=$(mt_prs_count "$cur")
@@ -112,9 +119,9 @@ if [[ -n $prev ]]; then
 fi
 
 quiet=$(quiet_list "$cur")
-gone_mt=$(jq '[.[] | select(.priority and .kind=="pr")] | length' <<<"$gone")
-new_mt=$(jq '[.[] | select(.priority)] | length' <<<"$new_items")
-n_quiet=$(jq 'length' <<<"$quiet")
+gone_mt=$(jq '[.[] | select(.priority and .kind=="pr")] | length' <<< "$gone")
+new_mt=$(jq '[.[] | select(.priority)] | length' <<< "$new_items")
+n_quiet=$(jq 'length' <<< "$quiet")
 
 line_mt="Monte Tabor: ${cur_mt} PRs abiertos"
 if [[ $prev_mt != null ]]; then
@@ -125,14 +132,14 @@ fi
 
 line_q="Quietos: ninguno"
 if ((n_quiet > 0)); then
-  line_q="Quietos: $(jq -r '[.[:5] | .[] | ((.repo|split("/")[-1])+"#"+(.number|tostring)+" "+(.days_idle|tostring)+"d")] | join("; ")' <<<"$quiet")"
+  line_q="Quietos: $(jq -r '[.[:5] | .[] | ((.repo|split("/")[-1])+"#"+(.number|tostring)+" "+(.days_idle|tostring)+"d")] | join("; ")' <<< "$quiet")"
 fi
 
 line_new="Nuevo: nada respecto a la ventana previa"
 if [[ $prev_mt != null ]]; then
-  local_new=$(jq 'length' <<<"$new_items")
+  local_new=$(jq 'length' <<< "$new_items")
   if ((local_new > 0)); then
-    line_new="Nuevo: $(jq -r '[.[:4] | .[] | ((.repo|split("/")[-1])+"#"+(.number|tostring))] | join(", ")' <<<"$new_items")"
+    line_new="Nuevo: $(jq -r '[.[:4] | .[] | ((.repo|split("/")[-1])+"#"+(.number|tostring))] | join(", ")' <<< "$new_items")"
   else
     line_new="Nuevo: 0 ítems vs ventana previa"
   fi
@@ -145,8 +152,8 @@ fi
 
 LINES=("$line_mt" "$line_q" "$line_new")
 [[ -n $line_extra ]] && LINES+=("$line_extra")
-n_cur_items=$(jq '[.items // [] | .[]] | length' <<<"$cur")
-LINES+=("Snapshot: ${n_cur_items} ítems abiertos · $(jq -r .generated_at <<<"$cur")")
+n_cur_items=$(jq '[.items // [] | .[]] | length' <<< "$cur")
+LINES+=("Snapshot: ${n_cur_items} ítems abiertos · $(jq -r .generated_at <<< "$cur")")
 
 # cap 5
 LINES=("${LINES[@]:0:5}")

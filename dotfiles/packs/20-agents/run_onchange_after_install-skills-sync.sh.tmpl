@@ -6,7 +6,7 @@
 # Funciona tanto con bus systemd --user activo como en modo headless (sudo -u <user> -H).
 set -euo pipefail
 
-{{- if or (eq .chezmoi.username "guest") (eq .chezmoi.username "sandbox") }}
+{{- if .user.disposable }}
 exit 0
 {{- else }}
 
@@ -20,7 +20,7 @@ SYSTEMCTL_BIN="${RF_SKILLS_SYSTEMCTL:-systemctl}"
 export HOME="$TARGET_HOME"
 export GIT_TERMINAL_PROMPT=0
 
-echo "==> [chezmoi] Configurando skills globales (robert-flo/skills@$BRANCH) para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Configurando skills globales (robert-flo/skills@$BRANCH) para {{ .user.name }}..."
 
 fail_or_warn() {
   if [[ "${RF_APPLY_FULL:-0}" == 1 ]]; then

@@ -1,9 +1,11 @@
 {{- $id := .id -}}
 {{- $root := .root -}}
 {{- $launchers := index $root "browser_launchers" -}}
-{{- $perfil := "niri" -}}
-{{- if and $launchers (hasKey $launchers $root.chezmoi.username) -}}{{- $perfil = $root.chezmoi.username -}}{{- end -}}
-{{- $datos := and $launchers (index $launchers $perfil) -}}
+{{- $shellType := "" -}}
+{{- if and (hasKey $root "shell") (hasKey $root.shell "type") -}}{{- $shellType = $root.shell.type -}}{{- end -}}
+{{- $perfil := "" -}}
+{{- if eq $shellType "clavis" -}}{{- $perfil = "niri" -}}{{- end -}}
+{{- $datos := and $launchers $perfil (index $launchers $perfil) -}}
 {{- $entradas := and $datos (index $datos "entries") -}}
 {{- $e := and $entradas (index $entradas $id) -}}
 {{- $src := index . "src" -}}

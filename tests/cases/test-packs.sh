@@ -55,12 +55,20 @@ assert_eq "hypr-upstream resuelve sesión Clavis Hyprland" "Clavis Hyprland" \
   "$(packs_resolve_json hypr-upstream | jq -r '.shell.sddm_session')"
 assert_eq "alexsh tiene 0 packs (externo)" "0" \
   "$(packs_list_for_user alexsh | wc -l)"
+assert_eq "alexsh managed no lista packs ajenos" "0" \
+  "$(packs_managed alexsh | wc -l)"
+assert_eq "nyxuri no recibe 10-cli ni 30-apps ni 00-core" "0" \
+  "$(packs_list_for_user nyxuri | grep -cE '^(10-cli|30-apps|00-core|20-agents)$' || true)"
+assert_eq "niri recibe 05-identity" "1" \
+  "$(packs_list_for_user niri | grep -cx '05-identity')"
+assert_eq "niri-upstream no recibe 05-identity ni 00-core" "0" \
+  "$(packs_list_for_user niri-upstream | grep -cE '^(05-identity|00-core)$' || true)"
 
 # 2. Synthetic packs dir: apply with --override-data-file + idempotency
 SYNTH_PACKS="$TMP_DIR/packs"
-mkdir -p "$SYNTH_PACKS/00-core/dot_config/demo" "$SYNTH_PACKS/wm-hypr-clavis/dot_config/hypr"
-printf 'core=ok\n' > "$SYNTH_PACKS/00-core/dot_config/demo/core.conf"
-printf 'prefix={{ .shell.prefix }}\nuser={{ .user.name }}\n' > "$SYNTH_PACKS/wm-hypr-clavis/dot_config/hypr/prefix.conf.tmpl"
+mkdir -p "$SYNTH_PACKS/shell-minimal/dot_config/demo" "$SYNTH_PACKS/wm-hypr-clavis/dot_config/hypr"
+printf 'core=ok\n' > "$SYNTH_PACKS/shell-minimal/dot_config/demo/core.conf"
+printf 'prefix={{ .shell.prefix }}\nuser={{ .user.name }}\ncz_user={{ .chezmoi.username }}\ncz_home={{ .chezmoi.homeDir }}\n' > "$SYNTH_PACKS/wm-hypr-clavis/dot_config/hypr/prefix.conf.tmpl"
 
 export HAKU_PACKS_DIR="$SYNTH_PACKS"
 export HAKU_PACKS_STATE_DIR="$TMP_DIR/state"
@@ -70,19 +78,21 @@ DRY_RUN=false
 CHANGES=0
 
 assert_ok "packs_apply_user aplica packs de hypr-upstream" packs_apply_user hypr-upstream
-assert_eq "archivo de 00-core aterrizó en HOME" "core=ok" "$(cat "$HOME/.config/demo/core.conf")"
-assert_eq "template renderizó shell.prefix" "prefix=/opt/clavis-hyprland" "$(head -n1 "$HOME/.config/hypr/prefix.conf")"
-assert_eq "template renderizó user.name" "user=hypr-upstream" "$(tail -n1 "$HOME/.config/hypr/prefix.conf")"
-assert_ok "estado boltdb creado para 00-core" test -f "$HAKU_PACKS_STATE_DIR/00-core.boltdb"
+assert_eq "archivo de shell-minimal aterrizó en HOME" "core=ok" "$(cat "$HOME/.config/demo/core.conf")"
+assert_eq "template renderizó shell.prefix" "prefix=/opt/clavis-hyprland" "$(sed -n '1p' "$HOME/.config/hypr/prefix.conf")"
+assert_eq "template renderizó user.name" "user=hypr-upstream" "$(sed -n '2p' "$HOME/.config/hypr/prefix.conf")"
+assert_eq "override honra chezmoi.username" "cz_user=hypr-upstream" "$(sed -n '3p' "$HOME/.config/hypr/prefix.conf")"
+assert_eq "override honra chezmoi.homeDir" "cz_home=/home/hypr-upstream" "$(sed -n '4p' "$HOME/.config/hypr/prefix.conf")"
+assert_ok "estado boltdb creado para shell-minimal" test -f "$HAKU_PACKS_STATE_DIR/shell-minimal.boltdb"
 assert_ok "estado boltdb creado para wm-hypr-clavis" test -f "$HAKU_PACKS_STATE_DIR/wm-hypr-clavis.boltdb"
 
 # 3. Collision gate catches overlapping destinations across packs
-mkdir -p "$SYNTH_PACKS/shell-minimal/dot_config/demo"
-printf 'collide=yes\n' > "$SYNTH_PACKS/shell-minimal/dot_config/demo/core.conf"
+mkdir -p "$SYNTH_PACKS/wm-hypr-clavis/dot_config/demo"
+printf 'collide=yes\n' > "$SYNTH_PACKS/wm-hypr-clavis/dot_config/demo/core.conf"
 rc=0
 packs_check_collisions hypr-upstream > /dev/null 2>&1 || rc=$?
 assert_eq "collision gate aborta cuando dos packs reclaman el mismo archivo" "1" "$rc"
-rm -rf "$SYNTH_PACKS/shell-minimal"
+rm -rf "$SYNTH_PACKS/wm-hypr-clavis/dot_config/demo"
 
 # 4. Orphan pack purge: remove a pack state DB no longer in profile
 mkdir -p "$SYNTH_PACKS/legacy-removed/dot_config/orphan"
@@ -104,7 +114,7 @@ assert_ok "packs_show lista Clavis Hyprland" grep -q "Clavis Hyprland" <<< "$sho
 
 # 6. Daily multi-pack helpers: managed, status, lose, diff, safe, single-pack apply, morning
 managed_out="$(packs_managed hypr-upstream)"
-assert_ok "packs_managed incluye [00-core] .config/demo/core.conf" grep -Fq "[00-core] .config/demo/core.conf" <<< "$managed_out"
+assert_ok "packs_managed incluye [shell-minimal] .config/demo/core.conf" grep -Fq "[shell-minimal] .config/demo/core.conf" <<< "$managed_out"
 assert_ok "packs_managed incluye [wm-hypr-clavis] .config/hypr/prefix.conf" grep -Fq "[wm-hypr-clavis] .config/hypr/prefix.conf" <<< "$managed_out"
 
 assert_ok "packs_lose devuelve 0 cuando no hay drift local" packs_lose hypr-upstream
@@ -112,15 +122,15 @@ assert_ok "packs_lose devuelve 0 cuando no hay drift local" packs_lose hypr-upst
 # Introduce local drift on a managed file
 printf 'core=modified_locally\n' > "$HOME/.config/demo/core.conf"
 status_out="$(packs_status hypr-upstream)"
-assert_ok "packs_status detecta drift en [00-core]" grep -Fq "[00-core]" <<< "$status_out"
+assert_ok "packs_status detecta drift en [shell-minimal]" grep -Fq "[shell-minimal]" <<< "$status_out"
 
-diff_out="$(packs_diff hypr-upstream 00-core)"
-assert_ok "packs_diff muestra cambio local en 00-core" grep -Fq "modified_locally" <<< "$diff_out"
+diff_out="$(packs_diff hypr-upstream shell-minimal)"
+assert_ok "packs_diff muestra cambio local en shell-minimal" grep -Fq "modified_locally" <<< "$diff_out"
 
 rc=0
 lose_out="$(packs_lose hypr-upstream 2>&1)" || rc=$?
 assert_eq "packs_lose devuelve 1 cuando un archivo local se pisaría" "1" "$rc"
-assert_ok "packs_lose reporta [00-core] .config/demo/core.conf" grep -Fq "[00-core] .config/demo/core.conf" <<< "$lose_out"
+assert_ok "packs_lose reporta [shell-minimal] .config/demo/core.conf" grep -Fq "[shell-minimal] .config/demo/core.conf" <<< "$lose_out"
 
 rc=0
 packs_safe_apply hypr-upstream > /dev/null 2>&1 || rc=$?
@@ -128,13 +138,30 @@ assert_eq "packs_safe_apply aborta con drift local" "1" "$rc"
 assert_ok "packs_safe_apply no sobrescribió edición local" grep -Fq "modified_locally" "$HOME/.config/demo/core.conf"
 
 # Single-pack apply with --force overwrites cleanly
-assert_ok "packs_apply_selected aplica solo 00-core con --force" packs_apply_selected hypr-upstream 00-core
+assert_ok "packs_apply_selected aplica solo shell-minimal con --force" packs_apply_selected hypr-upstream shell-minimal
 assert_ok "packs_apply_selected restauró core=ok" grep -Fxq "core=ok" "$HOME/.config/demo/core.conf"
 assert_ok "packs_safe_apply pasa cuando lose está vacío" packs_safe_apply hypr-upstream
 
 morning_out="$(DRY_RUN=true packs_morning hypr-upstream "$REPO_ROOT")"
 assert_ok "packs_morning reporta user hypr-upstream" grep -Fq "user:    hypr-upstream" <<< "$morning_out"
 assert_ok "packs_morning reporta packs activos" grep -Fq "packs:" <<< "$morning_out"
+
+# 7. packs_ignored y packs_reset_onchange_state
+assert_ok "packs_ignored funciona para hypr-upstream" packs_ignored hypr-upstream
+assert_eq "packs_managed alexsh devuelve 0 líneas" "" "$(packs_managed alexsh)"
+
+cat > "$SYNTH_PACKS/shell-minimal/run_onchange_after_touch.sh" << 'EOF'
+#!/usr/bin/env bash
+printf 'ran\n' >> "$HOME/.onchange-counter"
+EOF
+chmod +x "$SYNTH_PACKS/shell-minimal/run_onchange_after_touch.sh"
+assert_ok "run_onchange corre en el primer apply" packs_apply_selected hypr-upstream shell-minimal
+assert_eq "run_onchange ejecutó 1 vez" "1" "$(wc -l < "$HOME/.onchange-counter" | tr -d ' ')"
+assert_ok "segundo apply sin reset no re-ejecuta run_onchange" packs_apply_selected hypr-upstream shell-minimal
+assert_eq "run_onchange sigue en 1 ejecución" "1" "$(wc -l < "$HOME/.onchange-counter" | tr -d ' ')"
+assert_ok "packs_reset_onchange_state limpia entryState" packs_reset_onchange_state hypr-upstream shell-minimal
+assert_ok "apply tras reset re-ejecuta run_onchange" packs_apply_selected hypr-upstream shell-minimal
+assert_eq "run_onchange ejecutó 2 veces tras reset" "2" "$(wc -l < "$HOME/.onchange-counter" | tr -d ' ')"
 
 echo "Resumen test-packs: ${PASS} OK, ${FAIL} FAIL"
 ((FAIL == 0))

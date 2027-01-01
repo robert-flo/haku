@@ -3,7 +3,7 @@
 # igual que oxfmt y hunk. Con RF_APPLY_FULL=1 un fallo real termina con exit != 0.
 set -euo pipefail
 
-echo "==> [chezmoi] Instalando/actualizando opencode vía mise para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Instalando/actualizando opencode vía mise para {{ .user.name }}..."
 
 if ! command -v mise >/dev/null 2>&1; then
   echo "==> [chezmoi] Omitiendo instalación de opencode (mise no disponible)."

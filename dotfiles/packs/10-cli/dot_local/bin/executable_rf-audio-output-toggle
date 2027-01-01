@@ -15,7 +15,7 @@ find_card() {
     return 0
   fi
 
-  pactl list cards 2>/dev/null | awk -v analog="$ANALOG_PROFILE" -v hdmi="$HDMI_PROFILE" '
+  pactl list cards 2> /dev/null | awk -v analog="$ANALOG_PROFILE" -v hdmi="$HDMI_PROFILE" '
     /^[[:space:]]*Name:[[:space:]]*/ {
       card = $2
       has_analog = 0
@@ -32,7 +32,7 @@ find_card() {
 
 active_profile() {
   local card="$1"
-  pactl list cards 2>/dev/null | awk -v target="$card" '
+  pactl list cards 2> /dev/null | awk -v target="$card" '
     /^[[:space:]]*Name:[[:space:]]*/ { in_card = ($2 == target) }
     in_card && /Active Profile:/ {
       sub(/.*Active Profile:[[:space:]]*/, "")
@@ -44,7 +44,7 @@ active_profile() {
 
 hdmi_available() {
   local card="$1"
-  pactl list cards 2>/dev/null | awk -v target="$card" '
+  pactl list cards 2> /dev/null | awk -v target="$card" '
     /^[[:space:]]*Name:[[:space:]]*/ { in_card = ($2 == target) }
     in_card && /hdmi-output-0:/ {
       if ($0 ~ /not available/) exit 1
@@ -57,7 +57,7 @@ notify() {
   local title="$1"
   local body="$2"
   local icon="${3:-audio-speakers}"
-  if command -v notify-send >/dev/null 2>&1; then
+  if command -v notify-send > /dev/null 2>&1; then
     notify-send -a "Audio" -i "$icon" -t 2500 "$title" "$body" || true
   fi
 }
@@ -66,7 +66,7 @@ main() {
   local action="${1:-toggle}"
   local card current target label icon
 
-  if ! command -v pactl >/dev/null 2>&1; then
+  if ! command -v pactl > /dev/null 2>&1; then
     echo "rf-audio-output-toggle: pactl no está disponible" >&2
     exit 1
   fi
@@ -85,10 +85,10 @@ main() {
       printf 'card=%s\nactive_profile=%s\n' "$card" "$current"
       exit 0
       ;;
-    analog|pc)
+    analog | pc)
       target="$ANALOG_PROFILE"
       ;;
-    hdmi|tv)
+    hdmi | tv)
       target="$HDMI_PROFILE"
       ;;
     toggle)
@@ -98,7 +98,7 @@ main() {
         target="$HDMI_PROFILE"
       fi
       ;;
-    -h|--help|help)
+    -h | --help | help)
       printf 'Uso: %s [toggle|analog|pc|hdmi|tv|status]\n' "$(basename "$0")"
       exit 0
       ;;
