@@ -1,0 +1,135 @@
+# shell-clavis: Roberto's full bash + fish + zsh profile (niri / niri-classic).
+export T3CODE_TELEMETRY_ENABLED=false
+export T3CODE_OTEL_SDK_DISABLED=true
+export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/.config/gh}"
+export GIT_CONFIG_GLOBAL="${GIT_CONFIG_GLOBAL:-$HOME/.config/git/config}"
+if [[ ${GH_CONFIG_DIR:-} == %h* ]]; then export GH_CONFIG_DIR="$HOME${GH_CONFIG_DIR#%h}"; fi
+if [[ ${GIT_CONFIG_GLOBAL:-} == %h* ]]; then export GIT_CONFIG_GLOBAL="$HOME${GIT_CONFIG_GLOBAL#%h}"; fi
+export OPENBOARD_STORE=/z/kaku-board/OpenBoard.sqlite
+export BROWSER=google-chrome-stable
+
+[[ -r /usr/share/omarchy/default/bash/env-bootstrap ]] && source /usr/share/omarchy/default/bash/env-bootstrap
+
+[[ -r "$HOME/.config/cursor/api-key" ]] && export CURSOR_API_KEY="$(<"$HOME/.config/cursor/api-key")"
+if [[ -r "$HOME/.config/cloudflare/account-id" ]]; then
+  _rf_cf_acct="$(tr -d '[:space:]' <"$HOME/.config/cloudflare/account-id")"
+  [[ -n "$_rf_cf_acct" ]] && export CLOUDFLARE_ACCOUNT_ID="$_rf_cf_acct"
+  unset _rf_cf_acct
+fi
+if [[ -r "$HOME/.config/cloudflare/api-token" ]]; then
+  _rf_cf_tok="$(tr -d '[:space:]' <"$HOME/.config/cloudflare/api-token")"
+  [[ -n "$_rf_cf_tok" ]] && export CLOUDFLARE_API_TOKEN="$_rf_cf_tok"
+  unset _rf_cf_tok
+fi
+
+export ANDROID_HOME="/opt/android-sdk"
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_PROJECTS_DIR="/z/android-projects"
+export NPM_CONFIG_PREFIX="$HOME/.npm-global"
+mkdir -p "$NPM_CONFIG_PREFIX/bin"
+export PATH="$NPM_CONFIG_PREFIX/bin:$HOME/.local/bin:$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin"
+
+[[ $- != *i* ]] && return
+
+: "${OMARCHY_PATH:=/usr/share/omarchy}"
+[[ -r "$OMARCHY_PATH/default/bash/envs" ]] && source "$OMARCHY_PATH/default/bash/envs"
+
+# Safe exec fish on non-Kitty interactive TTYs; Kitty keeps bash + pixfetch.
+if [[ -t 0 && -t 1 && -z ${NO_FISH:-} && -z ${BASH_EXECUTION_STRING:-} && ${TERM:-} != "xterm-kitty" ]] \
+  && [[ $(ps --no-header --pid=$PPID --format=comm) != "fish" ]] \
+  && command -v fish >/dev/null 2>&1; then
+  shopt -q login_shell && LOGIN_OPTION='--login' || LOGIN_OPTION=''
+  exec fish $LOGIN_OPTION
+fi
+
+[[ -r "$OMARCHY_PATH/default/bash/rc" ]] && source "$OMARCHY_PATH/default/bash/rc"
+
+export PIXFETCH_DIR="${PIXFETCH_DIR:-/z/pixel-art}"
+alias ls='ls --color=auto'
+alias grep='grep --color=auto'
+alias cx='codex --dangerously-bypass-approvals-and-sandbox'
+alias agy="$HOME/.local/bin/agy"
+alias droid="$HOME/.local/bin/droid-auto"
+
+cmatrix() {
+  printf '\e]21;transparent_background_color1=#1e2026\e\\'
+  command cmatrix "$@"
+  printf '\e]21;transparent_background_color1\e\\'
+}
+
+ds() {
+  ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic \
+    ANTHROPIC_AUTH_TOKEN=$(cat ~/.config/deepseek/api-key) \
+    ANTHROPIC_MODEL=deepseek-v4-pro \
+    ANTHROPIC_DEFAULT_OPUS_MODEL=deepseek-v4-pro \
+    ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-v4-pro \
+    ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-flash \
+    CLAUDE_CODE_SUBAGENT_MODEL=deepseek-flash \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+    claude "$@"
+}
+
+if [[ $TERM == xterm-kitty && -z ${FASTFETCH_SHOWN:-} ]] && command -v pixfetch >/dev/null; then
+  export FASTFETCH_SHOWN=1
+  __ff_art=$(pixfetch --pick)
+  __ff_cmds=0 __ff_size=$(tput cols)x$(tput lines)
+  PROMPT_COMMAND="((__ff_cmds++)); ${PROMPT_COMMAND}"
+  __ff_winch() {
+    if ((__ff_cmds > 1)); then
+      printf '\e_Ga=d,d=A\e\\'
+      trap - WINCH
+      return
+    fi
+    local size now
+    size=$(tput cols)x$(tput lines)
+    while sleep 0.06; now=$(tput cols)x$(tput lines); [[ $now != "$size" ]]; do size=$now; done
+    [[ $size != "$__ff_size" ]] || return
+    __ff_size=$size
+    PIXFETCH_ART=$__ff_art PIXFETCH_REDRAW=1 pixfetch --config "$HOME/.config/fastfetch/alexsh.jsonc"
+    ((__ff_cmds)) || return 0
+    local ps=${PS1@P}
+    printf '%s' "${ps//[$'\001\002']/}"
+  }
+  trap __ff_winch WINCH
+  PIXFETCH_ART=$__ff_art pixfetch --config "$HOME/.config/fastfetch/alexsh.jsonc"
+else
+  [[ -r "${XDG_CONFIG_HOME:-$HOME/.config}/bash/fastfetch.sh" ]] && source "${XDG_CONFIG_HOME:-$HOME/.config}/bash/fastfetch.sh"
+fi
+
+term-light() {
+  export RF_TERM_THEME=light
+  export COLORFGBG="0;15"
+  export BAT_THEME=ansi
+  export GLAMOUR_STYLE=light
+}
+
+term-dark() {
+  export RF_TERM_THEME=dark
+  export COLORFGBG="15;0"
+  export BAT_THEME="Blade Runner"
+  export GLAMOUR_STYLE=dark
+}
+
+export TRY_PATH=/zt TRY_PROJECTS="$HOME/Work"
+if command -v try &>/dev/null; then
+  try() {
+    unset -f try
+    eval "$(SHELL=/bin/bash command try init /zt)"
+    try "$@"
+  }
+fi
+
+if [[ -d "$HOME/.config/bashrc.d" ]]; then
+  for _rc in "$HOME/.config/bashrc.d"/*.sh; do
+    [[ -r "$_rc" ]] && source "$_rc"
+  done
+  unset _rc
+fi
+
+if command -v fzf >/dev/null 2>&1; then
+  export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:---reverse --height 40% --border=rounded --highlight-line}"
+  [[ -f "$HOME/.config/fzf/blade-runner.sh" ]] && source "$HOME/.config/fzf/blade-runner.sh"
+fi
+
+command -v starship >/dev/null && eval "$(starship init bash)"
+[[ -f "$HOME/.bashrc.local" ]] && source "$HOME/.bashrc.local"

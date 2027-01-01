@@ -34,6 +34,7 @@ repos:
       - id: check-merge-conflict
       - id: check-symlinks
       - id: check-json
+        exclude: (^|/)modify_|^dotfiles/packs/
       - id: check-yaml
       - id: check-toml
       - id: check-xml
@@ -51,7 +52,7 @@ repos:
         entry: markdownlint-cli2
         types: [markdown]
         # Local Agent Tree is gitignored; optional defense in depth for force-adds.
-        exclude: ^\.agents/
+        exclude: ^(\.agents|dotfiles/packs)/
 
       # Shell Quality Gate: local script discovers staged shell itself.
       - id: ravn-shell-quality

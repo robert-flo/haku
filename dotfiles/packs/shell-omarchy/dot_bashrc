@@ -1,0 +1,64 @@
+# shell-omarchy: Omarchy bash profile (no exec fish).
+export T3CODE_TELEMETRY_ENABLED=false
+export T3CODE_OTEL_SDK_DISABLED=true
+export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/.config/gh}"
+export GIT_CONFIG_GLOBAL="${GIT_CONFIG_GLOBAL:-$HOME/.config/git/config}"
+if [[ ${GH_CONFIG_DIR:-} == %h* ]]; then export GH_CONFIG_DIR="$HOME${GH_CONFIG_DIR#%h}"; fi
+if [[ ${GIT_CONFIG_GLOBAL:-} == %h* ]]; then export GIT_CONFIG_GLOBAL="$HOME${GIT_CONFIG_GLOBAL#%h}"; fi
+export OPENBOARD_STORE=/z/kaku-board/OpenBoard.sqlite
+export BROWSER=google-chrome-stable
+
+[[ -r /usr/share/omarchy/default/bash/env-bootstrap ]] && source /usr/share/omarchy/default/bash/env-bootstrap
+
+export ANDROID_HOME="/opt/android-sdk"
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_PROJECTS_DIR="/z/android-projects"
+export NPM_CONFIG_PREFIX="$HOME/.npm-global"
+mkdir -p "$NPM_CONFIG_PREFIX/bin"
+export PATH="$NPM_CONFIG_PREFIX/bin:$HOME/.local/bin:$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin"
+
+[[ $- != *i* ]] && return
+
+: "${OMARCHY_PATH:=/usr/share/omarchy}"
+[[ -r "$OMARCHY_PATH/default/bash/rc" ]] && source "$OMARCHY_PATH/default/bash/rc"
+
+alias ls='ls --color=auto'
+alias grep='grep --color=auto'
+
+term-light() {
+  export RF_TERM_THEME=light
+  export COLORFGBG="0;15"
+  export BAT_THEME=ansi
+  export GLAMOUR_STYLE=light
+}
+
+term-dark() {
+  export RF_TERM_THEME=dark
+  export COLORFGBG="15;0"
+  export BAT_THEME="Blade Runner"
+  export GLAMOUR_STYLE=dark
+}
+
+export TRY_PATH=/zt TRY_PROJECTS="$HOME/Work"
+if command -v try &>/dev/null; then
+  try() {
+    unset -f try
+    eval "$(SHELL=/bin/bash command try init /zt)"
+    try "$@"
+  }
+fi
+
+if [[ -d "$HOME/.config/bashrc.d" ]]; then
+  for _rc in "$HOME/.config/bashrc.d"/*.sh; do
+    [[ -r "$_rc" ]] && source "$_rc"
+  done
+  unset _rc
+fi
+
+if command -v fzf >/dev/null 2>&1; then
+  export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:---reverse --height 40% --border=rounded --highlight-line}"
+  [[ -f "$HOME/.config/fzf/blade-runner.sh" ]] && source "$HOME/.config/fzf/blade-runner.sh"
+fi
+
+command -v starship >/dev/null && eval "$(starship init bash)"
+[[ -f "$HOME/.bashrc.local" ]] && source "$HOME/.bashrc.local"
