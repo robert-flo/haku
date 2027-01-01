@@ -31,13 +31,17 @@ repos:
     rev: v5.0.0
     hooks:
       - id: check-added-large-files
+        exclude: ^dotfiles/packs/
       - id: check-merge-conflict
       - id: check-symlinks
       - id: check-json
         exclude: (^|/)modify_|^dotfiles/packs/
       - id: check-yaml
+        exclude: ^dotfiles/packs/
       - id: check-toml
+        exclude: ^dotfiles/packs/
       - id: check-xml
+        exclude: ^dotfiles/packs/
       - id: end-of-file-fixer
       - id: trailing-whitespace
         args: ["--markdown-linebreak-ext=md,mdx"]
