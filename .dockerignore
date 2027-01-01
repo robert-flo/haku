@@ -13,3 +13,6 @@
 !README.md
 !Makefile
 !make
+!.github
+.github/*
+!.github/scripts
