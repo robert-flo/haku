@@ -22,6 +22,7 @@ set -euo pipefail
 home="{{ .chezmoi.homeDir }}"
 user="{{ .user.name }}"
 personal_agents="{{ .user.personal_agents }}"
+has_owner_pack="{{ if has "40-owner" .packs }}true{{ else }}false{{ end }}"
 source_dir="{{ .chezmoi.sourceDir }}"
 manifest="$source_dir/.chezmoidata/mcp-servers.json"
 sync_script="$source_dir/scripts/sync-agent-mcps.py"
@@ -35,6 +36,9 @@ echo "==> [chezmoi] Sincronizando MCPs declarados para $user..."
 sync_args=(--manifest "$manifest" --home "$home" --user "$user")
 if [[ "$personal_agents" == "true" ]]; then
   sync_args+=(--group personal-agents)
+fi
+if [[ "$has_owner_pack" == "true" ]]; then
+  sync_args+=(--group owner)
 fi
 python3 "$sync_script" "${sync_args[@]}"
 

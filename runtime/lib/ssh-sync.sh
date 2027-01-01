@@ -11,10 +11,16 @@ _ssh_sync_is_forbidden_user() {
   local d=""
 
   case "$user" in
-    root | "$INVOKING_USER" | guest | sandbox | *-test | *-upstream)
+    root | "$INVOKING_USER" | *-test)
       return 0
       ;;
   esac
+  if [[ -n ${HAKU_CONFIG:-} ]] && jq -e --arg u "$user" '
+    (.profiles.users[$u] // null) as $uobj |
+    ($uobj != null) and (($uobj.disposable // false) == true or (($uobj.amnesic // "") != ""))
+  ' <<< "$HAKU_CONFIG" > /dev/null 2>&1; then
+    return 0
+  fi
   for d in "${DISPOSABLE_USERS[@]:-}"; do
     if [[ -n $d && $user == "$d" ]]; then
       return 0

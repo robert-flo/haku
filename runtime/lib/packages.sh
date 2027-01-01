@@ -77,6 +77,10 @@ _pkgs_reconcile_pacman() {
     fi
   done < <(jq -r '.packages.official[]?, .packages.personal[]?' "$manifest")
 
+  if [[ ${DRY_RUN:-false} != "true" ]]; then
+    _pkgs_pacman_root -Sy --noconfirm > /dev/null
+  fi
+
   if _pkgs_pacman -Qu herdr > /dev/null 2>&1; then
     missing+=("herdr")
   fi
@@ -146,7 +150,7 @@ _pkgs_ensure_java21() {
   if [[ ${DRY_RUN:-false} == "true" ]]; then
     return 0
   fi
-  _pkgs_archlinux_java_root set java-21-openjdk 2> /dev/null || true
+  _pkgs_archlinux_java_root set java-21-openjdk
 }
 
 _pkgs_ensure_wallpapers() {
@@ -166,13 +170,13 @@ _pkgs_ensure_wallpapers() {
 
   if [[ -n ${PACKAGES_GIT_BIN:-} ]]; then
     mkdir -p "$dir"
-    _pkgs_git_root clone --depth 1 "$repo" "$dir" || true
+    _pkgs_git_root clone --depth 1 "$repo" "$dir"
   else
-    as_root mkdir -p "$dir" 2> /dev/null || true
-    _pkgs_git_root clone --depth 1 "$repo" "$dir" || true
-    as_root chgrp -R wheel "$dir" 2> /dev/null || true
-    as_root chmod -R g+rwX "$dir" 2> /dev/null || true
-    as_root chmod g+s "$dir" 2> /dev/null || true
+    as_root mkdir -p "$dir"
+    _pkgs_git_root clone --depth 1 "$repo" "$dir"
+    as_root chgrp -R wheel "$dir"
+    as_root chmod -R g+rwX "$dir"
+    as_root chmod g+s "$dir"
   fi
 }
 

@@ -338,12 +338,16 @@ _sysex_install_tools_and_units() {
       log_change "[CAMBIO] Habilitando rf-night-shutdown.service (boot)..."
       CHANGES=$((CHANGES + 1))
       if [[ ${DRY_RUN:-false} != "true" ]]; then
-        _sysex_systemctl enable rf-night-shutdown.service 2> /dev/null || true
+        _sysex_systemctl enable rf-night-shutdown.service
       fi
     fi
   fi
 
   for unit in "${timers[@]}"; do
+    list_out="$(_sysex_systemctl list-unit-files "$unit" --no-legend 2> /dev/null || true)"
+    if [[ $list_out != "${unit}"* ]]; then
+      continue
+    fi
     if _sysex_systemctl is-enabled --quiet "$unit" 2> /dev/null &&
       _sysex_systemctl is-active --quiet "$unit" 2> /dev/null; then
       continue
@@ -351,17 +355,19 @@ _sysex_install_tools_and_units() {
     log_change "[CAMBIO] Habilitando e iniciando ${unit}..."
     CHANGES=$((CHANGES + 1))
     if [[ ${DRY_RUN:-false} != "true" ]]; then
-      _sysex_systemctl enable --now "$unit" 2> /dev/null || true
+      _sysex_systemctl enable --now "$unit"
     fi
   done
 
   # Arranque inmediato de rf-gsr-block y verificación en caliente de ventana nocturna.
   if [[ ${DRY_RUN:-false} != "true" ]]; then
-    if [[ -n ${SYSTEM_EXTRAS_SYSTEMCTL:-} || -x "${root}/usr/bin/rf-gsr-block" ]]; then
-      _sysex_systemctl start rf-gsr-block.service 2> /dev/null || true
+    list_out="$(_sysex_systemctl list-unit-files rf-gsr-block.service --no-legend 2> /dev/null || true)"
+    if [[ $list_out == rf-gsr-block.service* ]] && [[ -n ${SYSTEM_EXTRAS_SYSTEMCTL:-} || -x "${root}/usr/bin/rf-gsr-block" ]]; then
+      _sysex_systemctl start rf-gsr-block.service
     fi
-    if [[ -n ${SYSTEM_EXTRAS_SYSTEMCTL:-} || -x "${root}/usr/bin/rf-night-shutdown" ]]; then
-      _sysex_systemctl start rf-night-shutdown.service 2> /dev/null || true
+    list_out="$(_sysex_systemctl list-unit-files rf-night-shutdown.service --no-legend 2> /dev/null || true)"
+    if [[ $list_out == rf-night-shutdown.service* ]] && [[ -n ${SYSTEM_EXTRAS_SYSTEMCTL:-} || -x "${root}/usr/bin/rf-night-shutdown" ]]; then
+      _sysex_systemctl start rf-night-shutdown.service
     fi
   fi
 }

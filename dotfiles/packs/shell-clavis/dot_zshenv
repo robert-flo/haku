@@ -3,9 +3,6 @@
 export T3CODE_TELEMETRY_ENABLED=false
 export T3CODE_OTEL_SDK_DISABLED=true
 
-# KakuBoard: almacén SQLite compartido multi-usuario en cualquier zsh.
-export OPENBOARD_STORE=/z/kaku-board/OpenBoard.sqlite
-
 # Navegador por defecto (Google Chrome estable). Coincide con Exec= de google-chrome.desktop.
 export BROWSER=google-chrome-stable
 
