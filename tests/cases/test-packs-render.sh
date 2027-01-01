@@ -88,16 +88,16 @@ for hook in "$REPO_ROOT"/dotfiles/packs/*/run_*; do
     continue
   fi
 
-  missing=0
+  has_missing=0
   while IFS= read -r rel; do
     [[ -n $rel ]] || continue
     if [[ ! -e "$pack_dir/$rel" ]]; then
       echo "[FAIL] [hook-path] $pack_name/$hook_name missing $rel" >&2
-      missing=1
+      has_missing=1
     fi
   done < <(grep -oE "${pack_dir}/[A-Za-z0-9_./-]+" "$rendered" | sed "s|^${pack_dir}/||" | sort -u || true)
 
-  if ((missing == 0)); then
+  if ((has_missing == 0)); then
     PASS=$((PASS + 1))
   else
     FAIL=$((FAIL + 1))
