@@ -22,22 +22,22 @@ DEFAULT_BROWSER="/opt/google/chrome/chrome"
 
 if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
   C_BOLD=$'\033[1m'
-                     C_BLUE=$'\033[34m'
-                                         C_CYAN=$'\033[36m'
-                                                             C_GREEN=$'\033[32m'
+  C_BLUE=$'\033[34m'
+  C_CYAN=$'\033[36m'
+  C_GREEN=$'\033[32m'
   C_YELLOW=$'\033[33m'
-                        C_RED=$'\033[31m'
-                                           C_DIM=$'\033[2m'
-                                                             C_RST=$'\033[0m'
+  C_RED=$'\033[31m'
+  C_DIM=$'\033[2m'
+  C_RST=$'\033[0m'
 else
   C_BOLD=""
-             C_BLUE=""
-                        C_CYAN=""
-                                   C_GREEN=""
-                                               C_YELLOW=""
-                                                            C_RED=""
-                                                                      C_DIM=""
-                                                                                C_RST=""
+  C_BLUE=""
+  C_CYAN=""
+  C_GREEN=""
+  C_YELLOW=""
+  C_RED=""
+  C_DIM=""
+  C_RST=""
 fi
 
 usage() {
@@ -76,7 +76,8 @@ EOF
 }
 
 die() {
-        printf '%s\n' "${C_RED}error:${C_RST} $*" >&2; exit 1
+  printf '%s\n' "${C_RED}error:${C_RST} $*" >&2
+  exit 1
 }
 
 MODE="run"
@@ -96,76 +97,92 @@ STARTUP_TIMEOUT=20
 JSON_OUT=0
 
 if [[ "${1:-}" == "run" || "${1:-}" == "check-flags" || "${1:-}" == "process-model" ]]; then
-  MODE="$1"; shift
+  MODE="$1"
+  shift
 fi
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -b | --browser)
-                  [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                                BROWSER="$2"; shift 2
-                                                                                      ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      BROWSER="$2"
+      shift 2
+      ;;
     -f | --flags-file)
-                     [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                                   FLAGS_FILE="$2"; shift 2
-                                                                                            ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      FLAGS_FILE="$2"
+      shift 2
+      ;;
     -F | --flag)
-               [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                             EXTRA_FLAGS+=("$2"); shift 2
-                                                                                          ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      EXTRA_FLAGS+=("$2")
+      shift 2
+      ;;
     -l | --label)
-                [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                              LABEL="$2"; shift 2
-                                                                                  ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      LABEL="$2"
+      shift 2
+      ;;
     -c | --codecs)
-                 [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                               CODECS="$2"; shift 2
-                                                                                    ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      CODECS="$2"
+      shift 2
+      ;;
     -u | --youtube)
-                  [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                                YOUTUBE_URL="$2"; shift 2
-                                                                                          ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      YOUTUBE_URL="$2"
+      shift 2
+      ;;
     -i | --inject)
-                 [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                               INJECT_JS="$2"; shift 2
-                                                                                       ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      INJECT_JS="$2"
+      shift 2
+      ;;
     -s | --seconds)
-                  [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                                SECONDS_MEASURE="$2"; shift 2
-                                                                                              ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      SECONDS_MEASURE="$2"
+      shift 2
+      ;;
     -n | --windows)
-                  [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                                WINDOWS="$2"; shift 2
-                                                                                      ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      WINDOWS="$2"
+      shift 2
+      ;;
     -w | --warmup)
-                 [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                               WARMUP="$2"; shift 2
-                                                                                    ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      WARMUP="$2"
+      shift 2
+      ;;
     --no-video)
-                DO_VIDEO=0; shift
-                                  ;;
+      DO_VIDEO=0
+      shift
+      ;;
     --no-typing)
-                 DO_TYPING=0; shift
-                                    ;;
+      DO_TYPING=0
+      shift
+      ;;
     --startup-timeout)
-                       [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                                     STARTUP_TIMEOUT="$2"; shift 2
-                                                                                                   ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      STARTUP_TIMEOUT="$2"
+      shift 2
+      ;;
     --json)
-            JSON_OUT=1; shift
-                              ;;
+      JSON_OUT=1
+      shift
+      ;;
     -h | --help)
-               usage; exit 0
-                             ;;
+      usage
+      exit 0
+      ;;
     *)
-       usage >&2
-                  die "opción desconocida: $1"
-                                                ;;
+      usage >&2
+      die "opción desconocida: $1"
+      ;;
   esac
 done
 
 [[ "$SECONDS_MEASURE" =~ ^[0-9]+$ && "$WINDOWS" =~ ^[1-9][0-9]*$ && "$WARMUP" =~ ^[0-9]+$ && "$STARTUP_TIMEOUT" =~ ^[0-9]+$ ]] ||
-     die "--seconds, --windows, --warmup y --startup-timeout deben ser enteros (windows >= 1)"
+  die "--seconds, --windows, --warmup y --startup-timeout deben ser enteros (windows >= 1)"
 [[ -x "$BROWSER" ]] || die "no existe o no es ejecutable el binario: $BROWSER"
 [[ -z "$FLAGS_FILE" || -f "$FLAGS_FILE" ]] || die "no existe el archivo de flags: $FLAGS_FILE"
 [[ -z "$INJECT_JS" || -f "$INJECT_JS" ]] || die "no existe el archivo a inyectar: $INJECT_JS"
@@ -211,23 +228,23 @@ cmd_check_flags() {
     case "$tok" in
       --enable-features=* | --disable-features=* | --enable-blink-features=* | --disable-blink-features=*)
         name="${tok%%=*}"
-                           vals="${tok#*=}"
+        vals="${tok#*=}"
         IFS=',' read -ra feats <<< "$vals"
         for feat in "${feats[@]}"; do
           feat="${feat%%:*}"
           if binary_has "$feat" "k?"; then status="OK     "; else
-                                                                  status="MISSING"
-                                                                                    missing=$((missing + 1))
+            status="MISSING"
+            missing=$((missing + 1))
           fi
           printf '  %s %s %s\n' "$status" "$name" "$feat"
         done
         ;;
       --*)
         name="${tok#--}"
-                          name="${name%%=*}"
+        name="${name%%=*}"
         if binary_has "$name"; then status="OK     "; else
-                                                           status="MISSING"
-                                                                             missing=$((missing + 1))
+          status="MISSING"
+          missing=$((missing + 1))
         fi
         printf '  %s switch %s\n' "$status" "--$name"
         ;;
@@ -278,8 +295,8 @@ free_port() { python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",
 HTTP_PID=""
 stop_http() {
   [[ -z "$HTTP_PID" ]] || {
-                            kill "$HTTP_PID" 2> /dev/null || true
-                                                                   wait "$HTTP_PID" 2> /dev/null || true
+    kill "$HTTP_PID" 2> /dev/null || true
+    wait "$HTTP_PID" 2> /dev/null || true
   }
   HTTP_PID=""
 }
@@ -312,13 +329,13 @@ make_assets() {
     [[ "$DO_VIDEO" -eq 1 ]] || break
     case "$c" in
       h264) ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1920x1080:rate=30 -t 10 \
-              -c:v libx264 -preset veryfast -profile:v high -pix_fmt yuv420p -g 60 "$WORK/h264.mp4" ;;
+        -c:v libx264 -preset veryfast -profile:v high -pix_fmt yuv420p -g 60 "$WORK/h264.mp4" ;;
       vp9) ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1920x1080:rate=30 -t 10 \
-              -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -row-mt 1 -pix_fmt yuv420p "$WORK/vp9.webm" ;;
+        -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -row-mt 1 -pix_fmt yuv420p "$WORK/vp9.webm" ;;
       *) die "códec desconocido: $c (usá h264, vp9)" ;;
     esac
     local ext="mp4"
-                     [[ "$c" == "vp9" ]] && ext="webm"
+    [[ "$c" == "vp9" ]] && ext="webm"
     printf '<title>bench-video</title><body style="margin:0"><video id=v src="%s.%s" autoplay muted loop style="width:100%%"></video>\n' \
       "$c" "$ext" > "$WORK/$c.html"
   done
@@ -347,10 +364,10 @@ run_video() {
   [[ -z "$YOUTUBE_URL" ]] || clips+=(youtube)
   for c in "${clips[@]}"; do
     url="file://$WORK/$c.html"
-                                extra=()
+    extra=()
     if [[ "$c" == "youtube" ]]; then
       url="$YOUTUBE_URL"
-                          extra=(--youtube)
+      extra=(--youtube)
       [[ -z "$INJECT_JS" ]] || extra+=(--inject "$INJECT_JS")
     fi
     log "${C_CYAN}video $c${C_RST}: ${WINDOWS} ventanas de ${SECONDS_MEASURE}s tras ${WARMUP}s de calentamiento..."
@@ -361,8 +378,8 @@ run_video() {
     fi
     result="$(python3 "$PROBE" video --port "$PORT" --profile "$PROFILE" --url "$url" \
       --warmup "$WARMUP" --seconds "$SECONDS_MEASURE" --windows "$WINDOWS" "${extra[@]}")" || {
-                                                                                                OVERALL_OK=0
-                                                                                                              result='{"error":"probe falló"}'
+        OVERALL_OK=0
+        result='{"error":"probe falló"}'
       }
     STABLE_JSON="$(python3 "$PROBE" stable --port "$PORT" 2> /dev/null || echo '{"responsive":false,"gpu_process":false}')"
     stop_browser
@@ -375,8 +392,8 @@ run_typing() {
   launch_browser "file://$WORK/typing.html"
   ensure_version
   TYPING_JSON="$(python3 "$PROBE" typing --port "$PORT" --url typing.html)" || {
-                                                                                 OVERALL_OK=0
-                                                                                               TYPING_JSON='{"error":"probe falló"}'
+    OVERALL_OK=0
+    TYPING_JSON='{"error":"probe falló"}'
   }
   stop_browser
 }

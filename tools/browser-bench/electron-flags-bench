@@ -48,7 +48,8 @@ EOF
 }
 
 die() {
-        printf 'error: %s\n' "$*" >&2; exit 1
+  printf 'error: %s\n' "$*" >&2
+  exit 1
 }
 log() { printf '%s\n' "$*" >&2; }
 
@@ -57,57 +58,69 @@ FLAGS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -a | --app)
-              [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                            APP="$2"; shift 2
-                                                                              ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      APP="$2"
+      shift 2
+      ;;
     -f | --flags-file)
-                     [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                                   FLAGS_FILE="$2"; shift 2
-                                                                                            ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      FLAGS_FILE="$2"
+      shift 2
+      ;;
     -F | --flag)
-               [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                             FLAGS+=("$2"); shift 2
-                                                                                    ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      FLAGS+=("$2")
+      shift 2
+      ;;
     -l | --label)
-                [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                              LABEL="$2"; shift 2
-                                                                                  ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      LABEL="$2"
+      shift 2
+      ;;
     --no-env-hint)
-                   NO_ENV_HINT=1; shift
-                                        ;;
+      NO_ENV_HINT=1
+      shift
+      ;;
     --typing)
-              DO_TYPING=1; shift
-                                 ;;
+      DO_TYPING=1
+      shift
+      ;;
     --cpu)
-           DO_CPU=1; shift
-                           ;;
+      DO_CPU=1
+      shift
+      ;;
     --load)
-            LOAD=1; shift
-                          ;;
+      LOAD=1
+      shift
+      ;;
     -s | --seconds)
-                  [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                                SECONDS_MEASURE="$2"; shift 2
-                                                                                              ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      SECONDS_MEASURE="$2"
+      shift 2
+      ;;
     -n | --windows)
-                  [[ $# -ge 2 ]] || die "$1 requiere un valor"
-                                                                WINDOWS="$2"; shift 2
-                                                                                      ;;
+      [[ $# -ge 2 ]] || die "$1 requiere un valor"
+      WINDOWS="$2"
+      shift 2
+      ;;
     --json)
-            JSON_OUT=1; shift
-                              ;;
+      JSON_OUT=1
+      shift
+      ;;
     -h | --help)
-               usage; exit 0
-                             ;;
+      usage
+      exit 0
+      ;;
     *)
-       usage >&2
-                  die "opción desconocida: $1"
-                                                ;;
+      usage >&2
+      die "opción desconocida: $1"
+      ;;
   esac
 done
 
 [[ -n "$APP" ]] || {
-                     usage >&2
-                                die "falta -a/--app"
+  usage >&2
+  die "falta -a/--app"
 }
 [[ "$SECONDS_MEASURE" =~ ^[0-9]+$ && "$WINDOWS" =~ ^[1-9][0-9]*$ ]] || die "--seconds y --windows deben ser enteros (windows >= 1)"
 [[ -z "$FLAGS_FILE" || -f "$FLAGS_FILE" ]] || die "no existe el archivo de flags: $FLAGS_FILE"
@@ -115,25 +128,25 @@ done
 # app -> wrapper real, archivo de flags que lee, pista de título de ventana
 case "$APP" in
   code)
-        WRAPPER=/usr/bin/code
-                               CONF=code-flags.conf
-                                                     TITLE=typing.txt
-                                                                      ;;
+    WRAPPER=/usr/bin/code
+    CONF=code-flags.conf
+    TITLE=typing.txt
+    ;;
   antigravity-ide)
-                   WRAPPER=/usr/bin/antigravity-ide
-                                                     CONF=antigravity-ide-flags.conf
-                                                                                      TITLE=typing.txt
-                                                                                                       ;;
+    WRAPPER=/usr/bin/antigravity-ide
+    CONF=antigravity-ide-flags.conf
+    TITLE=typing.txt
+    ;;
   electron)
-            WRAPPER=/usr/bin/electron
-                                       CONF=electron-flags.conf
-                                                                 TITLE=bench-typing
-                                                                                    ;;
+    WRAPPER=/usr/bin/electron
+    CONF=electron-flags.conf
+    TITLE=bench-typing
+    ;;
   spotify)
-           WRAPPER=/usr/bin/spotify
-                                     CONF=spotify-flags.conf
-                                                              TITLE=Spotify
-                                                                            ;;
+    WRAPPER=/usr/bin/spotify
+    CONF=spotify-flags.conf
+    TITLE=Spotify
+    ;;
   *) die "app desconocida: $APP (usá code, antigravity-ide, electron o spotify)" ;;
 esac
 WRAPPER="${ELECTRON_BENCH_WRAPPER:-$WRAPPER}" # solo para las pruebas con una app falsa
@@ -178,8 +191,8 @@ stop_app() {
   LEADER=""
 }
 cleanup() {
-            stop_app
-                      rm -rf "$WORK"
+  stop_app
+  rm -rf "$WORK"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -204,7 +217,7 @@ case "$APP" in
     : > "$WORK/typing.txt"
     ARGS+=(--extensions-dir="$WORK/ext" --disable-extensions --disable-workspace-trust --skip-welcome --skip-release-notes
       --new-window "$WORK/typing.txt")
-                                       ;;
+    ;;
   electron)
     mkdir -p "$WORK/app"
     printf '%s\n' '{"name":"bench","main":"main.js"}' > "$WORK/app/package.json"
@@ -213,7 +226,7 @@ case "$APP" in
       "app.on('window-all-closed',()=>app.quit());" > "$WORK/app/main.js"
     printf '%s\n' '<title>bench-typing</title>' '<input id=t autofocus style="font-size:40px;width:90%">' > "$WORK/app/typing.html"
     ARGS=("$WORK/app" "--remote-debugging-port=$PORT")
-                                                       ;;
+    ;;
   spotify) ;;
 esac
 
@@ -226,8 +239,8 @@ log "lanzando $WRAPPER con flags: ${EXPECTED:-(ninguno)}"
 # shellcheck disable=SC2016
 setsid bash -c 'echo "$$" > "$0"; exec "$@"' "$WORK/leader.pid" "${ENV_CMD[@]}" "$WRAPPER" "${ARGS[@]}" > "$WORK/app.log" 2>&1 &
 for _ in $(seq 1 20); do
-                         [[ -s "$WORK/leader.pid" ]] && break
-                                                               sleep 0.1
+  [[ -s "$WORK/leader.pid" ]] && break
+  sleep 0.1
 done
 LEADER="$(cat "$WORK/leader.pid" 2> /dev/null || true)"
 [[ -n "$LEADER" ]] || die "no se pudo lanzar la app"
