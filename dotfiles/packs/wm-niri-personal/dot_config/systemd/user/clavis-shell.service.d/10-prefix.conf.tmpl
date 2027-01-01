@@ -1,0 +1,5 @@
+{{- if ne .shell.prefix "/usr" -}}
+[Service]
+Environment="QML2_IMPORT_PATH={{ .shell.prefix }}/lib/qt6/qml:/usr/lib/qt6/qml"
+Environment="XDG_CONFIG_DIRS={{ .shell.prefix }}/share:/etc/xdg"
+{{- end -}}
