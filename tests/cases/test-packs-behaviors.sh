@@ -92,11 +92,14 @@ assert_ok "elio config apunta a /z/haku y no a /z/rf-dotfiles" \
 assert_ok "wm-niri-personal posee rf-perf-mode, rf-perf-guard.timer y orbit-items.toml" \
   bash -c 'test -f "$1/dot_local/bin/executable_rf-perf-mode" && test -f "$1/dot_config/systemd/user/rf-perf-guard.timer" && test -f "$1/dot_config/noctalia/tools/orbit-items.toml"' \
   _ "$REPO_ROOT/dotfiles/packs/wm-niri-personal"
-assert_ok "shell-clavis no acopla drop-ins de 00-core, 10-cli ni 20-agents" \
-  bash -c 'test ! -e "$1/dot_config/fish/conf.d/agy.fish" && test ! -e "$1/dot_config/fish/conf.d/npm-prefix.fish" && test ! -e "$1/dot_config/fish/conf.d/atuin.fish" && test ! -e "$1/dot_config/fish/functions/yazi.fish"' \
+assert_ok "00-core no toca fish (solo mantiene environment.d/15-npm-prefix.conf.tmpl)" \
+  bash -c 'test -z "$(find "$1/00-core" -path "*/fish/*")" && test -f "$1/00-core/dot_config/environment.d/15-npm-prefix.conf.tmpl"' \
+  _ "$REPO_ROOT/dotfiles/packs"
+assert_ok "shell-clavis posee npm-prefix.fish y no acopla drop-ins de 10-cli ni 20-agents" \
+  bash -c 'test -f "$1/dot_config/fish/conf.d/npm-prefix.fish" && test ! -e "$1/dot_config/fish/conf.d/agy.fish" && test ! -e "$1/dot_config/fish/conf.d/atuin.fish" && test ! -e "$1/dot_config/fish/functions/yazi.fish"' \
   _ "$REPO_ROOT/dotfiles/packs/shell-clavis"
-assert_ok "drop-ins desacoplados viven en 00-core, 10-cli y 20-agents" \
-  bash -c 'test -f "$1/00-core/dot_config/fish/conf.d/npm-prefix.fish" && test -f "$1/10-cli/dot_config/fish/conf.d/atuin.fish" && test -f "$1/10-cli/dot_config/fish/functions/yazi.fish" && test -f "$1/20-agents/dot_config/fish/conf.d/agy.fish"' \
+assert_ok "drop-ins desacoplados viven en 10-cli y 20-agents" \
+  bash -c 'test -f "$1/10-cli/dot_config/fish/conf.d/atuin.fish" && test -f "$1/10-cli/dot_config/fish/functions/yazi.fish" && test -f "$1/20-agents/dot_config/fish/conf.d/agy.fish"' \
   _ "$REPO_ROOT/dotfiles/packs"
 assert_ok "10-cli ya no contiene rf-perf-mode ni clavis-fish-theme" \
   bash -c 'test ! -e "$1/dot_local/bin/executable_rf-perf-mode" && test ! -e "$1/dot_local/share/clavis-fish-theme" && test ! -e "$1/dot_local/share/statindet-niri"' \
