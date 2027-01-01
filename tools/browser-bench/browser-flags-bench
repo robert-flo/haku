@@ -376,11 +376,11 @@ run_video() {
     if [[ "$GPU_JSON" == "{}" ]]; then
       GPU_JSON="$(python3 "$PROBE" gpu --port "$PORT")"
     fi
-    result="$(python3 "$PROBE" video --port "$PORT" --profile "$PROFILE" --url "$url" \
-      --warmup "$WARMUP" --seconds "$SECONDS_MEASURE" --windows "$WINDOWS" "${extra[@]}")" || {
-        OVERALL_OK=0
-        result='{"error":"probe falló"}'
-      }
+    if ! result="$(python3 "$PROBE" video --port "$PORT" --profile "$PROFILE" --url "$url" \
+      --warmup "$WARMUP" --seconds "$SECONDS_MEASURE" --windows "$WINDOWS" "${extra[@]}")"; then
+      OVERALL_OK=0
+      result='{"error":"probe falló"}'
+    fi
     STABLE_JSON="$(python3 "$PROBE" stable --port "$PORT" 2> /dev/null || echo '{"responsive":false,"gpu_process":false}')"
     stop_browser
     VIDEO_JSON="$(jq -c --arg c "$c" --argjson r "$result" --argjson s "$STABLE_JSON" '. + {($c): ($r + {responsive_after: $s.responsive})}' <<< "$VIDEO_JSON")"
