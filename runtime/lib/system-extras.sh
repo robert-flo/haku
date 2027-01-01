@@ -201,16 +201,11 @@ _sysex_systemctl() {
 _sysex_install_tools_and_units() {
   local root="" assets_dir="" bin="" unit="" prev_changes=0
   local -a bins=(
-    yt-audio yt-audio-playlist yt-video yt-video-playlist yt-x
-    omarchy-personal-update rf-night-shutdown rf-gsr-block
+    omarchy-personal-update rf-gsr-block
   )
   local -a units=(
     omarchy-personal-update.service omarchy-personal-update.timer
     rf-gsr-block.service rf-gsr-block.timer
-    rf-night-shutdown.service rf-night-shutdown.timer
-    rf-night-guard.timer
-    rf-night-warn15.service rf-night-warn15.timer
-    rf-night-warn5.service rf-night-warn5.timer
   )
   local -a timers=(
     omarchy-personal-update.timer
@@ -225,7 +220,6 @@ _sysex_install_tools_and_units() {
   assets_dir="${HAKU_ROOT}/assets/system-extras"
   [[ -d $assets_dir ]] || return 0
 
-  _sysex_install_file "${assets_dir}/yt-common.sh" "${root}/usr/local/lib/yt-tools/yt-common.sh" 644
   for bin in "${bins[@]}"; do
     _sysex_install_file "${assets_dir}/${bin}" "${root}/usr/local/bin/${bin}" 755
   done
