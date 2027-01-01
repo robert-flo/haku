@@ -102,5 +102,39 @@ show_out="$(packs_show all)"
 assert_ok "packs_show lista hypr-upstream" grep -q "hypr-upstream" <<< "$show_out"
 assert_ok "packs_show lista Clavis Hyprland" grep -q "Clavis Hyprland" <<< "$show_out"
 
+# 6. Daily multi-pack helpers: managed, status, lose, diff, safe, single-pack apply, morning
+managed_out="$(packs_managed hypr-upstream)"
+assert_ok "packs_managed incluye [00-core] .config/demo/core.conf" grep -Fq "[00-core] .config/demo/core.conf" <<< "$managed_out"
+assert_ok "packs_managed incluye [wm-hypr-clavis] .config/hypr/prefix.conf" grep -Fq "[wm-hypr-clavis] .config/hypr/prefix.conf" <<< "$managed_out"
+
+assert_ok "packs_lose devuelve 0 cuando no hay drift local" packs_lose hypr-upstream
+
+# Introduce local drift on a managed file
+printf 'core=modified_locally\n' > "$HOME/.config/demo/core.conf"
+status_out="$(packs_status hypr-upstream)"
+assert_ok "packs_status detecta drift en [00-core]" grep -Fq "[00-core]" <<< "$status_out"
+
+diff_out="$(packs_diff hypr-upstream 00-core)"
+assert_ok "packs_diff muestra cambio local en 00-core" grep -Fq "modified_locally" <<< "$diff_out"
+
+rc=0
+lose_out="$(packs_lose hypr-upstream 2>&1)" || rc=$?
+assert_eq "packs_lose devuelve 1 cuando un archivo local se pisaría" "1" "$rc"
+assert_ok "packs_lose reporta [00-core] .config/demo/core.conf" grep -Fq "[00-core] .config/demo/core.conf" <<< "$lose_out"
+
+rc=0
+packs_safe_apply hypr-upstream > /dev/null 2>&1 || rc=$?
+assert_eq "packs_safe_apply aborta con drift local" "1" "$rc"
+assert_ok "packs_safe_apply no sobrescribió edición local" grep -Fq "modified_locally" "$HOME/.config/demo/core.conf"
+
+# Single-pack apply with --force overwrites cleanly
+assert_ok "packs_apply_selected aplica solo 00-core con --force" packs_apply_selected hypr-upstream 00-core
+assert_ok "packs_apply_selected restauró core=ok" grep -Fxq "core=ok" "$HOME/.config/demo/core.conf"
+assert_ok "packs_safe_apply pasa cuando lose está vacío" packs_safe_apply hypr-upstream
+
+morning_out="$(DRY_RUN=true packs_morning hypr-upstream "$REPO_ROOT")"
+assert_ok "packs_morning reporta user hypr-upstream" grep -Fq "user:    hypr-upstream" <<< "$morning_out"
+assert_ok "packs_morning reporta packs activos" grep -Fq "packs:" <<< "$morning_out"
+
 echo "Resumen test-packs: ${PASS} OK, ${FAIL} FAIL"
 ((FAIL == 0))
