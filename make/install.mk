@@ -106,7 +106,7 @@ regen-user: ## Regenerate USER=<u> home via workstation-regen-user
 	SKIP_BUILDS="$(SKIP_BUILDS)" \
 	"$(CURDIR)/runtime/scripts/regen.sh" "$(USER)"
 
-# Regenerate all disposable users configured in workstation.yaml.
+# Regenerate all disposable users configured in profiles.yaml.
 # Usage: make regen-test-users [DRY_RUN=1] [SKIP_BUILDS=1]
 regen-test-users: ## Regenerate disposable_users batch via workstation-regen-user
 	@DRY_RUN="$(if $(filter 1 true,$(DRY_RUN)),true,false)" \

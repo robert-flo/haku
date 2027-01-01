@@ -42,7 +42,7 @@ cat > "$tmp/webapps.json" <<'ENDJSON'
 ENDJSON
 
 profile=""
-# 1. La fuente de verdad del perfil es profiles.ini (asi lo provisiona rf-dotfiles / Zen 1.25b).
+# 1. La fuente de verdad del perfil es profiles.ini (asi lo provisiona haku / Zen 1.25b).
 if [[ -f "$RF_ZEN_HOME/profiles.ini" ]]; then
   ruta="$(python3 - "$RF_ZEN_HOME/profiles.ini" "$RF_ZEN_HOME" <<'PYINI'
 import configparser
