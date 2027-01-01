@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Evaluates whether a CI run can use the fast-path dev -> main promotion gate
-# or must execute the full 3-job validation suite.
+# Evaluates whether a CI run can use the fast-path promotion gate or must
+# execute the full 3-job validation suite.
 
 set -Eeuo pipefail
 
@@ -45,7 +45,7 @@ emit_result() {
       printf '| Run full suite | %s |\n' "$run_full"
       printf '| Reason | %s |\n' "$reason"
       if [[ -n $verified_run_id ]]; then
-        printf '| Verified dev run | %s (%s) |\n' "$verified_run_id" "$verified_sha"
+        printf '| Verified run | %s (%s) |\n' "$verified_run_id" "$verified_sha"
       fi
       printf '\n'
     } >> "$GITHUB_STEP_SUMMARY"
@@ -64,7 +64,7 @@ is_fast_path_eligible() {
     return 0
   fi
 
-  if [[ $event_name == "push" && $ref == "refs/heads/main" ]]; then
+  if [[ $event_name == "push" && ($ref == "refs/heads/main" || $ref == "refs/heads/dev") ]]; then
     return 0
   fi
 
@@ -77,7 +77,6 @@ explain_full_reason() {
   local head_ref="${HEAD_REF:-}"
   local head_repo="${HEAD_REPO:-}"
   local repository="${GITHUB_REPOSITORY:-}"
-  local ref="${GITHUB_REF:-}"
 
   if [[ $event_name == "pull_request" ]]; then
     if [[ $base_ref == "dev" ]]; then
@@ -89,11 +88,6 @@ explain_full_reason() {
     else
       printf 'PR targeting %s requires full CI' "${base_ref:-unknown}"
     fi
-    return 0
-  fi
-
-  if [[ $event_name == "push" && $ref == "refs/heads/dev" ]]; then
-    printf 'Push to dev requires full CI'
     return 0
   fi
 
@@ -122,7 +116,7 @@ has_all_required_jobs() {
   return 0
 }
 
-find_verified_dev_run() {
+find_verified_run() {
   local repository="$1"
   local target_tree="$2"
   local runs_json=""
@@ -133,14 +127,14 @@ find_verified_dev_run() {
   local jobs_json=""
 
   runs_json=$(gh api \
-    "repos/${repository}/actions/workflows/${WORKFLOW_FILE}/runs?branch=dev&status=completed&per_page=20" \
+    "repos/${repository}/actions/workflows/${WORKFLOW_FILE}/runs?status=completed&per_page=50" \
     2> /dev/null || true)
   if [[ -z $runs_json ]]; then
     return 1
   fi
 
-  candidates=$(jq -r \
-    '.workflow_runs[]? | select(.conclusion == "success" and .event != "pull_request") | "\(.id)\t\(.head_sha)"' \
+  candidates=$(jq -r --arg repo "$repository" \
+    '.workflow_runs[]? | select(.conclusion == "success" and (.head_repository.full_name // "") == $repo) | "\(.id)\t\(.head_sha)"' \
     <<< "$runs_json" 2> /dev/null || true)
   if [[ -z $candidates ]]; then
     return 1
@@ -193,13 +187,13 @@ main() {
     return 0
   fi
 
-  verified=$(find_verified_dev_run "$repository" "$target_tree" || true)
+  verified=$(find_verified_run "$repository" "$target_tree" || true)
   if [[ -n $verified ]]; then
     IFS=$'\t' read -r verified_run_id verified_sha <<< "$verified"
     emit_result \
       "false" \
       "fast-promotion" \
-      "Verified green full CI run ${verified_run_id} on dev for tree ${target_tree}" \
+      "Verified green full CI run ${verified_run_id} in ${repository} for tree ${target_tree}" \
       "$verified_run_id" \
       "$verified_sha"
     return 0
@@ -208,7 +202,7 @@ main() {
   emit_result \
     "true" \
     "full" \
-    "No completed green full CI run found on dev for tree ${target_tree}; running full CI"
+    "No completed green full CI run found in ${repository} for tree ${target_tree}; running full CI"
 }
 
 main "$@"

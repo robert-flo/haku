@@ -16,7 +16,7 @@ auxiliary branch/worktree → pull request → dev → pull request (dev → mai
 
 - Make changes on an auxiliary branch and open a pull request into `dev`.
 - An auxiliary branch may have many commits. Keep it linear.
-- Every pull request into `dev` and every push to `dev` runs the full CI suite (`Run Pre-Commit Hooks`, `Validate changed shell scripts`, `Run Docker E2E tests`).
+- Every pull request into `dev` runs the full CI suite (`Run Pre-Commit Hooks`, `Validate changed shell scripts`, `Run Docker E2E tests`).
 - Promote validated work from `dev` to `main` via a pull request (`base: main`, `head: dev`).
 - Merge the `dev → main` promotion pull request without deleting `dev`, then fast-forward `dev` to `main` so both branches stay aligned.
 - Direct commits and pushes to `main` are not allowed.
@@ -27,16 +27,16 @@ auxiliary branch/worktree → pull request → dev → pull request (dev → mai
 
 ## Fast-path `dev → main` promotion and CI Gate
 
-To avoid running duplicate heavy CI jobs (including Docker E2E) on code that already passed full validation on `dev`, `.github/workflows/ci.yml` uses a two-stage gate (`Verify dev CI` → `CI Gate`):
+To avoid running duplicate heavy CI jobs (including Docker E2E) on a tree that already passed full validation in this repository, `.github/workflows/ci.yml` uses a two-stage gate (`Verify dev CI` → `CI Gate`):
 
 | Trigger | Behavior |
 | --- | --- |
 | Pull request into `dev` | Runs all 3 heavy jobs (`Run Pre-Commit Hooks`, `Validate changed shell scripts`, `Run Docker E2E tests`). |
-| Push to `dev` | Runs all 3 heavy jobs. |
-| Pull request `dev → main` (same repository) | `Verify dev CI` checks GitHub Actions for a completed, green full CI run on `dev` whose commit tree SHA (`git rev-parse HEAD^{tree}`) matches the exact tree being promoted. When verified, the 3 heavy jobs are skipped and `CI Gate` passes in under 60 seconds. |
-| Push to `main` after a validated `dev → main` merge | `Verify dev CI` matches the pushed commit's tree SHA against the verified green `dev` run and skips redundant heavy jobs. |
+| Push to `dev` (post-merge or post-release fast-forward) | `Verify dev CI` checks the last 50 completed runs in the same repository (`head_repository.full_name == GITHUB_REPOSITORY`, never forks) for a green full CI run whose commit tree SHA (`git rev-parse HEAD^{tree}`) matches the pushed tree. When verified, the 3 heavy jobs are skipped; any new or unverified tree runs all 3 heavy jobs. |
+| Pull request `dev → main` (same repository) | `Verify dev CI` verifies that the exact promoted tree SHA already passed all 3 heavy jobs in a completed same-repository run. When verified, the 3 heavy jobs are skipped and `CI Gate` passes in under 60 seconds. |
+| Push to `main` after a validated `dev → main` merge | `Verify dev CI` matches the pushed commit's tree SHA against the verified green same-repository run and skips redundant heavy jobs. |
 | Direct hotfix pull request into `main` (`head != dev`) or cross-repo PR | Runs all 3 heavy jobs unconditionally. |
-| `dev → main` without green `dev` evidence or with a diverged merge tree | Falls back to running all 3 heavy jobs; never approves blindly. |
+| `dev → main` without green same-repository evidence or with a diverged merge tree | Falls back to running all 3 heavy jobs; never approves blindly. |
 | Manual `workflow_dispatch` | Runs all 3 heavy jobs unconditionally. |
 
 ### Required status check compatibility

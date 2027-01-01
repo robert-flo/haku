@@ -35,6 +35,10 @@ if [[ ${1:-} != "api" ]]; then
 fi
 
 endpoint="${2:-}"
+if [[ -n ${MOCK_API_LOG:-} ]]; then
+  printf '%s\n' "$endpoint" >> "$MOCK_API_LOG"
+fi
+
 case "$endpoint" in
   *"/actions/workflows/"*"/runs"*)
     cat "$MOCK_RUNS_FILE"
@@ -61,8 +65,9 @@ cat << 'JSON' > "$WORK/runs-green.json"
   "workflow_runs": [
     {
       "id": 9001,
-      "event": "push",
-      "head_branch": "dev",
+      "event": "pull_request",
+      "head_branch": "feat/example",
+      "head_repository": {"full_name": "robert-flo/haku"},
       "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "conclusion": "success"
     },
@@ -70,7 +75,16 @@ cat << 'JSON' > "$WORK/runs-green.json"
       "id": 9002,
       "event": "push",
       "head_branch": "dev",
+      "head_repository": {"full_name": "robert-flo/haku"},
       "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "conclusion": "success"
+    },
+    {
+      "id": 9003,
+      "event": "pull_request",
+      "head_branch": "feat/fork-pr",
+      "head_repository": {"full_name": "attacker/haku"},
+      "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
       "conclusion": "success"
     }
   ]
@@ -80,7 +94,8 @@ JSON
 cat << 'JSON' > "$WORK/trees.json"
 {
   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "1111111111111111111111111111111111111111",
-  "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "2222222222222222222222222222222222222222"
+  "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "2222222222222222222222222222222222222222",
+  "cccccccccccccccccccccccccccccccccccccccc": "3333333333333333333333333333333333333333"
 }
 JSON
 
@@ -103,6 +118,15 @@ cat << 'JSON' > "$WORK/jobs.json"
       {"name": "Run Docker E2E tests", "status": "completed", "conclusion": "skipped"},
       {"name": "CI Gate", "status": "completed", "conclusion": "success"}
     ]
+  },
+  "9003": {
+    "jobs": [
+      {"name": "Verify dev CI", "status": "completed", "conclusion": "success"},
+      {"name": "Run Pre-Commit Hooks", "status": "completed", "conclusion": "success"},
+      {"name": "Validate changed shell scripts", "status": "completed", "conclusion": "success"},
+      {"name": "Run Docker E2E tests", "status": "completed", "conclusion": "success"},
+      {"name": "CI Gate", "status": "completed", "conclusion": "success"}
+    ]
   }
 }
 JSON
@@ -110,10 +134,12 @@ JSON
 run_gate() {
   local out_file="$WORK/out.txt"
   : > "$out_file"
+  : > "$WORK/api.log"
   PATH="$WORK/bin:$PATH" \
     MOCK_RUNS_FILE="$WORK/runs-green.json" \
     MOCK_TREES_FILE="$WORK/trees.json" \
     MOCK_JOBS_FILE="$WORK/jobs.json" \
+    MOCK_API_LOG="$WORK/api.log" \
     GITHUB_OUTPUT="$out_file" \
     "$@" "$GATE_SCRIPT" > /dev/null
   cat "$out_file"
@@ -144,13 +170,6 @@ out=$(run_gate env \
   GITHUB_REF="refs/pull/10/merge" \
   TARGET_TREE_SHA="1111111111111111111111111111111111111111")
 assert_output "PR targeting dev runs full CI" "$out" "true" "full"
-
-out=$(run_gate env \
-  EVENT_NAME="push" \
-  GITHUB_REPOSITORY="robert-flo/haku" \
-  GITHUB_REF="refs/heads/dev" \
-  TARGET_TREE_SHA="1111111111111111111111111111111111111111")
-assert_output "push to dev runs full CI" "$out" "true" "full"
 
 out=$(run_gate env \
   EVENT_NAME="workflow_dispatch" \
@@ -187,7 +206,13 @@ out=$(run_gate env \
   GITHUB_REPOSITORY="robert-flo/haku" \
   GITHUB_REF="refs/pull/13/merge" \
   TARGET_TREE_SHA="1111111111111111111111111111111111111111")
-assert_output "PR dev -> main with verified green dev tree uses fast-promotion" "$out" "false" "fast-promotion"
+assert_output "PR dev -> main with verified green same-repo tree uses fast-promotion" "$out" "false" "fast-promotion"
+
+if grep -q "per_page=50" "$WORK/api.log"; then
+  pass "queries workflow runs with per_page=50"
+else
+  fail "expected per_page=50 in API query (got: $(cat "$WORK/api.log"))"
+fi
 
 out=$(run_gate env \
   EVENT_NAME="pull_request" \
@@ -197,7 +222,7 @@ out=$(run_gate env \
   GITHUB_REPOSITORY="robert-flo/haku" \
   GITHUB_REF="refs/pull/14/merge" \
   TARGET_TREE_SHA="2222222222222222222222222222222222222222")
-assert_output "PR dev -> main rejects dev run whose heavy jobs were skipped" "$out" "true" "full"
+assert_output "PR dev -> main rejects run whose heavy jobs were skipped" "$out" "true" "full"
 
 out=$(run_gate env \
   EVENT_NAME="pull_request" \
@@ -206,6 +231,16 @@ out=$(run_gate env \
   HEAD_REPO="robert-flo/haku" \
   GITHUB_REPOSITORY="robert-flo/haku" \
   GITHUB_REF="refs/pull/15/merge" \
+  TARGET_TREE_SHA="3333333333333333333333333333333333333333")
+assert_output "PR dev -> main rejects green run originating from a fork" "$out" "true" "full"
+
+out=$(run_gate env \
+  EVENT_NAME="pull_request" \
+  BASE_REF="main" \
+  HEAD_REF="dev" \
+  HEAD_REPO="robert-flo/haku" \
+  GITHUB_REPOSITORY="robert-flo/haku" \
+  GITHUB_REF="refs/pull/16/merge" \
   TARGET_TREE_SHA="9999999999999999999999999999999999999999")
 assert_output "PR dev -> main with unverified tree runs full CI" "$out" "true" "full"
 
@@ -214,7 +249,7 @@ out=$(run_gate env \
   GITHUB_REPOSITORY="robert-flo/haku" \
   GITHUB_REF="refs/heads/main" \
   TARGET_TREE_SHA="1111111111111111111111111111111111111111")
-assert_output "push to main with verified green dev tree uses fast-promotion" "$out" "false" "fast-promotion"
+assert_output "push to main with verified green same-repo tree uses fast-promotion" "$out" "false" "fast-promotion"
 
 out=$(run_gate env \
   EVENT_NAME="push" \
@@ -222,6 +257,27 @@ out=$(run_gate env \
   GITHUB_REF="refs/heads/main" \
   TARGET_TREE_SHA="9999999999999999999999999999999999999999")
 assert_output "push to main with unverified tree runs full CI" "$out" "true" "full"
+
+out=$(run_gate env \
+  EVENT_NAME="push" \
+  GITHUB_REPOSITORY="robert-flo/haku" \
+  GITHUB_REF="refs/heads/dev" \
+  TARGET_TREE_SHA="1111111111111111111111111111111111111111")
+assert_output "push to dev with verified green same-repo tree uses fast-promotion" "$out" "false" "fast-promotion"
+
+out=$(run_gate env \
+  EVENT_NAME="push" \
+  GITHUB_REPOSITORY="robert-flo/haku" \
+  GITHUB_REF="refs/heads/dev" \
+  TARGET_TREE_SHA="3333333333333333333333333333333333333333")
+assert_output "push to dev rejects green run originating from a fork" "$out" "true" "full"
+
+out=$(run_gate env \
+  EVENT_NAME="push" \
+  GITHUB_REPOSITORY="robert-flo/haku" \
+  GITHUB_REF="refs/heads/dev" \
+  TARGET_TREE_SHA="9999999999999999999999999999999999999999")
+assert_output "push to dev with new unverified tree runs full CI" "$out" "true" "full"
 
 printf '\nResults: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
 ((FAIL_COUNT == 0))
