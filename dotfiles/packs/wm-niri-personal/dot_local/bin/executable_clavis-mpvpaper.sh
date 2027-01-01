@@ -7,12 +7,12 @@ CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/clavis/mpvpaper"
 HOOK="${CLAVIS_MPVPAPER_HOOK:-$HOME/.config/clavis/mpvpaper/mpv-hook.lua}"
 
 clear_mpvpaper() {
-    pkill -x mpvpaper 2>/dev/null || true
+    pkill -x mpvpaper 2> /dev/null || true
     local attempt=0
-    while pgrep -x mpvpaper >/dev/null 2>&1 && (( attempt < 40 )); do
+    while pgrep -x mpvpaper > /dev/null 2>&1 && ((attempt < 40)); do
         sleep 0.05
         attempt=$((attempt + 1))
-    done
+  done
 }
 
 thumb_for() {
@@ -29,13 +29,13 @@ ensure_thumb() {
     thumb=$(thumb_for "$video")
     if [[ ! -f "$thumb" ]]; then
         tmp="$(mktemp "${thumb%.jpg}.XXXXXX.jpg")"
-        if ! ffmpeg -y -loglevel error -i "$video" -ss 00:00:01 -vframes 1 "$tmp" 2>/dev/null; then
+        if ! ffmpeg -y -loglevel error -i "$video" -ss 00:00:01 -vframes 1 "$tmp" 2> /dev/null; then
             rm -f "$tmp"
             echo "ERROR: ffmpeg failed to extract a preview frame" >&2
             return 3
-        fi
-        mv "$tmp" "$thumb"
     fi
+        mv "$tmp" "$thumb"
+  fi
     echo "$thumb"
 }
 
@@ -54,7 +54,7 @@ case "$cmd" in
         [[ -n "$video" && -f "$video" ]] || {
             echo "ERROR: video file not found: ${video:-<empty>}" >&2
             exit 1
-        }
+    }
         printf 'THUMB_PATH=%s\n' "$(ensure_thumb "$video")"
         ;;
     apply)
@@ -62,20 +62,20 @@ case "$cmd" in
         [[ -n "$video" && -f "$video" ]] || {
             echo "ERROR: video file not found: ${video:-<empty>}" >&2
             exit 1
-        }
-        command -v mpvpaper >/dev/null 2>&1 || {
+    }
+        command -v mpvpaper > /dev/null 2>&1 || {
             echo "ERROR: mpvpaper is not installed (recommend mpvpaper-git >= 1.9)" >&2
             exit 2
-        }
+    }
         clear_mpvpaper
         mkdir -p "$STATE_DIR"
         thumb=$(ensure_thumb "$video")
-        printf '%s\n' "$video" >"$STATE_DIR/current-video"
+        printf '%s\n' "$video" > "$STATE_DIR/current-video"
         mpv_opts="config=no load-scripts=no loop-file=inf panscan=1.0 no-audio hwdec=vaapi profile=fast scale=bilinear cscale=bilinear dscale=bilinear interpolation=no video-sync=audio"
         if [[ -f "$HOOK" ]]; then
             mpv_opts+=" script=${HOOK}"
-        fi
-        setsid nohup mpvpaper --auto-pause --auto-mode FULL -o "$mpv_opts" '*' "$video" >/dev/null 2>&1 &
+    fi
+        setsid nohup mpvpaper --auto-pause --auto-mode FULL -o "$mpv_opts" '*' "$video" > /dev/null 2>&1 &
         printf 'THUMB_PATH=%s\n' "$thumb"
         ;;
     *)

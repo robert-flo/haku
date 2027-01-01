@@ -99,3 +99,13 @@ jobs:
         env:
           BASE: ${{ steps.range.outputs.base }}
         run: RAVN_SHELL_QUALITY_SCOPE=range RAVN_SHELL_QUALITY_BASE="$BASE" .git-hooks/ravn-shell-quality
+
+  docker-test:
+    name: Run Docker E2E tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run make docker-test
+        run: make docker-test

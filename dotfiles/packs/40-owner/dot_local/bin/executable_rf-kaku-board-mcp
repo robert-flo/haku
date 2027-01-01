@@ -15,7 +15,7 @@ resolve_board_stats() {
     "${RF_KAKU_BOARD_STATS:-}" \
     "$self" \
     "${HOME}/.local/bin/rf-kaku-board-stats" \
-    "$(command -v rf-kaku-board-stats 2>/dev/null || true)"; do
+    "$(command -v rf-kaku-board-stats 2> /dev/null || true)"; do
     if [[ -n "$cand" && -x "$cand" ]]; then
       printf '%s' "$cand"
       return 0
@@ -44,7 +44,7 @@ fi
 line=""
 rc=0
 line="$(SQLITE3="$SQLITE_BIN" "$helper" --store "$STORE")" || rc=$?
-if (( rc == 2 )) || [[ "$(parse_stat "$line" integrity)" != "ok" ]]; then
+if ((rc == 2))   || [[ "$(parse_stat "$line" integrity)" != "ok" ]]; then
   printf 'rf-kaku-board-mcp: OPENBOARD_STORE ilegible o corrupto (%s). No se lanza kaku-board mcp.\n' "$STORE" >&2
   exit 1
 fi
@@ -52,8 +52,8 @@ projects="$(parse_stat "$line" projects)"
 tasks="$(parse_stat "$line" tasks)"
 [[ "$projects" =~ ^[0-9]+$ ]] || projects=0
 [[ "$tasks" =~ ^[0-9]+$ ]] || tasks=0
-if (( projects == 0 && tasks == 0 )); then
-  printf 'rf-kaku-board-mcp: OPENBOARD_STORE solo tiene esquema (0 proyectos, 0 tareas). No se lanza kaku-board mcp.\n' "$STORE" >&2
+if ((projects == 0 && tasks == 0)); then
+  printf 'rf-kaku-board-mcp: OPENBOARD_STORE solo tiene esquema (0 proyectos, 0 tareas) (%s). No se lanza kaku-board mcp.\n' "$STORE" >&2
   exit 1
 fi
 

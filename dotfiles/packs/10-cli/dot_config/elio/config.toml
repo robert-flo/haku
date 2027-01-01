@@ -38,8 +38,7 @@ entries = [
   { title = "repos", path = "/z-home-repos/repos", key = "r" },
   { title = "/zt", path = "/zt", key = "t" },
   { title = "/z", path = "/z", key = "z" },
-  { title = "chezmoi cd", path = "/z/rf-dotfiles", key = "f" },
-  { title = "workstation", path = "/z/PJ-NIRI-rf-omarchy-workstation", key = "p" },
+  { title = "haku", path = "/z/haku", key = "f" },
   { title = "eng-lead", path = "/z-home-repos/repos/HR-ENGLEAD/main", key = "e" },
 ]
 

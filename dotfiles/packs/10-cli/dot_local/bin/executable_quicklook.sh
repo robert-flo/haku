@@ -29,22 +29,22 @@ if [[ -f "$STATE_FILE" ]]; then
     OLD_PID="$(cut -d: -f1 "$STATE_FILE")"
     OLD_FILE="$(cut -d: -f2- "$STATE_FILE")"
 
-    if kill -0 "$OLD_PID" 2>/dev/null; then
-        kill "$OLD_PID" 2>/dev/null
+    if kill -0 "$OLD_PID" 2> /dev/null; then
+        kill "$OLD_PID" 2> /dev/null
         rm -f "$STATE_FILE"
 
         if [[ "$OLD_FILE" == "$FILE" ]]; then
             exit 0
-        fi
     fi
+  fi
 fi
 
 case "${FILE,,}" in
-    *.ts|*.tsx|*.go|*.rs|*.py|*.js|*.jsx|*.c|*.h|*.cpp|*.hpp|*.lua|*.sh|*.bash|*.zsh|*.toml|*.yaml|*.yml|*.json|*.md|*.conf|*.rc|*.txt|*.ini|*.xml|*.html|*.css)
+    *.ts | *.tsx | *.go | *.rs | *.py | *.js | *.jsx | *.c | *.h | *.cpp | *.hpp | *.lua | *.sh | *.bash | *.zsh | *.toml | *.yaml | *.yml | *.json | *.md | *.conf | *.rc | *.txt | *.ini | *.xml | *.html | *.css)
         MIME="text/plain"
         ;;
     *)
-        MIME="$(file --mime-type -b "$FILE" 2>/dev/null)"
+        MIME="$(file --mime-type -b "$FILE" 2> /dev/null)"
         ;;
 esac
 
@@ -59,18 +59,18 @@ case "$MIME" in
             -print0 | sort -zV)
         [[ ${#IMAGES[@]} -eq 0 ]] && IMAGES=("$FILE")
         setsid env imv_config="$SCRIPT_DIR/quicklook-imv.conf" \
-            imv -i quicklook-preview -n "$FILE" -- "${IMAGES[@]}" >/dev/null 2>&1 &
+            imv -i quicklook-preview -n "$FILE" -- "${IMAGES[@]}" > /dev/null 2>&1 &
         ;;
     application/pdf)
-        setsid zathura --config-dir="$SCRIPT_DIR/quicklook-zathurarc" -- "$FILE" >/dev/null 2>&1 &
+        setsid zathura --config-dir="$SCRIPT_DIR/quicklook-zathurarc" -- "$FILE" > /dev/null 2>&1 &
         ;;
     video/*)
         setsid mpv --wayland-app-id=quicklook-preview --autofit-larger=70%x70% --autofit-smaller=40%x40% \
-            --input-conf="$SCRIPT_DIR/quicklook-mpv-input.conf" -- "$FILE" >/dev/null 2>&1 &
+            --input-conf="$SCRIPT_DIR/quicklook-mpv-input.conf" -- "$FILE" > /dev/null 2>&1 &
         ;;
     *)
         setsid kitty --class quicklook-preview --hold -o "map escape close_os_window" -e bash -c \
-            'bat --paging=always -- "$1" || less -- "$1" || cat -- "$1"' _ "$FILE" >/dev/null 2>&1 &
+            'bat --paging=always -- "$1" || less -- "$1" || cat -- "$1"' _ "$FILE" > /dev/null 2>&1 &
         ;;
 esac
 

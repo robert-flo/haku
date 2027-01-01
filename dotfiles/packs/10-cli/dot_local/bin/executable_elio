@@ -12,17 +12,17 @@ fi
 
 # Subcomandos/flags que no deben recibir --theme (shell, portal, ayuda, versión o --theme explícito)
 case "${1:-}" in
-    shell|portal)
+    shell | portal)
         exec "$ELIO_BIN" "$@"
         ;;
 esac
 
 for arg in "$@"; do
     case "$arg" in
-        -h|--help|-V|--version|--theme|--theme=*)
+        -h | --help | -V | --version | --theme | --theme=*)
             exec "$ELIO_BIN" "$@"
             ;;
-    esac
+  esac
 done
 
 MODE="$("$HOME/.local/bin/rf-term-theme")"

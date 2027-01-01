@@ -83,7 +83,7 @@ main() {
   local subcmd=""
   local pack=""
   local user=""
-  user="$(id -un)"
+  user="${USER:-$(whoami)}"
 
   while (($# > 0)); do
     case "$1" in

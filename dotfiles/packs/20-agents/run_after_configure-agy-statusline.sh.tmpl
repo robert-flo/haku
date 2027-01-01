@@ -11,7 +11,7 @@ CONFIG_DIR="{{ .chezmoi.homeDir }}/.gemini/antigravity-cli"
 CONFIG_FILE="$CONFIG_DIR/settings.json"
 STATUSLINE_SCRIPT="{{ .chezmoi.homeDir }}/.config/agy/statusline.sh"
 
-echo "==> [chezmoi] Configurando agy statusline para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Configurando agy statusline para {{ .user.name }}..."
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "==> [chezmoi] Error: jq no está disponible para actualizar $CONFIG_FILE." >&2

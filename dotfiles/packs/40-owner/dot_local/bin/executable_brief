@@ -27,7 +27,7 @@ WIDTH=${GH_BRIEF_WIDTH:-120}
 INDENT='  '
 
 usage() {
-  cat <<EOF
+  cat << EOF
 uso: brief [--json] [--cache]
   --json   misma información, JSON estable (schema_version=$BRIEF_SCHEMA_VERSION)
   --cache  guarda pantalla en \$ROBERTOS_CACHE_DIR/brief.txt y una línea
@@ -45,8 +45,13 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     --json) WANT_JSON=1 ;;
     --cache) WANT_CACHE=1 ;;
-    -h|--help) usage; exit 0 ;;
-    *) echo "brief: flag desconocido: $1" >&2; usage >&2; exit 2 ;;
+    -h | --help)
+               usage; exit 0
+                             ;;
+    *)
+       echo "brief: flag desconocido: $1" >&2
+                                               usage >&2; exit 2
+                                                                 ;;
   esac
   shift
 done
@@ -61,13 +66,28 @@ _table_cols
 GUM_WIDTHS="${TW_PR},${TW_REPO},${TW_EST}"
 
 if [[ -t 1 && -z ${NO_COLOR:-} ]]; then
-  C_DIM=$'\e[2m'; C_RED=$'\e[31m'; C_GRN=$'\e[32m'; C_YEL=$'\e[33m'; C_RST=$'\e[0m'
+  C_DIM=$'\e[2m'
+                  C_RED=$'\e[31m'
+                                   C_GRN=$'\e[32m'
+                                                    C_YEL=$'\e[33m'
+                                                                     C_RST=$'\e[0m'
 else
-  C_DIM=''; C_RED=''; C_GRN=''; C_YEL=''; C_RST=''
+  C_DIM=''
+            C_RED=''
+                      C_GRN=''
+                                C_YEL=''
+                                          C_RST=''
 fi
 
-rule() { local i; for ((i = 0; i < WIDTH; i++)); do printf '─'; done; printf '\n'; }
-section() { printf '\n%s\n' "$1"; rule; }
+rule() {
+         local i
+                  for ((i = 0; i < WIDTH; i++)); do printf '─'; done
+                                                                        printf '\n'
+}
+section() {
+            printf '\n%s\n' "$1"
+                                  rule
+}
 line() { printf '  %s\n' "$*"; }
 ok() { printf '  %s✓%s %s\n' "$C_GRN" "$C_RST" "$*"; }
 warn() { printf '  %s⚠%s  %s\n' "$C_YEL" "$C_RST" "$*"; }
@@ -84,7 +104,7 @@ else
 fi
 
 HAVE_TIMEOUT=1
-if ! command -v timeout >/dev/null 2>&1; then
+if ! command -v timeout > /dev/null 2>&1; then
   HAVE_TIMEOUT=0
   printf 'brief: no está el binario timeout; gh corre sin límite de tiempo\n' >&2
 fi
@@ -108,7 +128,7 @@ gh_cmd() {
     rc=$?
   fi
   if ((rc != 0)); then
-    printf '%s\n' "$rc" >>"$GH_FAIL_FLAG"
+    printf '%s\n' "$rc" >> "$GH_FAIL_FLAG"
   fi
   return 0
 }
@@ -124,7 +144,7 @@ gh_abort_if_failed() {
 gh_json() {
   local tmp rc=0
   tmp=$(mktemp)
-  if gh_cmd "$@" >"$tmp" 2>/dev/null; then
+  if gh_cmd "$@" > "$tmp" 2> /dev/null; then
     rc=0
   else
     rc=$?
@@ -134,8 +154,8 @@ gh_json() {
     echo '[]'
     return 0
   fi
-  if ! jq -e 'type=="array"' "$tmp" >/dev/null 2>&1; then
-    printf '1\n' >>"$GH_FAIL_FLAG"
+  if ! jq -e 'type=="array"' "$tmp" > /dev/null 2>&1; then
+    printf '1\n' >> "$GH_FAIL_FLAG"
     rm -f "$tmp"
     echo '[]'
     return 0
@@ -179,13 +199,15 @@ quiet_estado() {
 
 # ── preflight ────────────────────────────────────────────────────────────────
 need=(gh jq)
-if ((!WANT_JSON)) || ((WANT_CACHE)); then
+if ((! WANT_JSON)) || ((WANT_CACHE)); then
   need+=(brief-table)
 fi
 for bin in "${need[@]}"; do
-  command -v "$bin" >/dev/null 2>&1 || { bad "falta '$bin' en PATH"; exit 1; }
+  command -v "$bin" > /dev/null 2>&1 || {
+                                         bad "falta '$bin' en PATH"; exit 1
+  }
 done
-gh_cmd auth status >/dev/null 2>&1
+gh_cmd auth status > /dev/null 2>&1
 if [[ -s $GH_FAIL_FLAG ]]; then
   bad "gh no está autenticado o falló (gh auth login / timeout)"
   gh_abort_if_failed
@@ -193,7 +215,7 @@ fi
 
 ME="?"
 tmp_me=$(mktemp)
-if gh_cmd api user --jq .login >"$tmp_me" 2>/dev/null; then
+if gh_cmd api user --jq .login > "$tmp_me" 2> /dev/null; then
   ME=$(cat "$tmp_me")
   ME=${ME:-?}
 fi
@@ -235,7 +257,7 @@ resolve_priority_repos() {
       if brief_repo_is_priority "$r"; then
         PRIORITY_REPOS_RESOLVED+=("$r")
       fi
-    done < <(jq -r 'if type=="array" then .[].nameWithOwner else empty end' <<<"$all")
+    done < <(jq -r 'if type=="array" then .[].nameWithOwner else empty end' <<< "$all")
   fi
   # unique
   if ((${#PRIORITY_REPOS_RESOLVED[@]})); then
@@ -278,7 +300,7 @@ ingest() {
         mergeable: null
       }
     end
-  ' <<<"$json" >>"$ITEMS_RAW" || true
+  ' <<< "$json" >> "$ITEMS_RAW" || true
 }
 
 ingest "$assigned" issue assigned
@@ -295,14 +317,14 @@ enrich_author_prs() {
   tmp=$(mktemp)
   while IFS= read -r item; do
     [[ -z $item ]] && continue
-    if [[ $(jq -r '.kind' <<<"$item") == pr && $(jq -r '.roles | index("author_pr")' <<<"$item") != null ]]; then
-      repo=$(jq -r .repo <<<"$item")
-      num=$(jq -r .number <<<"$item")
+    if [[ $(jq -r '.kind' <<< "$item") == pr && $(jq -r '.roles | index("author_pr")' <<< "$item") != null ]]; then
+      repo=$(jq -r .repo <<< "$item")
+      num=$(jq -r .number <<< "$item")
       if extra=$(gh_try pr view "$num" -R "$repo" --json mergeable,isDraft \
-        --jq '[.mergeable, (.isDraft | tostring)] | @tsv' 2>/dev/null) && [[ -n $extra ]]; then
-        read -r mergeable draft <<<"$extra"
+        --jq '[.mergeable, (.isDraft | tostring)] | @tsv' 2> /dev/null) && [[ -n $extra ]]; then
+        read -r mergeable draft <<< "$extra"
         case ${mergeable:-} in
-          MERGEABLE|CONFLICTING|UNKNOWN) ;;
+          MERGEABLE | CONFLICTING | UNKNOWN) ;;
           *) mergeable=UNKNOWN ;;
         esac
       else
@@ -311,10 +333,10 @@ enrich_author_prs() {
         draft=false
       fi
       item=$(jq -c --arg m "${mergeable:-UNKNOWN}" --arg d "${draft:-false}" \
-        '.mergeable=$m | .draft=($d=="true")' <<<"$item")
+        '.mergeable=$m | .draft=($d=="true")' <<< "$item")
     fi
     printf '%s\n' "$item"
-  done <"$ITEMS_RAW" >"$tmp"
+  done < "$ITEMS_RAW" > "$tmp"
   mv -f "$tmp" "$ITEMS_RAW"
 }
 if [[ -s $ITEMS_RAW ]]; then
@@ -345,20 +367,20 @@ DOC_ITEMS=$(
 
 # days_idle y flags en bash (jq sin fromdateiso8601 en 1.6).
 DOC_ITEMS=$(
-  jq -c '.[]' <<<"$DOC_ITEMS" | while IFS= read -r item; do
+  jq -c '.[]' <<< "$DOC_ITEMS" | while IFS= read -r item; do
     [[ -z $item ]] && continue
-    upd=$(jq -r .updated_at <<<"$item")
+    upd=$(jq -r .updated_at <<< "$item")
     d=0
     if [[ $upd != null && -n $upd ]]; then
       d=$(brief_days_since "$upd")
     fi
-    repo=$(jq -r .repo <<<"$item")
+    repo=$(jq -r .repo <<< "$item")
     p=false
     if brief_repo_is_priority "$repo"; then p=true; fi
     q=false
     ((d >= BRIEF_QUIET_DAYS)) && q=true
     jq -c --argjson d "$d" --argjson p "$p" --argjson q "$q" \
-      '.days_idle=$d | .priority=$p | .quiet=$q' <<<"$item"
+      '.days_idle=$d | .priority=$p | .quiet=$q' <<< "$item"
   done | jq -s '.'
 )
 
@@ -393,15 +415,15 @@ PRIORITIES=$(
           )
         }
       )
-  ' <<<"$DOC_ITEMS"
+  ' <<< "$DOC_ITEMS"
 )
 
-n_assigned=$(jq 'length' <<<"$assigned" 2>/dev/null || echo 0)
-n_reviews=$(jq 'length' <<<"$reviews" 2>/dev/null || echo 0)
-n_prs=$(jq 'length' <<<"$my_prs" 2>/dev/null || echo 0)
-n_issues=$(jq 'length' <<<"$my_issues" 2>/dev/null || echo 0)
-n_quiet=$(jq '[.[] | select(.quiet)] | length' <<<"$DOC_ITEMS")
-n_prio=$(jq '[.[] | select(.priority)] | length' <<<"$DOC_ITEMS")
+n_assigned=$(jq 'length' <<< "$assigned" 2> /dev/null || echo 0)
+n_reviews=$(jq 'length' <<< "$reviews" 2> /dev/null || echo 0)
+n_prs=$(jq 'length' <<< "$my_prs" 2> /dev/null || echo 0)
+n_issues=$(jq 'length' <<< "$my_issues" 2> /dev/null || echo 0)
+n_quiet=$(jq '[.[] | select(.quiet)] | length' <<< "$DOC_ITEMS")
+n_prio=$(jq '[.[] | select(.priority)] | length' <<< "$DOC_ITEMS")
 
 PAT_JSON=$(printf '%s\n' "${BRIEF_PATTERNS[@]}" | jq -R . | jq -s .)
 
@@ -445,30 +467,33 @@ render_table_from() {
   _tsv=$(mktemp)
   while IFS= read -r item; do
     [[ -z $item ]] && continue
-    repo=$(jq -r .repo <<<"$item")
-    num=$(jq -r .number <<<"$item")
-    title=$(jq -r .title <<<"$item")
-    url=$(jq -r .url <<<"$item")
+    repo=$(jq -r .repo <<< "$item")
+    num=$(jq -r .number <<< "$item")
+    title=$(jq -r .title <<< "$item")
+    url=$(jq -r .url <<< "$item")
     short=$(brief_short_repo "$repo")
-    d=$(jq -r .days_idle <<<"$item")
+    d=$(jq -r .days_idle <<< "$item")
     extra=""
-    kind=$(jq -r .kind <<<"$item")
+    kind=$(jq -r .kind <<< "$item")
     if [[ $kind == pr ]]; then
       local mergeable draft st
-      mergeable=$(jq -r '.mergeable // empty' <<<"$item")
-      draft=$(jq -r '.draft' <<<"$item")
+      mergeable=$(jq -r '.mergeable // empty' <<< "$item")
+      draft=$(jq -r '.draft' <<< "$item")
       st=OPEN
-      if [[ $draft == true ]]; then st+=', draft'
-      elif [[ $mergeable == MERGEABLE ]]; then st+=', mergeable'
-      elif [[ $mergeable == CONFLICTING ]]; then st+=', conflictos'
+      if [[ $draft == true ]]; then
+                                    st+=', draft'
+      elif [[ $mergeable == MERGEABLE ]]; then
+                                               st+=', mergeable'
+      elif [[ $mergeable == CONFLICTING ]]; then
+                                                 st+=', conflictos'
       elif [[ $mergeable == UNKNOWN ]]; then st+=', UNKNOWN'; fi
       extra=$st
     else
-      extra=$(jq -r '.comments // 0' <<<"$item")
+      extra=$(jq -r '.comments // 0' <<< "$item")
     fi
-    estado=$(quiet_estado "$d" "$extra" "$(jq -r .updated_at <<<"$item")")
-    emit_tsv_row "$(item_label "$num" "$title")" "$short" "$estado" "$url" >>"$_tsv"
-  done < <(jq -c "$filter" <<<"$DOC_ITEMS")
+    estado=$(quiet_estado "$d" "$extra" "$(jq -r .updated_at <<< "$item")")
+    emit_tsv_row "$(item_label "$num" "$title")" "$short" "$estado" "$url" >> "$_tsv"
+  done < <(jq -c "$filter" <<< "$DOC_ITEMS")
   brief_table_file "$headers" "$_tsv"
   rm -f "$_tsv"
 }
@@ -489,15 +514,15 @@ render_screen() {
 
   section "🎯 Prioridades de hoy"
   local npri
-  npri=$(jq 'length' <<<"$PRIORITIES")
+  npri=$(jq 'length' <<< "$PRIORITIES")
   if ((npri == 0)); then
     ok "nada urgente"
   else
-    jq -r '.[] | "  \(.rank). \(.text)"' <<<"$PRIORITIES"
+    jq -r '.[] | "  \(.rank). \(.text)"' <<< "$PRIORITIES"
   fi
 
   local n_mt
-  n_mt=$(jq '[.[] | select(.priority)] | length' <<<"$DOC_ITEMS")
+  n_mt=$(jq '[.[] | select(.priority)] | length' <<< "$DOC_ITEMS")
   section "🏔 Monte Tabor ($n_mt)"
   if ((n_mt == 0)); then
     ok "sin ítems abiertos en repos de prioridad"
@@ -506,7 +531,7 @@ render_screen() {
   fi
 
   local nq
-  nq=$(jq '[.[] | select(.quiet and (.priority|not))] | length' <<<"$DOC_ITEMS")
+  nq=$(jq '[.[] | select(.quiet and (.priority|not))] | length' <<< "$DOC_ITEMS")
   if ((nq > 0)); then
     section "💤 Quietos fuera de prioridad ($nq)"
     render_table_from '.[] | select(.quiet and (.priority|not))' "Ítem,Repo,Estado" issue
@@ -556,11 +581,11 @@ fi
 if ((WANT_CACHE)); then
   printf '%s\n' "$SCREEN_OUT" | brief_atomic_write "$BRIEF_CACHE_TXT"
   hist="$BRIEF_HISTORY_DIR/$(brief_today).jsonl"
-  brief_atomic_append_line "$hist" "$(jq -c . <<<"$DOC")"
+  brief_atomic_append_line "$hist" "$(jq -c . <<< "$DOC")"
 fi
 
 if ((WANT_JSON)); then
-  jq -c . <<<"$DOC"
+  jq -c . <<< "$DOC"
 else
   printf '%s\n' "$SCREEN_OUT"
 fi

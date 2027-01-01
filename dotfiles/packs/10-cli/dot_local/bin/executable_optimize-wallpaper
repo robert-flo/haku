@@ -38,7 +38,7 @@ TMP_OUTPUT="$(mktemp "/tmp/opt_XXXXXX_${BASENAME}")"
 trap 'rm -f "$TMP_OUTPUT"' EXIT
 
 echo "==> Analizando vídeo origen: '$INPUT'..."
-if command -v ffprobe >/dev/null 2>&1; then
+if command -v ffprobe > /dev/null 2>&1; then
     ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,codec_name -of default=noprint_wrappers=1 "$INPUT" || true
 fi
 
@@ -48,7 +48,7 @@ if [[ ! -f "$BACKUP_FILE" ]]; then
     if [[ "$(realpath "$INPUT")" != "$(realpath "$BACKUP_FILE")" ]]; then
         echo "==> Respaldando original en: $BACKUP_FILE"
         cp -p "$INPUT" "$BACKUP_FILE"
-    fi
+  fi
 fi
 
 echo "==> Optimizando a 1080p @ 30 FPS..."
@@ -64,9 +64,9 @@ if [[ -e /dev/dri/renderD128 ]]; then
         -c:v h264_vaapi -b:v 6M -maxrate 8M -bufsize 12M \
         -an -y "$TMP_OUTPUT"; then
         ENCODE_SUCCESS=1
-    else
+  else
         echo "AVISO: Falló la codificación VA-API, reintentando por software (libx264)..."
-    fi
+  fi
 fi
 
 # Fallback con libx264 si VA-API no está disponible

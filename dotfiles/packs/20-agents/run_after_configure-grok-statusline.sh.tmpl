@@ -7,15 +7,15 @@
 # ==============================================================================
 set -euo pipefail
 
-{{- if or (eq .chezmoi.username "guest") (eq .chezmoi.username "sandbox") }}
-echo "==> [chezmoi] Statusline de Grok omitido para {{ .chezmoi.username }}."
+{{- if .user.disposable }}
+echo "==> [chezmoi] Statusline de Grok omitido para {{ .user.name }}."
 exit 0
 {{- end }}
 
 GROK_DIR="{{ .chezmoi.homeDir }}/.grok"
 CONFIG="$GROK_DIR/config.toml"
 
-echo "==> [chezmoi] Configurando statusline de Grok para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Configurando statusline de Grok para {{ .user.name }}..."
 
 mkdir -p "$GROK_DIR"
 

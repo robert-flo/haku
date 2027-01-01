@@ -1,20 +1,11 @@
 #!/usr/bin/env bash
-{{- $profile := env "CHEZMOI_PROFILE" }}
-{{- if not $profile }}
-{{-   if or (eq .chezmoi.username "niri-upstream") (eq .chezmoi.username "niri-haku") }}
-{{-     $profile = "clavis-upstream" }}
-{{-   else if hasPrefix "niri" .chezmoi.username }}
-{{-     $profile = "clavis" }}
-{{-   end }}
-{{- end }}
-
-{{ if eq $profile "clavis" }}
+{{ if or (eq .shell_id "clavis-personal") (eq .shell_id "clavis-classic") }}
 # config.kdl hash: {{ include "dot_config/niri/config.kdl" | sha256sum }}
 # clavis config hash: {{ include "dot_config/clavis/config.json.tmpl" | sha256sum }}
 set -euo pipefail
 
 if [[ -x "$HOME/.local/bin/niri-dotfiles-postinstall" ]]; then
-  echo "==> [chezmoi] Ejecutando niri-dotfiles-postinstall para {{ .chezmoi.username }}..."
+  echo "==> [chezmoi] Ejecutando niri-dotfiles-postinstall para {{ .user.name }}..."
   "$HOME/.local/bin/niri-dotfiles-postinstall" || true
 fi
 {{ else }}

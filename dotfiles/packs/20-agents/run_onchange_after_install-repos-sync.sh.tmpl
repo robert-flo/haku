@@ -6,7 +6,7 @@
 # Funciona tanto con bus systemd --user activo como en modo headless (sudo -u <user> -H).
 set -euo pipefail
 
-{{- if or (eq .chezmoi.username "guest") (eq .chezmoi.username "sandbox") }}
+{{- if .user.disposable }}
 exit 0
 {{- else }}
 
@@ -16,7 +16,7 @@ UNIT_DIR="${RF_REPOS_SYNC_UNIT_DIR:-$TARGET_HOME/.config/systemd/user}"
 SYSTEMCTL_BIN="${RF_REPOS_SYNC_SYSTEMCTL:-systemctl}"
 ETC_GITCONFIG="${RF_REPOS_SYNC_ETC_GITCONFIG:-/etc/gitconfig}"
 
-echo "==> [chezmoi] Configurando sincronización de repositorios GitHub (ravn-wt sync --github) para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Configurando sincronización de repositorios GitHub (ravn-wt sync --github) para {{ .user.name }}..."
 
 # Retirar el wrapper heredado si existía de versiones previas
 rm -f "$TARGET_HOME/.local/bin/rf-repos-sync"

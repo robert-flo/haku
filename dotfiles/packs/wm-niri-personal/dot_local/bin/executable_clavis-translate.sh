@@ -3,12 +3,12 @@
 set -euo pipefail
 
 # Safely extract plain text from primary selection, falling back to standard clipboard
-TEXT="$(wl-paste -p -t text/plain 2>/dev/null || true)"
-if [[ -z "${TEXT// }" ]]; then
-    TEXT="$(wl-paste -t text/plain 2>/dev/null || true)"
+TEXT="$(wl-paste -p -t text/plain 2> /dev/null || true)"
+if [[ -z "${TEXT// /}" ]]; then
+    TEXT="$(wl-paste -t text/plain 2> /dev/null || true)"
 fi
 
-if [[ -z "${TEXT// }" ]]; then
+if [[ -z "${TEXT// /}" ]]; then
     notify-send -a "Traductor" -i "accessories-dictionary" \
         "Traductor ES ↔ EN" \
         "ℹ️ Para traducir: Selecciona cualquier texto con el ratón (o cópialo) y pulsa Super + Alt + E."
@@ -16,7 +16,7 @@ if [[ -z "${TEXT// }" ]]; then
 fi
 
 # Detect language (force IPv4 with -4 to prevent IPv6 timeout)
-DETECTED="$(trans -4 -brief -no-ansi -id "$TEXT" 2>/dev/null | head -n1 | tr -d '[:space:]' || true)"
+DETECTED="$(trans -4 -brief -no-ansi -id "$TEXT" 2> /dev/null | head -n1 | tr -d '[:space:]' || true)"
 
 if [[ "$DETECTED" == "es" ]]; then
     TARGET_LANG="en"
@@ -27,7 +27,7 @@ else
 fi
 
 # Translate with fast IPv4
-TRANSLATED="$(trans -4 -brief -no-ansi :"$TARGET_LANG" "$TEXT" 2>/dev/null || true)"
+TRANSLATED="$(trans -4 -brief -no-ansi :"$TARGET_LANG" "$TEXT" 2> /dev/null || true)"
 
 if [[ -n "$TRANSLATED" ]]; then
     printf '%s' "$TRANSLATED" | wl-copy

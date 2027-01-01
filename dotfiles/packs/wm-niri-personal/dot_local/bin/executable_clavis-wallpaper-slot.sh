@@ -25,8 +25,8 @@ for dir in "${SEARCH_DIRS[@]}"; do
         candidate="$dir/$SLOT.$ext"
         if [[ -f "$candidate" ]]; then
             CANDIDATES+=("$candidate")
-        fi
-    done
+    fi
+  done
 done
 
 if [[ ${#CANDIDATES[@]} -eq 0 ]]; then
@@ -38,32 +38,32 @@ fi
 if [[ ${#CANDIDATES[@]} -eq 1 ]]; then
     FOUND="${CANDIDATES[0]}"
 else
-    FOUND="$(ls -t "${CANDIDATES[@]}" | head -n1)"
+    FOUND="$(stat -c '%Y %n' "${CANDIDATES[@]}" | sort -rn | head -n1 | cut -d' ' -f2-)"
 fi
 
 BASENAME="$(basename "$FOUND")"
 EXT="${FOUND##*.}"
 
 case "${EXT,,}" in
-    mp4|webm|mkv)
+    mp4 | webm | mkv)
         # Video wallpaper via Quickshell IPC (manages mpvpaper, theme generation, and hides static layer)
-        if pgrep -f "qs.*clavis" >/dev/null 2>&1; then
-            qs -c clavis ipc call wallpaper set "$FOUND" >/dev/null 2>&1 || true
-        elif command -v clavis-mpvpaper.sh >/dev/null 2>&1; then
+        if pgrep -f "qs.*clavis" > /dev/null 2>&1; then
+            qs -c clavis ipc call wallpaper set "$FOUND" > /dev/null 2>&1 || true
+    elif     command -v clavis-mpvpaper.sh > /dev/null 2>&1; then
             clavis-mpvpaper.sh apply "$FOUND"
-        elif [[ -x "$HOME/.local/bin/clavis-mpvpaper.sh" ]]; then
+    elif     [[ -x "$HOME/.local/bin/clavis-mpvpaper.sh" ]]; then
             "$HOME/.local/bin/clavis-mpvpaper.sh" apply "$FOUND"
-        fi
+    fi
         notify-send -a "Clavis" -i "preferences-desktop-wallpaper" "Fondo Animado (Slot $SLOT)" "$BASENAME"
         ;;
     *)
         # Static image wallpaper via Quickshell
-        if command -v clavis-mpvpaper.sh >/dev/null 2>&1; then
-            clavis-mpvpaper.sh clear 2>/dev/null || true
-        elif [[ -x "$HOME/.local/bin/clavis-mpvpaper.sh" ]]; then
-            "$HOME/.local/bin/clavis-mpvpaper.sh" clear 2>/dev/null || true
-        fi
-        qs -c clavis ipc call wallpaper set "$FOUND" >/dev/null 2>&1 || true
+        if command -v clavis-mpvpaper.sh > /dev/null 2>&1; then
+            clavis-mpvpaper.sh clear 2> /dev/null || true
+    elif     [[ -x "$HOME/.local/bin/clavis-mpvpaper.sh" ]]; then
+            "$HOME/.local/bin/clavis-mpvpaper.sh" clear 2> /dev/null || true
+    fi
+        qs -c clavis ipc call wallpaper set "$FOUND" > /dev/null 2>&1 || true
         notify-send -a "Clavis" -i "preferences-desktop-wallpaper" "Fondo de Pantalla (Slot $SLOT)" "$BASENAME"
         ;;
 esac

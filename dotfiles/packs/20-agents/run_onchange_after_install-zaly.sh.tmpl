@@ -9,7 +9,7 @@ set -euo pipefail
 
 ZALY_VERSION="0.12.0"
 
-echo "==> [chezmoi] Instalando/actualizando zaly $ZALY_VERSION para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Instalando/actualizando zaly $ZALY_VERSION para {{ .user.name }}..."
 
 export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
 case ":$PATH:" in

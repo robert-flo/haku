@@ -1,14 +1,5 @@
 #!/usr/bin/env bash
-{{- $profile := env "CHEZMOI_PROFILE" }}
-{{- if not $profile }}
-{{-   if or (eq .chezmoi.username "niri-upstream") (eq .chezmoi.username "niri-haku") }}
-{{-     $profile = "clavis-upstream" }}
-{{-   else if hasPrefix "niri" .chezmoi.username }}
-{{-     $profile = "clavis" }}
-{{-   end }}
-{{- end }}
-
-{{ if or (eq $profile "clavis") (eq $profile "clavis-upstream") }}
+{{ if eq .shell.type "clavis" }}
 # mako mask: {{ include "dot_config/systemd/user/symlink_mako.service" | sha256sum }}
 # swaync mask: {{ include "dot_config/systemd/user/symlink_swaync.service" | sha256sum }}
 # dunst mask: {{ include "dot_config/systemd/user/symlink_dunst.service" | sha256sum }}

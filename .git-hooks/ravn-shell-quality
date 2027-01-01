@@ -51,15 +51,17 @@ esac
 
 while IFS= read -r -d '' file; do
   [[ ! -f $file ]] && continue
-  [[ $file == dotfiles/packs/* ]] && continue
+  [[ $file == *.tmpl ]] && continue
+  [[ $(basename "$file") == modify_* ]] && continue
 
+  first_line=$(head -n 1 -- "$file" 2> /dev/null | tr -d '\0' || true)
   if [[ $file == *.sh ]]; then
-    STAGED_FILES+=("$file")
-  else
-    first_line=$(head -n 1 -- "$file" 2> /dev/null || true)
-    if [[ $first_line =~ ^#\!.*(bash|sh) ]]; then
-      STAGED_FILES+=("$file")
+    if [[ $first_line == '#!'* ]] && [[ ! $first_line =~ ^#\!.*(/|[[:space:]])(bash|sh)([[:space:]]|$) ]]; then
+      continue
     fi
+    STAGED_FILES+=("$file")
+  elif [[ $first_line =~ ^#\!.*(/|[[:space:]])(bash|sh)([[:space:]]|$) ]]; then
+    STAGED_FILES+=("$file")
   fi
 done < <("${FILE_COMMAND[@]}" 2> /dev/null || true)
 

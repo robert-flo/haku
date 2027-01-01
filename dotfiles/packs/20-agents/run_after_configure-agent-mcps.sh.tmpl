@@ -20,7 +20,8 @@
 set -euo pipefail
 
 home="{{ .chezmoi.homeDir }}"
-user="{{ .chezmoi.username }}"
+user="{{ .user.name }}"
+personal_agents="{{ .user.personal_agents }}"
 source_dir="{{ .chezmoi.sourceDir }}"
 manifest="$source_dir/.chezmoidata/mcp-servers.json"
 sync_script="$source_dir/scripts/sync-agent-mcps.py"
@@ -31,9 +32,13 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 echo "==> [chezmoi] Sincronizando MCPs declarados para $user..."
-python3 "$sync_script" --manifest "$manifest" --home "$home" --user "$user"
+sync_args=(--manifest "$manifest" --home "$home" --user "$user")
+if [[ "$personal_agents" == "true" ]]; then
+  sync_args+=(--group personal-agents)
+fi
+python3 "$sync_script" "${sync_args[@]}"
 
-if ! python3 "$sync_script" --manifest "$manifest" --user "$user" --in-group personal-agents; then
+if [[ "$personal_agents" != "true" ]]; then
   exit 0
 fi
 

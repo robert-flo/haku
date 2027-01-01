@@ -6,9 +6,9 @@ set -uo pipefail
 STATE_DIR="/tmp/kitty-opacity-state"
 TRANSPARENT=0.82
 
-ACTIVE_JSON="$(niri msg --json focused-window 2>/dev/null)" || exit 0
-CLASS="$(jq -r '.app_id // ""' <<<"$ACTIVE_JSON" 2>/dev/null)"
-PID="$(jq -r '.pid // ""' <<<"$ACTIVE_JSON" 2>/dev/null)"
+ACTIVE_JSON="$(niri msg --json focused-window 2> /dev/null)" || exit 0
+CLASS="$(jq -r '.app_id // ""' <<< "$ACTIVE_JSON" 2> /dev/null)"
+PID="$(jq -r '.pid // ""' <<< "$ACTIVE_JSON" 2> /dev/null)"
 
 if [[ "$CLASS" != "kitty" || -z "$PID" ]]; then
     exit 0
@@ -17,12 +17,12 @@ fi
 mkdir -p "$STATE_DIR"
 STATE_FILE="$STATE_DIR/$PID"
 
-if [[ "$(cat "$STATE_FILE" 2>/dev/null)" == "solid" ]]; then
+if [[ "$(cat "$STATE_FILE" 2> /dev/null)" == "solid" ]]; then
     NEW="$TRANSPARENT"
-    echo "transparent" >"$STATE_FILE"
+    echo "transparent" > "$STATE_FILE"
 else
     NEW="1.0"
-    echo "solid" >"$STATE_FILE"
+    echo "solid" > "$STATE_FILE"
 fi
 
-kitty @ --to "unix:@kitty-$PID" set-background-opacity "$NEW" 2>/dev/null
+kitty @ --to "unix:@kitty-$PID" set-background-opacity "$NEW" 2> /dev/null

@@ -16,17 +16,16 @@ if [[ ! -d "$SHADER_DIR" ]]; then
 fi
 
 # Mapeo descriptivo de shaders
-declare -A SHADER_DESCS=(
-    ["eye_of_phi"]="Espiral áurea hipnótica (Reactiva a bajos)"
-    ["bar_spectrum"]="Barras clásicas de espectro con gradiente"
-    ["northern_lights"]="Ondulaciones fluidas estilo aurora boreal"
-    ["winamp_line_style_spectrum"]="Osciloscopio lineal retro estilo Winamp"
-    ["spectrogram"]="Cascada temporal continua de frecuencias"
-    ["orion_circle"]="Anillo circular reactivo minimalista"
-    ["orion_circle_rotate"]="Anillo circular con rotación dinámica"
-    ["orion_saturn_core"]="Núcleo gravitatorio de Saturno con pulso"
-    ["orion_saturn_subring"]="Anillo orbital planetario reactivo"
-)
+declare -A SHADER_DESCS=()
+SHADER_DESCS["eye_of_phi"]="Espiral áurea hipnótica (Reactiva a bajos)"
+SHADER_DESCS["bar_spectrum"]="Barras clásicas de espectro con gradiente"
+SHADER_DESCS["northern_lights"]="Ondulaciones fluidas estilo aurora boreal"
+SHADER_DESCS["winamp_line_style_spectrum"]="Osciloscopio lineal retro estilo Winamp"
+SHADER_DESCS["spectrogram"]="Cascada temporal continua de frecuencias"
+SHADER_DESCS["orion_circle"]="Anillo circular reactivo minimalista"
+SHADER_DESCS["orion_circle_rotate"]="Anillo circular con rotación dinámica"
+SHADER_DESCS["orion_saturn_core"]="Núcleo gravitatorio de Saturno con pulso"
+SHADER_DESCS["orion_saturn_subring"]="Anillo orbital planetario reactivo"
 
 # Lista ordenada de shaders
 SHADERS=(
@@ -51,49 +50,49 @@ show_help() {
     printf 'Shaders disponibles:\n'
     for s in "${SHADERS[@]}"; do
         printf '  • %-26s %s\n' "$s" "${SHADER_DESCS[$s]:-}"
-    done
+  done
 }
 
 kill_existing() {
     if [[ -f "$PID_FILE" ]]; then
-        old_pid=$(cat "$PID_FILE" 2>/dev/null || true)
-        if [[ -n "$old_pid" ]] && kill -0 "$old_pid" 2>/dev/null; then
-            kill "$old_pid" 2>/dev/null || true
-        fi
-        rm -f "$PID_FILE"
+        old_pid=$(cat "$PID_FILE" 2> /dev/null || true)
+        if [[ -n "$old_pid" ]] && kill -0 "$old_pid" 2> /dev/null; then
+            kill "$old_pid" 2> /dev/null || true
     fi
-    pkill -f "cava.*config-glsl" 2>/dev/null || true
+        rm -f "$PID_FILE"
+  fi
+    pkill -f "cava.*config-glsl" 2> /dev/null || true
 }
 
 target_shader=""
 
 # Procesar argumentos
 case "${1:-}" in
-    -h|--help)
+    -h | --help)
         show_help
         exit 0
         ;;
-    -k|--kill)
+    -k | --kill)
         kill_existing
         printf 'CAVA GLSL cerrado.\n'
         exit 0
         ;;
-    -m|--menu|"")
+    -m | --menu | "")
         # Si no se pasó argumento o se pidió menú:
-        if command -v fuzzel >/dev/null 2>&1; then
+        if command -v fuzzel > /dev/null 2>&1; then
             menu_input=""
             for s in "${SHADERS[@]}"; do
                 menu_input+="${s} — ${SHADER_DESCS[$s]:-}\n"
-            done
+      done
             selected_line=$(printf "%b" "$menu_input" | fuzzel --dmenu -p "🎵 Cava Shader: " -l 10 -w 55 || true)
             if [[ -z "$selected_line" ]]; then
                 exit 0
-            fi
+      fi
             target_shader=$(printf "%s" "$selected_line" | awk '{print $1}')
-        else
+    else
             # Si no hay fuzzel, usar default
             target_shader="eye_of_phi"
-        fi
+    fi
         ;;
     *)
         target_shader="${1%.frag}"
@@ -120,7 +119,7 @@ printf '🎵 Iniciando CAVA GLSL [%s]...\n' "$target_shader"
 if [[ -t 0 && -t 1 && "${1:-}" != "-m" && "${1:-}" != "--menu" ]]; then
     exec cava -p "$active_config"
 else
-    cava -p "$active_config" >/dev/null 2>&1 &
+    cava -p "$active_config" > /dev/null 2>&1 &
     new_pid=$!
     echo "$new_pid" > "$PID_FILE"
 fi

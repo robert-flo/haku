@@ -1,6 +1,6 @@
 {
   "wallpaper": {
-    {{- if hasPrefix "niri" .chezmoi.username }}
+    {{- if eq .shell.type "clavis" }}
     "bannerSource": "{{ .chezmoi.homeDir }}/.local/share/clavis/wallpapers/statindet/wallhaven-rq6yqm.png",
     {{- else }}
     "bannerSource": "",

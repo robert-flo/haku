@@ -6,7 +6,7 @@ CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/clavis/display-color.json"
 
 if [[ ! -f "$CONFIG_FILE" ]]; then
     mkdir -p "$(dirname "$CONFIG_FILE")"
-    cat <<'EOF' > "$CONFIG_FILE"
+    cat << 'EOF' > "$CONFIG_FILE"
 {
   "gamma": 1,
   "contrast": 1,

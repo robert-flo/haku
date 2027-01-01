@@ -1,13 +1,4 @@
-{{- $profile := env "CHEZMOI_PROFILE" }}
-{{- if not $profile }}
-{{-   if or (eq .chezmoi.username "niri-upstream") (eq .chezmoi.username "niri-haku") }}
-{{-     $profile = "clavis-upstream" }}
-{{-   else if hasPrefix "niri" .chezmoi.username }}
-{{-     $profile = "clavis" }}
-{{-   end }}
-{{- end }}
-
-{{- if eq $profile "clavis" -}}
+{{- if eq .shell.type "clavis" -}}
 #!/usr/bin/env bash
 # Reconstruye el caché de servicios de KDE (ksycoca) con el menú de archlinux-xdg-menu.
 # Un caché creado antes de instalar el menú no lo incluye y «Abrir con → Otra aplicación» de
@@ -25,7 +16,7 @@ if [[ ! -f /etc/xdg/menus/arch-applications.menu ]]; then
   exit 0
 fi
 
-echo "==> [chezmoi] Reconstruyendo ksycoca con XDG_MENU_PREFIX=arch- para {{ .chezmoi.username }}..."
+echo "==> [chezmoi] Reconstruyendo ksycoca con XDG_MENU_PREFIX=arch- para {{ .user.name }}..."
 rc=0
 err="$(XDG_MENU_PREFIX=arch- kbuildsycoca6 --noincremental 2>&1 >/dev/null)" || rc=$?
 if [[ $rc -ne 0 ]]; then

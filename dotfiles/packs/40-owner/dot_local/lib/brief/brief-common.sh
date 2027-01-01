@@ -47,7 +47,7 @@ brief_generated_at() {
 
 brief_days_since() {
   local ts=$1
-  echo $(( ( $(brief_now_epoch) - $(date -d "$ts" +%s) ) / 86400 ))
+  echo $((($(  brief_now_epoch) - $(date -d "$ts" +%s)) / 86400))
 }
 
 brief_age_label() {
@@ -70,11 +70,17 @@ brief_load_env() {
     if [[ $line =~ ^[[:space:]]*PRIORIDAD_REPOS= ]]; then
       val=${line#*=}
       val=${val#"${val%%[![:space:]]*}"}
-      if [[ $val == \"*\" ]]; then val=${val#\"}; val=${val%\"}; fi
-      if [[ $val == \'*\' ]]; then val=${val#\'}; val=${val%\'}; fi
+      if [[ $val == \"*\" ]]; then
+                                   val=${val#\"}
+                                                  val=${val%\"}
+      fi
+      if [[ $val == \'*\' ]]; then
+                                   val=${val#\'}
+                                                  val=${val%\'}
+      fi
       PRIORIDAD_REPOS=$val
     fi
-  done <"$f"
+  done < "$f"
 }
 
 brief_split_patterns() {
@@ -104,7 +110,7 @@ brief_atomic_write() {
   dir=$(dirname "$dest")
   mkdir -p "$dir"
   tmp=$(mktemp "$dir/.tmp.XXXXXX")
-  cat >"$tmp"
+  cat > "$tmp"
   mv -f "$tmp" "$dest"
 }
 
@@ -114,21 +120,23 @@ brief_atomic_append_line() {
   mkdir -p "$dir"
   tmp=$(mktemp "$dir/.tmp.XXXXXX")
   if [[ -f $dest ]]; then
-    cat "$dest" >"$tmp"
+    cat "$dest" > "$tmp"
   fi
-  printf '%s\n' "$line" >>"$tmp"
+  printf '%s\n' "$line" >> "$tmp"
   mv -f "$tmp" "$dest"
 }
 
 brief_file_mtime() {
   local f=$1
-  [[ -e $f ]] || { echo 0; return; }
-  stat -c %Y "$f" 2>/dev/null || echo 0
+  [[ -e $f ]] || {
+                   echo 0; return
+  }
+  stat -c %Y "$f" 2> /dev/null || echo 0
 }
 
 brief_utf8_max_bytes() {
   local n=$1
-  if command -v python3 >/dev/null 2>&1; then
+  if command -v python3 > /dev/null 2>&1; then
     python3 -c '
 import sys
 n=int(sys.argv[1])
@@ -158,7 +166,7 @@ brief_short_repo() {
 }
 
 brief_help_common() {
-  cat <<'EOF'
+  cat << 'EOF'
 Variables (todas opcionales):
   ROBERTOS_CONFIG_DIR  ROBERTOS_CACHE_DIR  ROBERTOS_DATA_DIR
   ROBERTOS_QUIET_DAYS  (default 7; también GH_BRIEF_STALE_DAYS)

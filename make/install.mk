@@ -1,25 +1,22 @@
 # ═══════════════════════════════════════════════════════════════
-# 📦 INSTALL — Apply haku chezmoi, then rf-dotfiles
+# 📦 INSTALL — Apply haku chezmoi and declarative user packs
 # ═══════════════════════════════════════════════════════════════
-# 🎯 Purpose: Orchestrate both chezmoi sources from haku.
-#    haku is applied first, with its own config and state.
-#    rf-dotfiles is applied afterwards with its full daily apply.
-#    If both sources own the same destination file or symlink,
-#    install stops before either apply.
+# 🎯 Purpose: Orchestrate system convergence and user packs from haku.
+#    haku applies Plano 1 (system/duos/packages/system-extras) and Plano 2
+#    (modular packs driven by profiles.yaml).
 #
-#   make install            Apply haku (padre) + rf-dotfiles (alias de install-padre)
-#   make install-padre      Apply haku as PADRE + rf-dotfiles
-#   make install-hija       Apply haku as HIJA + rf-dotfiles
+#   make install            Apply haku (padre) + user packs (alias de install-padre)
+#   make install-padre      Apply haku as PADRE + user packs
+#   make install-hija       Apply haku as HIJA + user packs
 #   make install-as         Run make install as USER=<local-user> (bare-metal E2E)
 #   make install-alexsh     Converge only the alexsh profile (--alexsh-only)
 #   make install-clavis     Run full make install for the niri user
 #   make install-clavis-fast Converge only Clavis + Niri (--clavis-only)
-#   make install-haku       Run make install for the niri-haku user (Haku Shell)
 #   make converge           Run opt-in workstation-converge layers 01-07
 #   make audit              Dry-run audit of opt-in layers 01-07
 #   make test-idempotence   Verify strict dry-run idempotency and harmlessness
 #   make regen-user         Regenerate USER=<u> home safely (no /etc/skel, keeps UID/GID)
-#   make regen-test-users   Regenerate all disposable_users from workstation.yaml
+#   make regen-test-users   Regenerate all disposable users from profiles.yaml
 #   make install DRY_RUN=1  Preview without modifying the home
 
 CHEZMOI_BIN ?= chezmoi
@@ -28,7 +25,7 @@ HAKU_CHEZMOI_CONFIG ?= $(HOME)/.config/chezmoi/haku.toml
 HAKU_CHEZMOI_STATE ?= $(HOME)/.config/chezmoi/haku-state.boltdb
 DRY_RUN ?= 0
 
-.PHONY: help-install preflight install install-padre install-hija install-as install-alexsh install-clavis install-clavis-fast install-haku converge audit test-idempotence regen-user regen-test-users
+.PHONY: help-install preflight install install-padre install-hija install-as install-alexsh install-clavis install-clavis-fast converge audit test-idempotence regen-user regen-test-users
 
 # ═══════════════════════════════════════════════════════════════
 # 📦 HELP-INSTALL - Show the install targets
@@ -37,19 +34,18 @@ help-install: ## Show the install targets
 	@printf "\n"
 	@printf "$(CYAN)📦 Install targets$(NC)\n"
 	@printf "$(CYAN)────────────────────────────────────────────────────────────────────────────────$(NC)\n"
-	@printf "  make install              Alias of make install-padre (PADRE role + rf-dotfiles)\n"
-	@printf "  make install-padre        Run preflight, apply haku as PADRE, then rf-dotfiles\n"
-	@printf "  make install-hija         Run preflight, apply haku as HIJA, then rf-dotfiles\n"
+	@printf "  make install              Alias of make install-padre (PADRE role + user packs)\n"
+	@printf "  make install-padre        Run preflight and apply haku as PADRE + user packs\n"
+	@printf "  make install-hija         Run preflight and apply haku as HIJA + user packs\n"
 	@printf "  make install-as           Run make install as USER=<local-user> (bare-metal E2E)\n"
 	@printf "  make install-alexsh       Converge only the alexsh profile (--alexsh-only)\n"
 	@printf "  make install-clavis       Run full make install for the niri user\n"
 	@printf "  make install-clavis-fast  Converge only Clavis + Niri (--clavis-only)\n"
-	@printf "  make install-haku         Run make install for the niri-haku user (Haku Shell)\n"
 	@printf "  make converge             Run opt-in workstation-converge layers 01-07\n"
 	@printf "  make audit                Dry-run audit of opt-in layers 01-07\n"
 	@printf "  make test-idempotence     Verify strict dry-run idempotency and harmlessness\n"
 	@printf "  make regen-user           Regenerate USER=<u> home safely (keeps UID/GID)\n"
-	@printf "  make regen-test-users     Regenerate all disposable_users from workstation.yaml\n"
+	@printf "  make regen-test-users     Regenerate all disposable users from profiles.yaml\n"
 	@printf "\n  Set DRY_RUN=1 to preview without modifying the home.\n"
 	@printf "\n$(GREEN)  ✓ done$(NC)\n"
 	@printf "\n$(YELLOW)📋 Quick Actions:$(NC)\n"
@@ -136,7 +132,3 @@ install-clavis: ## Run full make install for the niri user
 
 install-clavis-fast: ## Converge only Clavis + Niri via workstation-converge --clavis-only
 	@sudo workstation-converge --clavis-only --non-interactive $(if $(filter 1 true,$(DRY_RUN)),--dry-run,)
-
-# Transitional target matching workstation/make/install.mk (Haku Shell in /opt/clavis-haku).
-install-haku: ## Run make install for the niri-haku user (Haku Shell)
-	@$(MAKE) --no-print-directory install-as USER=niri-haku DRY_RUN="$(DRY_RUN)"

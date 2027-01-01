@@ -38,7 +38,7 @@ BLUR_OFF='// rf-perf-mode: terminal backdrop blur off
 '
 
 state() {
-  cat "$STATE_FILE" 2>/dev/null || echo "off"
+  cat "$STATE_FILE" 2> /dev/null || echo "off"
 }
 
 set_state() {
@@ -47,14 +47,14 @@ set_state() {
 }
 
 notify() {
-  command -v "$NOTIFY_BIN" >/dev/null 2>&1 || return 0
+  command -v "$NOTIFY_BIN" > /dev/null 2>&1 || return 0
   "$NOTIFY_BIN" \
     -a "Modo Rendimiento" \
     -i "preferences-system-performance" \
     -t 2000 \
     -h boolean:transient:true \
     -h string:x-canonical-private-synchronous:rf-perf-mode \
-    "$1" "$2" >/dev/null 2>&1 || true
+    "$1" "$2" > /dev/null 2>&1 || true
 }
 
 # backup_if_changed <dst> <orig>: guarda el original si aún no está respaldado.
@@ -70,7 +70,7 @@ write_perf() {
   local rel="$1" content="$2"
   local dst="$CONFIG_DIR/$rel" orig="$ORIG_DIR/$rel"
   mkdir -p "$(dirname "$dst")" "$(dirname "$orig")"
-  if [[ "$(cat "$dst" 2>/dev/null || true)" != "$content" ]]; then
+  if [[ "$(cat "$dst" 2> /dev/null || true)" != "$content" ]]; then
     backup_if_changed "$dst" "$orig"
     printf '%s' "$content" > "$dst"
   fi
@@ -121,35 +121,35 @@ restore_kdl() {
 }
 
 reload_niri() {
-  command -v "$NIRI_BIN" >/dev/null 2>&1 || return 0
-  "$NIRI_BIN" msg action load-config-file >/dev/null 2>&1 || true
+  command -v "$NIRI_BIN" > /dev/null 2>&1 || return 0
+  "$NIRI_BIN" msg action load-config-file > /dev/null 2>&1 || true
 }
 
 set_power_saver() {
-  command -v "$PPCTL_BIN" >/dev/null 2>&1 || return 0
+  command -v "$PPCTL_BIN" > /dev/null 2>&1 || return 0
   if [[ ! -f "$PROFILE_FILE" ]]; then
-    "$PPCTL_BIN" get > "$PROFILE_FILE" 2>/dev/null || true
+    "$PPCTL_BIN" get > "$PROFILE_FILE" 2> /dev/null || true
   fi
-  "$PPCTL_BIN" set power-saver >/dev/null 2>&1 || true
+  "$PPCTL_BIN" set power-saver > /dev/null 2>&1 || true
 }
 
 restore_power() {
-  command -v "$PPCTL_BIN" >/dev/null 2>&1 || return 0
+  command -v "$PPCTL_BIN" > /dev/null 2>&1 || return 0
   local profile="performance"
   [[ -f "$PROFILE_FILE" ]] && profile="$(cat "$PROFILE_FILE")"
   [[ -n "$profile" ]] || profile="performance"
-  "$PPCTL_BIN" set "$profile" >/dev/null 2>&1 || true
+  "$PPCTL_BIN" set "$profile" > /dev/null 2>&1 || true
 }
 
 max_temp() {
   local t max=0 z
   for z in "$THERMAL_ROOT"/thermal_zone*/temp; do
     [[ -r "$z" ]] || continue
-    t="$(cat "$z" 2>/dev/null || echo 0)"
+    t="$(cat "$z" 2> /dev/null || echo 0)"
     [[ "$t" =~ ^[0-9]+$ ]] || continue
-    (( t > max )) && max="$t"
+    ((t > max))   && max="$t"
   done
-  echo $(( max / 1000 ))
+  echo $((max / 1000))
 }
 
 cmd_on() {
@@ -171,7 +171,7 @@ cmd_auto() {
   local t s
   t="$(max_temp)"
   s="$(state)"
-  if (( t >= TEMP_ON )); then
+  if ((t >= TEMP_ON)); then
     if [[ "$s" == off ]]; then
       cmd_on auto
       notify "Modo Rendimiento" "Activado automáticamente (${t} °C ≥ ${TEMP_ON} °C)"
@@ -181,7 +181,7 @@ cmd_auto() {
       set_power_saver
       reload_niri
     fi
-  elif (( t <= TEMP_OFF )) && [[ "$s" == on-auto ]]; then
+  elif ((t <= TEMP_OFF))   && [[ "$s" == on-auto ]]; then
     cmd_off
     notify "Modo Rendimiento" "Desactivado: ${t} °C ≤ ${TEMP_OFF} °C"
   fi
@@ -191,21 +191,29 @@ cmd_guard() {
   case "${1:-}" in
     on)  "$SYSTEMCTL_BIN" --user enable --now rf-perf-guard.timer ;;
     off) "$SYSTEMCTL_BIN" --user disable --now rf-perf-guard.timer ;;
-    *) echo "uso: rf-perf-mode guard on|off" >&2; exit 2 ;;
+    *)
+       echo "uso: rf-perf-mode guard on|off" >&2; exit 2
+                                                         ;;
   esac
 }
 
 cmd_status() {
   printf 'estado: %s\n' "$(state)"
   printf 'temperatura: %s °C (on ≥ %s, off ≤ %s)\n' "$(max_temp)" "$TEMP_ON" "$TEMP_OFF"
-  if command -v "$PPCTL_BIN" >/dev/null 2>&1; then
-    printf 'perfil de energía: %s\n' "$("$PPCTL_BIN" get 2>/dev/null || echo '?')"
+  if command -v "$PPCTL_BIN" > /dev/null 2>&1; then
+    printf 'perfil de energía: %s\n' "$("$PPCTL_BIN" get 2> /dev/null || echo '?')"
   fi
 }
 
 case "${1:-status}" in
-  on)      cmd_on manual; notify "Modo Rendimiento" "Activado: animaciones, blur y transparencias off" ;;
-  off)     cmd_off; notify "Modo Rendimiento" "Desactivado: efectos restaurados" ;;
+  on)
+           cmd_on manual
+                          notify "Modo Rendimiento" "Activado: animaciones, blur y transparencias off"
+                                                                                                       ;;
+  off)
+           cmd_off
+                    notify "Modo Rendimiento" "Desactivado: efectos restaurados"
+                                                                                 ;;
   toggle)
     if [[ "$(state)" == on-* ]]; then
       cmd_off
@@ -218,5 +226,7 @@ case "${1:-status}" in
   status)  cmd_status ;;
   auto)    cmd_auto ;;
   guard)   cmd_guard "${2:-}" ;;
-  *) echo "uso: rf-perf-mode on|off|toggle|status|auto|guard on|off" >&2; exit 2 ;;
+  *)
+     echo "uso: rf-perf-mode on|off|toggle|status|auto|guard on|off" >&2; exit 2
+                                                                                 ;;
 esac

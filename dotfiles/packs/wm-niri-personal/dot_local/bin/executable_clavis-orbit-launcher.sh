@@ -13,7 +13,7 @@ for c in "${CANDIDATES[@]}"; do
     if [[ -f "$c" ]]; then
         TARGET="$c"
         break
-    fi
+  fi
 done
 
 if [[ -n "$TARGET" ]]; then

@@ -18,7 +18,7 @@ fi
 if [[ "$IS_GLASSY" == "true" ]]; then
     # Conmutar a Opaco
     cp -f "$OPAQUE_EFFECTS" "$ACTIVE_EFFECTS"
-    niri msg action load-config-file 2>/dev/null || true
+    niri msg action load-config-file 2> /dev/null || true
     notify-send \
         -a "Clavis" \
         -i "preferences-system-windows" \
@@ -29,7 +29,7 @@ if [[ "$IS_GLASSY" == "true" ]]; then
 else
     # Conmutar a Glassy Blur
     cp -f "$GLASSY_EFFECTS" "$ACTIVE_EFFECTS"
-    niri msg action load-config-file 2>/dev/null || true
+    niri msg action load-config-file 2> /dev/null || true
     notify-send \
         -a "Clavis" \
         -i "preferences-desktop-display" \

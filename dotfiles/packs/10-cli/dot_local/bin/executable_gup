@@ -5,7 +5,7 @@
 set -euo pipefail
 
 usage() {
-  cat <<'EOF'
+  cat << 'EOF'
 uso: gup [-n|--dry-run] [--skip-gitleaks] [mensaje]
      wgup  [mensaje]     igual que gup -n (lo instala install.d)
 
@@ -35,10 +35,18 @@ fi
 
 while [[ $# -gt 0 ]]; do
   case $1 in
-    -n|--dry-run) PREVIEW=1; shift ;;
-    --skip-gitleaks) SKIP_GITLEAKS=1; shift ;;
-    -h|--help) usage; exit 0 ;;
-    --) shift; break ;;
+    -n | --dry-run)
+                  PREVIEW=1; shift
+                                   ;;
+    --skip-gitleaks)
+                     SKIP_GITLEAKS=1; shift
+                                            ;;
+    -h | --help)
+               usage; exit 0
+                             ;;
+    --)
+        shift; break
+                     ;;
     -*)
       gup_err "flag desconocida: $1"
       usage >&2
@@ -49,7 +57,7 @@ while [[ $# -gt 0 ]]; do
 done
 MSG="${*:-}"
 
-if ! command -v timeout >/dev/null 2>&1; then
+if ! command -v timeout > /dev/null 2>&1; then
   gup_err "falta el binario timeout; no se ejecuta sin límite de tiempo"
   exit 1
 fi
@@ -82,7 +90,7 @@ if [[ -z $PLATAFORMA ]] || has_ctrl_line "$PLATAFORMA" || [[ ! $PLATAFORMA =~ $P
   exit 1
 fi
 
-if [[ $(git rev-parse --is-inside-work-tree 2>/dev/null) != true ]]; then
+if [[ $(git rev-parse --is-inside-work-tree 2> /dev/null) != true ]]; then
   gup_err "no estás en un repo git (o estás dentro de .git)"
   exit 1
 fi
@@ -90,16 +98,16 @@ cd "$(git rev-parse --show-toplevel)"
 
 in_boveda() {
   local root boveda _bov="_bov""eda"
-  root=$(readlink -f . 2>/dev/null || pwd)
+  root=$(readlink -f . 2> /dev/null || pwd)
   if [[ $root == *"$_bov"* || $PWD == *"$_bov"* ]]; then
     return 0
   fi
-  boveda=$(readlink -f "${HOME}/Work/tries/_boveda" 2>/dev/null || true)
-  if [[ -n ${boveda:-} && ( $root == "$boveda" || $root == "$boveda"/* ) ]]; then
+  boveda=$(readlink -f "${HOME}/Work/tries/_boveda" 2> /dev/null || true)
+  if [[ -n ${boveda:-} && ($root == "$boveda" || $root == "$boveda"/*)   ]]; then
     return 0
   fi
   case $root in
-    "${HOME}/Work/tries/_boveda"|"${HOME}/Work/tries/_boveda"/*) return 0 ;;
+    "${HOME}/Work/tries/_boveda" | "${HOME}/Work/tries/_boveda"/*) return 0 ;;
   esac
   return 1
 }
@@ -159,24 +167,24 @@ repo_allowed() {
       line=${line%"${line##*[![:space:]]}"}
       [[ -z $line || $line == \#* ]] && continue
       [[ $want == "${line,,}" ]] && return 0
-    done <"$f"
+    done < "$f"
   done < <(allow_files)
   return 1
 }
 
-if git config --get-all remote.origin.pushurl >/dev/null 2>&1; then
+if git config --get-all remote.origin.pushurl > /dev/null 2>&1; then
   gup_err "remote.origin.pushurl está configurado; gup no permite pushurl en origin"
   exit 1
 fi
 
-mapfile -t RAW_ORIGIN_URLS < <(git config --get-all remote.origin.url 2>/dev/null || true)
+mapfile -t RAW_ORIGIN_URLS < <(git config --get-all remote.origin.url 2> /dev/null || true)
 if ((${#RAW_ORIGIN_URLS[@]} == 0)) || [[ -z ${RAW_ORIGIN_URLS[0]:-} ]]; then
   gup_err "no hay remote origin. Los repos de código van por PR"
   exit 1
 fi
 
-mapfile -t FETCH_ORIGIN_URLS < <(git remote get-url --all origin 2>/dev/null || true)
-mapfile -t PUSH_ORIGIN_URLS < <(git remote get-url --push --all origin 2>/dev/null || true)
+mapfile -t FETCH_ORIGIN_URLS < <(git remote get-url --all origin 2> /dev/null || true)
+mapfile -t PUSH_ORIGIN_URLS < <(git remote get-url --push --all origin 2> /dev/null || true)
 if ((${#FETCH_ORIGIN_URLS[@]} == 0 || ${#PUSH_ORIGIN_URLS[@]} == 0)); then
   gup_err "no se pudo resolver URL de origin. Los repos de código van por PR"
   exit 1
@@ -202,7 +210,7 @@ while IFS= read -r -d '' _gup_entry; do
       exit 1
     fi
   done
-done < <(git config --null --get-regexp '^url\..*\.(push)?insteadof$' 2>/dev/null || true)
+done < <(git config --null --get-regexp '^url\..*\.(push)?insteadof$' 2> /dev/null || true)
 
 REPO_SLUG=""
 for _gup_u in "${PUSH_ORIGIN_URLS[@]}" "${RAW_ORIGIN_URLS[@]}" "${FETCH_ORIGIN_URLS[@]}"; do
@@ -224,7 +232,7 @@ for _gup_u in "${PUSH_ORIGIN_URLS[@]}" "${RAW_ORIGIN_URLS[@]}" "${FETCH_ORIGIN_U
 done
 ORIGIN=${PUSH_ORIGIN_URLS[0]}
 
-BRANCH=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)
+BRANCH=$(git symbolic-ref --quiet --short HEAD 2> /dev/null || true)
 if [[ -z $BRANCH ]]; then
   gup_err "HEAD está detached; necesitás estar en una rama"
   exit 1
@@ -235,21 +243,21 @@ while IFS= read -r _b_remote; do
     gup_err "branch.${BRANCH}.remote es '${_b_remote}' (debe ser 'origin')"
     exit 1
   fi
-done < <(git config --get-all "branch.${BRANCH}.remote" 2>/dev/null || true)
+done < <(git config --get-all "branch.${BRANCH}.remote" 2> /dev/null || true)
 
 while IFS= read -r _b_push_remote; do
   if [[ $_b_push_remote != origin ]]; then
     gup_err "branch.${BRANCH}.pushRemote es '${_b_push_remote}' (debe ser 'origin')"
     exit 1
   fi
-done < <(git config --get-all "branch.${BRANCH}.pushRemote" 2>/dev/null || true)
+done < <(git config --get-all "branch.${BRANCH}.pushRemote" 2> /dev/null || true)
 
 while IFS= read -r _push_default; do
   if [[ $_push_default != origin ]]; then
     gup_err "remote.pushDefault es '${_push_default}' (debe ser 'origin')"
     exit 1
   fi
-done < <(git config --get-all remote.pushDefault 2>/dev/null || true)
+done < <(git config --get-all remote.pushDefault 2> /dev/null || true)
 
 gup_dirty=0
 while IFS= read -r -d '' _gup_rec || [[ -n ${_gup_rec:-} ]]; do
@@ -338,7 +346,10 @@ auto_what() {
       uniq+=("$b")
     fi
   done
-  names=$(IFS=', '; echo "${uniq[*]}")
+  names=$(
+          IFS=', '
+                    echo "${uniq[*]}"
+  )
   names=${names:0:72}
   printf 'update %s file(s): %s' "$n" "$names"
 }
@@ -372,13 +383,13 @@ SAVED_INDEX_TREE=$(git write-tree)
 
 unstage_added() {
   if [[ -n ${SAVED_INDEX_TREE:-} ]]; then
-    git read-tree "$SAVED_INDEX_TREE" 2>/dev/null || true
-    git update-index -q --refresh >/dev/null 2>&1 || true
+    git read-tree "$SAVED_INDEX_TREE" 2> /dev/null || true
+    git update-index -q --refresh > /dev/null 2>&1 || true
   fi
 }
 
 gitleaks_install_hint() {
-  cat >&2 <<'EOF'
+  cat >&2 << 'EOF'
 gup: no está gitleaks; no se commitea a ciegas.
   instalá: https://github.com/gitleaks/gitleaks#installing
   p.ej. brew install gitleaks
@@ -403,7 +414,7 @@ run_gitleaks() {
 
 git add -A
 
-if ! command -v gitleaks >/dev/null 2>&1; then
+if ! command -v gitleaks > /dev/null 2>&1; then
   if ((SKIP_GITLEAKS)); then
     printf 'gup: aviso: no hay gitleaks; --skip-gitleaks activo\n' >&2
   else
@@ -429,14 +440,14 @@ fi
 
 # Visibilidad ANTES del commit: tiene que ser PRIVATE (con slug explícito y timeout).
 ensure_private_github() {
-  if ! command -v gh >/dev/null 2>&1; then
+  if ! command -v gh > /dev/null 2>&1; then
     unstage_added
     gup_err "origin es GitHub y no está gh; no se verifica visibilidad. No hay commit ni push"
     exit 1
   fi
   local vis gh_rc
   set +e
-  vis=$(timeout --kill-after=5 "$GUP_TIMEOUT" gh repo view "$REPO_SLUG" --json visibility --jq .visibility 2>/dev/null)
+  vis=$(timeout --kill-after=5 "$GUP_TIMEOUT" gh repo view "$REPO_SLUG" --json visibility --jq .visibility 2> /dev/null)
   gh_rc=$?
   set -e
   if ((gh_rc == 124 || gh_rc == 137)); then
@@ -460,7 +471,7 @@ ensure_private_github
 
 _gup_commit=$(mktemp)
 trap 'rm -f "${_gup_commit:-}"' EXIT
-printf '%s\n\n%s\n' "$SUBJECT" "$TRAILER" >"$_gup_commit"
+printf '%s\n\n%s\n' "$SUBJECT" "$TRAILER" > "$_gup_commit"
 if ! git commit -q -F "$_gup_commit"; then
   gup_err "commit falló"
   exit 1
@@ -480,14 +491,14 @@ git_timed() {
 rebase_in_progress() {
   local d
   for d in rebase-merge rebase-apply; do
-    d=$(git rev-parse --git-path "$d" 2>/dev/null) || continue
+    d=$(git rev-parse --git-path "$d" 2> /dev/null) || continue
     [[ -d $d ]] && return 0
   done
   return 1
 }
 
 # Nunca git push --force.
-if git rev-parse --abbrev-ref '@{upstream}' >/dev/null 2>&1; then
+if git rev-parse --abbrev-ref '@{upstream}' > /dev/null 2>&1; then
   set +e
   git_timed pull --rebase --autostash
   pull_rc=$?

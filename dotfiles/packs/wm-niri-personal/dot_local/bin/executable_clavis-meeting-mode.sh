@@ -13,8 +13,8 @@ if [[ "$is_active" == "true" ]]; then
     # --- DESACTIVAR MODO VIDEOLLAMADA (TODO LIBRE) ---
     rm -f "$STATE_FILE"
 
-    wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 2>/dev/null || true
-    wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0 2>/dev/null || true
+    wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 2> /dev/null || true
+    wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0 2> /dev/null || true
 
     notify-send \
         -a "Clavis" \
@@ -28,8 +28,8 @@ else
     # --- ACTIVAR MODO VIDEOLLAMADA (MUTE TOTAL) ---
     touch "$STATE_FILE"
 
-    wpctl set-mute @DEFAULT_AUDIO_SINK@ 1 2>/dev/null || true
-    wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1 2>/dev/null || true
+    wpctl set-mute @DEFAULT_AUDIO_SINK@ 1 2> /dev/null || true
+    wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1 2> /dev/null || true
 
     notify-send \
         -a "Clavis" \
