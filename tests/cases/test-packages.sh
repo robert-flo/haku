@@ -160,7 +160,7 @@ converge_packages
 assert_eq "Run 1 applies 6 changes" "6" "$CHANGES"
 sy_line="$(grep -n '^pacman -Sy ' "$PACMAN_OP_LOG" | head -n 1 | cut -d: -f1)"
 si_line="$(grep -n '^pacman -Si ' "$PACMAN_OP_LOG" | head -n 1 | cut -d: -f1)"
-assert_true "Run 1 executes pacman -Sy before pacman -Si" bash -c '[[ -n "$1" && -n "$2" ]] && (( $1 < $2 ))' _ "$sy_line" "$si_line"
+assert_true "Run 1 executes pacman -Sy before pacman -Si" test -n "$sy_line" -a -n "$si_line" -a "$sy_line" -lt "$si_line"
 assert_true "pacman installed ripgrep, ravn-wt, and upgraded herdr" grep -q '^pacman -S --needed --noconfirm ripgrep omarchy-personal/ravn-wt herdr$' "$CALL_LOG"
 assert_true "yay installed yay-pkg-a" grep -q '^yay -S --needed --noconfirm yay-pkg-a$' "$CALL_LOG"
 assert_eq "Java 21 set as default" "java-21-openjdk" "$(cat "$STATE_JAVA")"

@@ -169,7 +169,7 @@ printf '%s\n' '[ui]' 'permission_mode = "always-approve"' > "$h/.grok/config.tom
 chmod 600 "$h/.grok/config.toml"
 render_hook "$GROK_HOOK" "$h" "$h/hook.sh"
 check "grok render sin placeholders" [ -z "$(grep -F '{{' "$h/hook.sh" || true)" ]
-check "grok este usuario no sale antes" bash -c '! grep -F -q "Statusline de Grok omitido" "$1"' _ "$h/hook.sh"
+check "grok este usuario no sale antes" [ -z "$(grep -F 'Statusline de Grok omitido' "$h/hook.sh" || true)" ]
 check "grok existente: termina con 0" bash "$h/hook.sh"
 check "grok existente: deja el comando" grep -F -q 'command = "~/.grok/statusline.sh"' "$h/.grok/config.toml"
 check "grok existente: deja refresh_interval" grep -F -q 'refresh_interval = 300' "$h/.grok/config.toml"

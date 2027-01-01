@@ -52,8 +52,10 @@ check_no_forbidden_make() {
 
 check "executable_rf-kaku-board-sync existe y es ejecutable" [ -x "$SYNC_BIN" ]
 check "rf-kaku-board-stats existe y es ejecutable" [ -x "$STATS_BIN" ]
-check "sync pasa ALLOW_DROP y SNAPSHOT_DIR a make subir" \
-  bash -c 'grep -Fq "ALLOW_DROP=1" "$1" && grep -Fq "SNAPSHOT_DIR=\$SNAPSHOT_DIR" "$1"' _ "$SYNC_BIN"
+check_sync_env_flags() {
+  grep -Fq "ALLOW_DROP=1" "$SYNC_BIN" && grep -Fq "SNAPSHOT_DIR=\$SNAPSHOT_DIR" "$SYNC_BIN"
+}
+check "sync pasa ALLOW_DROP y SNAPSHOT_DIR a make subir" check_sync_env_flags
 check "slug canónico rf-2027 en rf-kaku-board-sync" grep -Fq 'rf-2027/kaku-board-data' "$SYNC_BIN"
 check "sin rutas /home/<user> codificadas" check_no_home_paths
 check "pasa bash -n" bash -n "$SYNC_BIN"
