@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016
 # Behavioral contract tests ported from rf-dotfiles@fcd4dc8 and adapted to haku's
 # modular pack architecture (Fase 4.3).
 

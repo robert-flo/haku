@@ -69,6 +69,7 @@ case "$MIME" in
       --input-conf="$SCRIPT_DIR/quicklook-mpv-input.conf" -- "$FILE" > /dev/null 2>&1 &
     ;;
   *)
+    # shellcheck disable=SC2016
     setsid kitty --class quicklook-preview --hold -o "map escape close_os_window" -e bash -c \
       'bat --paging=always -- "$1" || less -- "$1" || cat -- "$1"' _ "$FILE" > /dev/null 2>&1 &
     ;;
