@@ -69,21 +69,19 @@ preflight: ## Run the Omarchy update as the configured Omarchy user
 # ═══════════════════════════════════════════════════════════════
 install: install-padre ## Alias of install-padre (matches workstation)
 
-install-padre: preflight ## Apply haku chezmoi as PADRE, then the full rf-dotfiles apply
+install-padre: preflight ## Apply haku chezmoi as PADRE + declarative user packs
 	@HAKU_ROLE=padre \
 	CHEZMOI_BIN="$(CHEZMOI_BIN)" \
 	HAKU_SOURCE_DIR="$(HAKU_SOURCE_DIR)" \
-	RF_DOTFILES_DIR="$(RF_DOTFILES_DIR)" \
 	HAKU_CHEZMOI_CONFIG="$(HAKU_CHEZMOI_CONFIG)" \
 	HAKU_CHEZMOI_STATE="$(HAKU_CHEZMOI_STATE)" \
 	DRY_RUN="$(DRY_RUN)" \
 	"$(CURDIR)/scripts/install.sh"
 
-install-hija: preflight ## Apply haku chezmoi as HIJA, then the full rf-dotfiles apply
+install-hija: preflight ## Apply haku chezmoi as HIJA + declarative user packs
 	@HAKU_ROLE=hija \
 	CHEZMOI_BIN="$(CHEZMOI_BIN)" \
 	HAKU_SOURCE_DIR="$(HAKU_SOURCE_DIR)" \
-	RF_DOTFILES_DIR="$(RF_DOTFILES_DIR)" \
 	HAKU_CHEZMOI_CONFIG="$(HAKU_CHEZMOI_CONFIG)" \
 	HAKU_CHEZMOI_STATE="$(HAKU_CHEZMOI_STATE)" \
 	DRY_RUN="$(DRY_RUN)" \

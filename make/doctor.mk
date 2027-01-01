@@ -32,9 +32,9 @@ else
 	@printf "\n$(CYAN)==> [5/7] Integridad de Sudoers y Permisos /z...$(NC)\n"
 	@sudo visudo -c >/dev/null 2>&1 && printf "  $(GREEN)[✓] Sudoers íntegro (visudo -c OK)$(NC)\n" || printf "  $(RED)[✗] Error en sintaxis de sudoers$(NC)\n"
 	@getfacl /z 2>/dev/null | grep -q "default:group:wheel:rwx" && printf "  $(GREEN)[✓] /z: ACLs herencia wheel activas$(NC)\n" || printf "  $(YELLOW)[!] ACLs de /z incompletas$(NC)\n"
-	@printf "\n$(CYAN)==> [6/7] Dotfiles y Manifiesto de Paquetes SSoT...$(NC)\n"
-	@[[ -d /z/rf-dotfiles/.git ]] && printf "  $(GREEN)[✓] /z/rf-dotfiles ACTIVO (%s)$(NC)\n" "$$(git -C /z/rf-dotfiles branch --show-current)" || printf "  $(RED)[✗] /z/rf-dotfiles no encontrado$(NC)\n"
-	@[[ -f /z/rf-dotfiles/.chezmoidata/packages.json ]] && printf "  $(GREEN)[✓] packages.json PRESENTE (%s paquetes oficiales)$(NC)\n" "$$(jq '.packages.official | length' /z/rf-dotfiles/.chezmoidata/packages.json)" || printf "  $(RED)[✗] packages.json no encontrado$(NC)\n"
+	@printf "\n$(CYAN)==> [6/7] Perfiles, Packs y Manifiesto de Paquetes SSoT (haku)...$(NC)\n"
+	@[[ -f "$(CURDIR)/dotfiles/.chezmoidata/profiles.yaml" ]] && printf "  $(GREEN)[✓] profiles.yaml PRESENTE (%s usuarios declarados)$(NC)\n" "$$(yq '.profiles.users | length' "$(CURDIR)/dotfiles/.chezmoidata/profiles.yaml")" || printf "  $(RED)[✗] profiles.yaml no encontrado$(NC)\n"
+	@[[ -f "$(CURDIR)/assets/packages.json" ]] && printf "  $(GREEN)[✓] assets/packages.json PRESENTE (%s paquetes oficiales)$(NC)\n" "$$(jq '.packages.official | length' "$(CURDIR)/assets/packages.json")" || printf "  $(RED)[✗] assets/packages.json no encontrado$(NC)\n"
 	@command -v chezmoi >/dev/null && printf "  $(GREEN)[✓] chezmoi: %s$(NC)\n" "$$(chezmoi --version | head -n1)" || printf "  $(RED)[✗] chezmoi no encontrado$(NC)\n"
 	@printf "\n$(CYAN)==> [7/7] Timers del Sistema...$(NC)\n"
 	@systemctl list-timers --no-pager | grep -E "forkhub|synchub|z-perms|android" || true
