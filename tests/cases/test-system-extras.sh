@@ -120,6 +120,9 @@ case "\${1:-}" in
   -Sy)
     exit 0
     ;;
+  -Qo)
+    exit 1
+    ;;
 esac
 EOF
 chmod +x "$MOCK_BIN/systemctl" "$MOCK_BIN/pacman"
@@ -185,6 +188,17 @@ fi
 CHANGES=0
 converge_system_extras
 assert_eq "Run 2 is strictly idempotent (CHANGES=0)" "0" "$CHANGES"
+
+# Legacy orphan hook cleanup: removes unowned /etc/pacman.d/hooks/spicetify-permissions.hook
+mkdir -p "$ROOT/etc/pacman.d/hooks"
+printf '[Trigger]\n' > "$ROOT/etc/pacman.d/hooks/spicetify-permissions.hook"
+CHANGES=0
+_sysex_cleanup_legacy_hooks
+assert_eq "legacy spicetify hook cleanup counts 1 change" "1" "$CHANGES"
+assert_true "legacy spicetify hook removed" test ! -e "$ROOT/etc/pacman.d/hooks/spicetify-permissions.hook"
+CHANGES=0
+_sysex_cleanup_legacy_hooks
+assert_eq "legacy spicetify hook cleanup is idempotent" "0" "$CHANGES"
 
 echo "---"
 echo "Resultado: $PASS OK, $FAIL FAIL"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified MCP synchronization engine for rf-dotfiles.
+"""Unified MCP synchronization engine for haku.
 
 Reads a single declarative catalog (.chezmoidata/mcp-servers.json) and
 idempotently converges MCP server entries across configured AI clients

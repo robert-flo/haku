@@ -1,4 +1,4 @@
-// Preferences for Zen Browser under rf-dotfiles / MacTahoe workstation
+// Preferences for Zen Browser under haku / MacTahoe workstation
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 
 // Hardware Acceleration (Intel Skylake HD 530 / Wayland / VA-API iHD)

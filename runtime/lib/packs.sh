@@ -220,9 +220,6 @@ _packs_purge_orphans() {
 
     log_change "[CAMBIO] Purgando pack huérfano '${pack}' para ${user}..."
     CHANGES=$((CHANGES + 1))
-    if [[ ${HAKU_PACKS_EXCLUDE_SCRIPTS:-false} == "true" ]]; then
-      apply_args+=(--exclude scripts)
-    fi
     if [[ ${DRY_RUN:-false} == "true" ]]; then
       log_info "[DRY-RUN] Purgaría destinos gestionados por pack '${pack}' y borraría ${db}"
       continue
@@ -663,9 +660,6 @@ packs_reset_onchange_state() {
 
   for pack in "${selected[@]}"; do
     [[ -n $pack ]] || continue
-    if [[ ${HAKU_PACKS_EXCLUDE_SCRIPTS:-false} == "true" ]]; then
-      apply_args+=(--exclude scripts)
-    fi
     if [[ ${DRY_RUN:-false} == "true" ]]; then
       log_info "[DRY-RUN] Limpiando entryState de scripts run_onchange_* en pack '${pack}' para ${user}"
       continue
@@ -703,6 +697,9 @@ packs_apply_selected() {
   packs_write_override_json "$user" "$override_file"
 
   apply_args=(apply --force)
+  if [[ ${HAKU_PACKS_EXCLUDE_SCRIPTS:-false} == "true" ]]; then
+    apply_args+=(--exclude scripts)
+  fi
   if [[ ${DRY_RUN:-false} == "true" ]]; then
     apply_args+=(--dry-run)
     log_info "[DRY-RUN] Aplicando pack '${only_pack}' para ${user}"

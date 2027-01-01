@@ -43,7 +43,7 @@ run "$WORK/src.desktop"
 check "corrige el nombre del icono" grep -qx 'Icon=SPlayer-Next' "$WORK/dest.desktop"
 check "apunta al binario del paquete" grep -qx 'Exec=/usr/bin/splayer-next %U' "$WORK/dest.desktop"
 check "conserva la clase de ventana" grep -qx 'StartupWMClass=top.imsyy.splayer_next' "$WORK/dest.desktop"
-check "marca la copia como nuestra" grep -qxF '# rf-dotfiles: icono SPlayer-Next y Exec en /usr/bin' "$WORK/dest.desktop"
+check "marca la copia como nuestra" grep -qxF '# haku: icono SPlayer-Next y Exec en /usr/bin' "$WORK/dest.desktop"
 
 run "$WORK/src.desktop"
 check "la segunda corrida deja el archivo igual" grep -qx 'Icon=SPlayer-Next' "$WORK/dest.desktop"
@@ -61,7 +61,7 @@ printf 'a mano\n' > "$WORK/dest.desktop"
 run "$WORK/src.desktop"
 check "no borra un .desktop que no escribimos nosotros" grep -qx 'a mano' "$WORK/dest.desktop"
 
-printf '%s\n' '# rf-dotfiles: icono SPlayer-Next y Exec en /usr/bin' > "$WORK/dest.desktop"
+printf '%s\n' '# haku: icono SPlayer-Next y Exec en /usr/bin' > "$WORK/dest.desktop"
 run "$WORK/missing.desktop"
 check "sin paquete quita nuestra copia" [ ! -f "$WORK/dest.desktop" ]
 

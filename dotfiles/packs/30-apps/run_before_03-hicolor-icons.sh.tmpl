@@ -85,7 +85,7 @@ def write_state(state):
     os.makedirs(os.path.dirname(state_file), exist_ok=True)
     tmp = state_file + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write("# rf-dotfiles hicolor icons\n")
+        fh.write("# haku hicolor icons\n")
         for icon in sorted(state):
             fh.write(f"{icon}\t{state[icon]}\n")
     os.replace(tmp, state_file)

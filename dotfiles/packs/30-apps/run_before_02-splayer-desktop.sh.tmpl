@@ -8,7 +8,7 @@ set -euo pipefail
 
 src="${SPLAYER_DESKTOP_SRC:-/usr/share/applications/top.imsyy.splayer_next.desktop}"
 dest="${SPLAYER_DESKTOP_DEST:-${XDG_DATA_HOME:-$HOME/.local/share}/applications/top.imsyy.splayer_next.desktop}"
-marker='# rf-dotfiles: icono SPlayer-Next y Exec en /usr/bin'
+marker='# haku: icono SPlayer-Next y Exec en /usr/bin'
 
 remove_override() {
   if [[ -f "$dest" ]] && grep -qxF "$marker" "$dest"; then

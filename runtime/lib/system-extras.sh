@@ -485,6 +485,26 @@ _sysex_xdg_trash() {
   done
 }
 
+_sysex_cleanup_legacy_hooks() {
+  local root="" hook=""
+  root="$(_sysex_root)"
+  hook="${root}/etc/pacman.d/hooks/spicetify-permissions.hook"
+
+  [[ -e $hook ]] || return 0
+  if [[ -n ${SYSTEM_EXTRAS_PACMAN_BIN:-} ]] || command -v pacman > /dev/null 2>&1; then
+    if _sysex_pacman -Qo "$hook" > /dev/null 2>&1; then
+      return 0
+    fi
+  fi
+
+  log_change "[CAMBIO] Eliminando hook huérfano ${hook}..."
+  CHANGES=$((CHANGES + 1))
+  if [[ ${DRY_RUN:-false} == "true" ]]; then
+    return 0
+  fi
+  _sysex_run_root rm -f "$hook"
+}
+
 converge_system_extras() {
   converge_network_and_repos
   _sysex_environment_d
@@ -492,6 +512,7 @@ converge_system_extras() {
   _sysex_etc_gitconfig_safe_dirs
   _sysex_display_manager_sddm
   _sysex_purge_grok_cli
+  _sysex_cleanup_legacy_hooks
   _sysex_install_tools_and_units
   _sysex_services_and_groups
   _sysex_xdg_trash
