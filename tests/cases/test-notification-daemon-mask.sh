@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016
 # Notification daemon masks (mako, swaync, dunst) live exclusively in
 # wm-niri-personal so omarchy/nyxuri/vanilla profiles never receive them.
 
