@@ -8,7 +8,7 @@ duos:
     ref: 28abc8c3272a95670edb5456ab24416f98955f0c
   - name: forkhub
     repo: https://github.com/robert-flo/aur-forkhub-arch.git
-    ref: f0078687923cd84e4d87f8e0af6165932040291e
+    ref: 0b288fdb59dc2dc8c9dee1199b03a5ff5e339f30
   - name: shared_dir
     repo: https://github.com/robert-flo/aur-shared_dir-arch.git
     ref: 865f20282b8d3b2a60b3a1ffe35dd5d8900a668b

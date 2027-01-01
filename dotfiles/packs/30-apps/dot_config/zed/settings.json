@@ -270,7 +270,7 @@
   },
 
   // ───────────────────────────────────────────────────────────────────────────
-  // PREFERENCIAS GENERALES Y VENTANA (rf-dotfiles)
+  // PREFERENCIAS GENERALES Y VENTANA (haku)
   // ───────────────────────────────────────────────────────────────────────────
   "window_decorations": "client",
   "title_bar": {
