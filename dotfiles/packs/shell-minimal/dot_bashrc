@@ -1,0 +1,29 @@
+# shell-minimal: clean bash for upstream / guest / sandbox profiles.
+export T3CODE_TELEMETRY_ENABLED=false
+export T3CODE_OTEL_SDK_DISABLED=true
+export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/.config/gh}"
+export GIT_CONFIG_GLOBAL="${GIT_CONFIG_GLOBAL:-$HOME/.config/git/config}"
+if [[ ${GH_CONFIG_DIR:-} == %h* ]]; then export GH_CONFIG_DIR="$HOME${GH_CONFIG_DIR#%h}"; fi
+if [[ ${GIT_CONFIG_GLOBAL:-} == %h* ]]; then export GIT_CONFIG_GLOBAL="$HOME${GIT_CONFIG_GLOBAL#%h}"; fi
+
+export ANDROID_HOME="/opt/android-sdk"
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_PROJECTS_DIR="/z/android-projects"
+export NPM_CONFIG_PREFIX="$HOME/.npm-global"
+mkdir -p "$NPM_CONFIG_PREFIX/bin"
+export PATH="$NPM_CONFIG_PREFIX/bin:$HOME/.local/bin:$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin"
+
+[[ $- != *i* ]] && return
+
+PS1='[\u@\h \W]\$ '
+alias ls='ls --color=auto'
+alias grep='grep --color=auto'
+
+if [[ -d "$HOME/.config/bashrc.d" ]]; then
+  for _rc in "$HOME/.config/bashrc.d"/*.sh; do
+    [[ -r "$_rc" ]] && source "$_rc"
+  done
+  unset _rc
+fi
+
+[[ -f "$HOME/.bashrc.local" ]] && source "$HOME/.bashrc.local"

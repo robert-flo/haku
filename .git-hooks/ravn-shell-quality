@@ -51,6 +51,7 @@ esac
 
 while IFS= read -r -d '' file; do
   [[ ! -f $file ]] && continue
+  [[ $file == dotfiles/packs/* ]] && continue
 
   if [[ $file == *.sh ]]; then
     STAGED_FILES+=("$file")

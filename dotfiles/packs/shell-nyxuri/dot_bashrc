@@ -1,0 +1,36 @@
+# shell-nyxuri: minimal bash that delegates interactive TTYs to fish.
+# Note: ~/.config/fish/ is owned by /z/nyxuri CLI and must NOT be managed here.
+export T3CODE_TELEMETRY_ENABLED=false
+export T3CODE_OTEL_SDK_DISABLED=true
+export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/.config/gh}"
+export GIT_CONFIG_GLOBAL="${GIT_CONFIG_GLOBAL:-$HOME/.config/git/config}"
+if [[ ${GH_CONFIG_DIR:-} == %h* ]]; then export GH_CONFIG_DIR="$HOME${GH_CONFIG_DIR#%h}"; fi
+if [[ ${GIT_CONFIG_GLOBAL:-} == %h* ]]; then export GIT_CONFIG_GLOBAL="$HOME${GIT_CONFIG_GLOBAL#%h}"; fi
+export OPENBOARD_STORE=/z/kaku-board/OpenBoard.sqlite
+export BROWSER=google-chrome-stable
+
+[[ -r /usr/share/omarchy/default/bash/env-bootstrap ]] && source /usr/share/omarchy/default/bash/env-bootstrap
+
+export ANDROID_HOME="/opt/android-sdk"
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_PROJECTS_DIR="/z/android-projects"
+export NPM_CONFIG_PREFIX="$HOME/.npm-global"
+mkdir -p "$NPM_CONFIG_PREFIX/bin"
+export PATH="$NPM_CONFIG_PREFIX/bin:$HOME/.local/bin:$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin"
+
+[[ $- != *i* ]] && return
+
+: "${OMARCHY_PATH:=/usr/share/omarchy}"
+[[ -r "$OMARCHY_PATH/default/bash/envs" ]] && source "$OMARCHY_PATH/default/bash/envs"
+
+if [[ -t 0 && -t 1 && -z ${NO_FISH:-} && -z ${BASH_EXECUTION_STRING:-} && ${TERM:-} != "xterm-kitty" ]] \
+  && [[ $(ps --no-header --pid=$PPID --format=comm) != "fish" ]] \
+  && command -v fish >/dev/null 2>&1; then
+  shopt -q login_shell && LOGIN_OPTION='--login' || LOGIN_OPTION=''
+  exec fish $LOGIN_OPTION
+fi
+
+PS1='[\u@\h \W]\$ '
+alias ls='ls --color=auto'
+alias grep='grep --color=auto'
+[[ -f "$HOME/.bashrc.local" ]] && source "$HOME/.bashrc.local"

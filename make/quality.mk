@@ -46,6 +46,7 @@ format: ## Apply repository formatting rules; may modify files
 	done; \
 	shell_files=(); \
 	while IFS= read -r -d '' file; do \
+	  [[ $$file == dotfiles/packs/* ]] && continue; \
 	  if [[ $$file == *.sh ]]; then \
 	    shell_files+=("$$file"); \
 	    continue; \
