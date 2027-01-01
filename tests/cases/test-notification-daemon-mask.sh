@@ -53,7 +53,7 @@ check "render niri pasa bash -n" bash -n "$WORK/script.sh"
 check "render niri para los tres daemons" grep -q 'systemctl --user stop mako.service swaync.service dunst.service' "$WORK/script.sh"
 
 user_excludes_pack() {
-  ! packs_list_for_user "$1" | grep -qx "wm-niri-personal"
+  ! grep -qx "wm-niri-personal" <<< "$(packs_list_for_user "$1")"
 }
 
 for u in omarchy nyxuri niri-upstream hypr-upstream alexsh; do
