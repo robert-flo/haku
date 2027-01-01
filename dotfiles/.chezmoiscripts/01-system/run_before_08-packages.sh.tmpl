@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# chezmoi entry, stage 1.08: reconcile SSoT packages from assets/packages.json
+# (official, personal, herdr upgrade, AUR, Java 21 default, wallpaper-collection).
+
+set -Eeuo pipefail
+
+HAKU_ROOT="${CHEZMOI_SOURCE_DIR:?run this entry through chezmoi apply}/.."
+# shellcheck source=runtime/lib/load.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/lib/load.sh"
+# shellcheck source=runtime/scripts/packages.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_ROOT/runtime/scripts/packages.sh"
+packages_main
