@@ -60,6 +60,8 @@ COPY assets /opt/haku/assets
 COPY tests /opt/haku/tests
 COPY scripts /opt/haku/scripts
 COPY tools /opt/haku/tools
+COPY Makefile /opt/haku/Makefile
+COPY make /opt/haku/make
 RUN chown -R tester:tester /opt/haku
 
 STOPSIGNAL SIGRTMIN+3

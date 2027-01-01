@@ -61,6 +61,7 @@ ensure_omarchy_hija_update() {
 # Stage 2.2 HIJA: provisions each user in UNIQUE_USERS (fatal if any fails).
 provision_hija_users() {
   local target_u="" stamp="" current_user=""
+  local -a elevation=(sudo)
 
   if ((${#UNIQUE_USERS[@]} == 0)); then
     log_ok "[✓] no hay usuarios pendientes de aprovisionamiento."
@@ -68,6 +69,9 @@ provision_hija_users() {
   fi
 
   current_user="$(id -un)"
+  if [[ ${HAKU_NON_INTERACTIVE:-0} == "1" ]]; then
+    elevation+=(-n)
+  fi
   for target_u in "${UNIQUE_USERS[@]}"; do
     stamp="$(hija_stamp_path "provision-${target_u}")"
     if [[ -f $stamp ]]; then
@@ -87,7 +91,7 @@ provision_hija_users() {
     if [[ $current_user == "$target_u" ]]; then
       omarchy provision user --force
     else
-      sudo -u "$target_u" omarchy provision user --force
+      "${elevation[@]}" -u "$target_u" omarchy provision user --force
     fi
     hija_mark_converged "provision-${target_u}"
     log_ok "[✓] ya el entorno de ${target_u} ha sido materializado."

@@ -159,7 +159,7 @@ workstation:
   sudoers_dir: /etc/sudoers.d
 EOF
 base_users_dir="$(< "$SANDBOX/base-users.dir")"
-entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/00-auth/run_onchange_before_01-sudoers.sh.tmpl"
+entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/00-auth/run_before_01-sudoers.sh.tmpl"
 
 rm -f -- "$calls"
 capture env PATH="$stub_dir:$PATH" STUB_CALLS="$calls" STUB_SUDO_CALLS="$sudo_calls" STUB_CHECK_STATUS=0 \

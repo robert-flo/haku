@@ -5,7 +5,7 @@ workstation:
   bin: /usr/bin/workstation-converge
   admin_group: wheel
   # users, disposable_users, linger y sesiones SDDM viven en profiles.yaml (SSoT única).
-  hardware: false      # Intel i915 + OCR global (--hardware-only)
-  amnesic: false       # cuentas volátiles PAM/UFW/polkit (--amnesic-only)
-  sddm: false          # SDDM tema Rice sin autologin (--sddm-only)
+  hardware: true       # Intel i915 + OCR global (--hardware-only)
+  amnesic: true        # cuentas volátiles PAM/UFW/polkit (--amnesic-only)
+  sddm: true           # SDDM tema Rice sin autologin (--sddm-only)
   sudoers_dir: /etc/sudoers.d
