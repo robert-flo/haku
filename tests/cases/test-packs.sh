@@ -179,5 +179,22 @@ assert_ok "packs_reset_onchange_state limpia entryState" packs_reset_onchange_st
 assert_ok "apply tras reset re-ejecuta run_onchange" packs_apply_selected hypr-upstream shell-minimal
 assert_eq "run_onchange ejecutó 2 veces tras reset" "2" "$(wc -l < "$HOME/.onchange-counter" | tr -d ' ')"
 
+# 8. HAKU_PACKS_EXCLUDE_SCRIPTS en packs_apply_selected y aislamiento de apply_args
+assert_ok "reset onchange para probar HAKU_PACKS_EXCLUDE_SCRIPTS" packs_reset_onchange_state hypr-upstream shell-minimal
+_test_apply_exclude_scripts() {
+  HAKU_PACKS_EXCLUDE_SCRIPTS=true packs_apply_selected hypr-upstream shell-minimal
+}
+assert_ok "packs_apply_selected respeta HAKU_PACKS_EXCLUDE_SCRIPTS=true" _test_apply_exclude_scripts
+assert_eq "run_onchange no se ejecutó con HAKU_PACKS_EXCLUDE_SCRIPTS=true" "2" "$(wc -l < "$HOME/.onchange-counter" | tr -d ' ')"
+
+_test_purge_no_leak() {
+  local -a apply_args=(sentinel)
+  : > "$HAKU_PACKS_STATE_DIR/leak-check.boltdb"
+  DRY_RUN=true HAKU_PACKS_EXCLUDE_SCRIPTS=true _packs_purge_orphans hypr-upstream "$HAKU_PACKS_STATE_DIR" "$SYNTH_PACKS" "$TMP_DIR/unused.json" shell-minimal wm-hypr-clavis > /dev/null
+  rm -f "$HAKU_PACKS_STATE_DIR/leak-check.boltdb"
+  ((${#apply_args[@]} == 1)) && [[ ${apply_args[0]} == "sentinel" ]]
+}
+assert_ok "_packs_purge_orphans no contamina apply_args del caller" _test_purge_no_leak
+
 echo "Resumen test-packs: ${PASS} OK, ${FAIL} FAIL"
 ((FAIL == 0))

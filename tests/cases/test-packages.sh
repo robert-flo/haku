@@ -68,10 +68,12 @@ STATE_INSTALLED="$TMP_DIR/installed.txt"
 STATE_JAVA="$TMP_DIR/java.txt"
 STATE_HERDR_UP="$TMP_DIR/herdr_up"
 CALL_LOG="$TMP_DIR/calls.log"
+PACMAN_OP_LOG="$TMP_DIR/pacman-ops.log"
 printf 'git\nherdr\n' > "$STATE_INSTALLED"
 printf 'java-17-openjdk\n' > "$STATE_JAVA"
 : > "$STATE_HERDR_UP"
 : > "$CALL_LOG"
+: > "$PACMAN_OP_LOG"
 
 MOCK_BIN="$TMP_DIR/bin"
 mkdir -p "$MOCK_BIN" "$TMP_DIR/jvm/java-21-openjdk"
@@ -82,7 +84,12 @@ case "\${1:-}" in
   -Qi)
     grep -Fxq "\$2" "$STATE_INSTALLED"
     ;;
+  -Sy)
+    printf 'pacman %s\n' "\$*" >> "$PACMAN_OP_LOG"
+    exit 0
+    ;;
   -Si)
+    printf 'pacman %s\n' "\$*" >> "$PACMAN_OP_LOG"
     exit 0
     ;;
   -Qu)
@@ -143,12 +150,17 @@ CHANGES=0
 converge_packages
 assert_eq "Dry-run detects 6 pending changes" "6" "$CHANGES"
 assert_eq "Dry-run performs 0 mutations" "0" "$(wc -l < "$CALL_LOG" | tr -d ' ')"
+assert_eq "Dry-run does not run pacman -Sy" "0" "$(grep -c '^pacman -Sy' "$PACMAN_OP_LOG" || true)"
 
 # Run 1: applies all 6 changes
+: > "$PACMAN_OP_LOG"
 export DRY_RUN=false
 CHANGES=0
 converge_packages
 assert_eq "Run 1 applies 6 changes" "6" "$CHANGES"
+sy_line="$(grep -n '^pacman -Sy ' "$PACMAN_OP_LOG" | head -n 1 | cut -d: -f1)"
+si_line="$(grep -n '^pacman -Si ' "$PACMAN_OP_LOG" | head -n 1 | cut -d: -f1)"
+assert_true "Run 1 executes pacman -Sy before pacman -Si" bash -c '[[ -n "$1" && -n "$2" ]] && (( $1 < $2 ))' _ "$sy_line" "$si_line"
 assert_true "pacman installed ripgrep, ravn-wt, and upgraded herdr" grep -q '^pacman -S --needed --noconfirm ripgrep omarchy-personal/ravn-wt herdr$' "$CALL_LOG"
 assert_true "yay installed yay-pkg-a" grep -q '^yay -S --needed --noconfirm yay-pkg-a$' "$CALL_LOG"
 assert_eq "Java 21 set as default" "java-21-openjdk" "$(cat "$STATE_JAVA")"

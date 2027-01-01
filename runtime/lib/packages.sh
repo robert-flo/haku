@@ -65,6 +65,10 @@ _pkgs_reconcile_pacman() {
   local manifest="$1" pkg=""
   local -a missing=()
 
+  if [[ ${DRY_RUN:-false} != "true" ]]; then
+    _pkgs_pacman_root -Sy --noconfirm > /dev/null
+  fi
+
   while IFS= read -r pkg; do
     [[ -n $pkg ]] || continue
     if ! _pkgs_installed "$pkg"; then
@@ -76,10 +80,6 @@ _pkgs_reconcile_pacman() {
       fi
     fi
   done < <(jq -r '.packages.official[]?, .packages.personal[]?' "$manifest")
-
-  if [[ ${DRY_RUN:-false} != "true" ]]; then
-    _pkgs_pacman_root -Sy --noconfirm > /dev/null
-  fi
 
   if _pkgs_pacman -Qu herdr > /dev/null 2>&1; then
     missing+=("herdr")
