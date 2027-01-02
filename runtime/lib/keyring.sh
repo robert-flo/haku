@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage 1.3 of onboarding: pacman GPG keyring for the omarchy-personal
+# Stage 1.3 of onboarding: pacman GPG keyring for the haku-arch
 # repository. Verifies the active signing key fingerprint strictly, installs
 # and locally signs the key only when absent, and removes the retired key
 # (ADR-012) if still present.

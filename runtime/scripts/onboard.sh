@@ -138,7 +138,7 @@ Selecciona el rol que tendrá este equipo en la flota:
        actualizá a mano con 'omarchy update' cuando el árbol esté limpio.
      - Blinda pacman con IgnorePkg = omarchy-dev omarchy-settings-dev
      - Aloja workspace unificado en ${WORKSPACE_DIR} (2770 ${ADMIN_GROUP}) y corre 'dev link'
-     - Habilita repositorio [omarchy-personal] firmado
+     - Habilita repositorio [haku-arch] firmado
 
   2) HIJA (Máquina Cliente / Producción)
      - Ejecuta los pasos canónicos completos de fork-docs

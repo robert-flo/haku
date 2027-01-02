@@ -72,7 +72,7 @@ assert_stdout "HAKU_SKIP_FORK_SYNC=0 leaves fork sync enabled" "false"
 capture with_runtime << 'EOF'
 printf '%s\n' "$FORKHUB_BIN" "$FORKHUB_REPOS_DIR" "$SECRETS_UNLOCK_BIN" "$VENDORED_KEY"
 EOF
-assert_stdout "forkhub and secrets point at the installed duo commands, and the vendored key is the repository asset" $'/usr/bin/forkhub\n/etc/forkhub/repos.d\n/usr/bin/aur-secrets\n'"$HAKU_ROOT/assets/keys/omarchy-personal-repo.pub.asc"
+assert_stdout "forkhub and secrets point at the installed duo commands, and the vendored key is the repository asset" $'/usr/bin/forkhub\n/etc/forkhub/repos.d\n/usr/bin/aur-secrets\n'"$HAKU_ROOT/assets/keys/haku-arch.pub.asc"
 
 capture with_runtime << 'EOF'
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
@@ -90,23 +90,23 @@ pacman_repo:
   signing_key:
     key_id: EDITEDKEY
     fingerprint: 14EDEAC8B295BB30CA6249A9E954119B629B58F6
-    key_url: https://rf-2027.github.io/omarchy-personal-repo/keys/omarchy-personal-repo.pub.asc
-    vendored: assets/keys/omarchy-personal-repo.pub.asc
+    key_url: https://haku-os.github.io/haku-arch/keys/haku-arch.pub.asc
+    vendored: assets/keys/haku-arch.pub.asc
   retired_key:
     key_id: 76AFFCC217DB9FC4
     fingerprint: CD92AB07B1D24DC9A74EB60E76AFFCC217DB9FC4
   pacman_conf: /etc/pacman.conf
   pacman_d: /etc/pacman.d
-  repo_name: omarchy-personal
+  repo_name: haku-arch
   sig_level: Required DatabaseOptional
   servers:
-    - 'https://rf-2027.github.io/omarchy-personal-repo/stable/$arch'
-    - 'https://github.com/rf-2027/omarchy-personal-repo/releases/download/pkg-stable'
-  dropin_file: omarchy-personal.conf
-  dev_flag_file: omarchy-personal-dev.flag
+    - 'https://haku-os.github.io/haku-arch/stable/$arch'
+    - 'https://github.com/haku-os/haku-arch/releases/download/pkg-stable'
+  dropin_file: haku-arch.conf
+  dev_flag_file: haku-arch-dev.flag
   hook_dir: .config/omarchy/hooks/pre-refresh-pacman.d
-  hook_file: 10-omarchy-personal
-  sync_db: /var/lib/pacman/sync/omarchy-personal.db
+  hook_file: 10-haku-arch
+  sync_db: /var/lib/pacman/sync/haku-arch.db
   ignore_pkgs: [omarchy-dev, omarchy-settings-dev]
   include_anchors: [omarchy, core]
 EOF
@@ -138,23 +138,23 @@ pacman_repo:
   signing_key:
     key_id: E954119B629B58F6
     fingerprint: 14EDEAC8B295BB30CA6249A9E954119B629B58F6
-    key_url: https://rf-2027.github.io/omarchy-personal-repo/keys/omarchy-personal-repo.pub.asc
+    key_url: https://haku-os.github.io/haku-arch/keys/haku-arch.pub.asc
     vendored: assets/keys/missing.pub.asc
   retired_key:
     key_id: 76AFFCC217DB9FC4
     fingerprint: CD92AB07B1D24DC9A74EB60E76AFFCC217DB9FC4
   pacman_conf: /etc/pacman.conf
   pacman_d: /etc/pacman.d
-  repo_name: omarchy-personal
+  repo_name: haku-arch
   sig_level: Required DatabaseOptional
   servers:
-    - 'https://rf-2027.github.io/omarchy-personal-repo/stable/$arch'
-    - 'https://github.com/rf-2027/omarchy-personal-repo/releases/download/pkg-stable'
-  dropin_file: omarchy-personal.conf
-  dev_flag_file: omarchy-personal-dev.flag
+    - 'https://haku-os.github.io/haku-arch/stable/$arch'
+    - 'https://github.com/haku-os/haku-arch/releases/download/pkg-stable'
+  dropin_file: haku-arch.conf
+  dev_flag_file: haku-arch-dev.flag
   hook_dir: .config/omarchy/hooks/pre-refresh-pacman.d
-  hook_file: 10-omarchy-personal
-  sync_db: /var/lib/pacman/sync/omarchy-personal.db
+  hook_file: 10-haku-arch
+  sync_db: /var/lib/pacman/sync/haku-arch.db
   ignore_pkgs: [omarchy-dev, omarchy-settings-dev]
   include_anchors: [omarchy, core]
 EOF
@@ -171,22 +171,22 @@ pacman_repo:
   signing_key:
     key_id: E954119B629B58F6
     fingerprint: 14EDEAC8B295BB30CA6249A9E954119B629B58F6
-    key_url: https://rf-2027.github.io/omarchy-personal-repo/keys/omarchy-personal-repo.pub.asc
+    key_url: https://haku-os.github.io/haku-arch/keys/haku-arch.pub.asc
   retired_key:
     key_id: 76AFFCC217DB9FC4
     fingerprint: CD92AB07B1D24DC9A74EB60E76AFFCC217DB9FC4
   pacman_conf: /etc/pacman.conf
   pacman_d: /etc/pacman.d
-  repo_name: omarchy-personal
+  repo_name: haku-arch
   sig_level: Required DatabaseOptional
   servers:
-    - 'https://rf-2027.github.io/omarchy-personal-repo/stable/$arch'
-    - 'https://github.com/rf-2027/omarchy-personal-repo/releases/download/pkg-stable'
-  dropin_file: omarchy-personal.conf
-  dev_flag_file: omarchy-personal-dev.flag
+    - 'https://haku-os.github.io/haku-arch/stable/$arch'
+    - 'https://github.com/haku-os/haku-arch/releases/download/pkg-stable'
+  dropin_file: haku-arch.conf
+  dev_flag_file: haku-arch-dev.flag
   hook_dir: .config/omarchy/hooks/pre-refresh-pacman.d
-  hook_file: 10-omarchy-personal
-  sync_db: /var/lib/pacman/sync/omarchy-personal.db
+  hook_file: 10-haku-arch
+  sync_db: /var/lib/pacman/sync/haku-arch.db
   ignore_pkgs: [omarchy-dev, omarchy-settings-dev]
   include_anchors: [omarchy, core]
 EOF

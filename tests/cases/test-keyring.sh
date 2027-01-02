@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage 1.3: pacman GPG keyring for omarchy-personal. Stateful stubs stand in
+# Stage 1.3: pacman GPG keyring for haku-arch. Stateful stubs stand in
 # for pacman-key, gpg, and curl so the case never touches the system keyring or
 # network.
 

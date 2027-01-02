@@ -31,13 +31,13 @@ stub_dir="$SANDBOX/pacman-hook-stubs"
 hook_dir="$SANDBOX/hooks"
 pacman_d="$SANDBOX/pacman.d"
 pacman_conf="$SANDBOX/pacman.conf"
-sync_db="$SANDBOX/omarchy-personal.db"
+sync_db="$SANDBOX/haku-arch.db"
 pacman_calls="$SANDBOX/pacman.calls"
 mkdir -p -- "$stub_dir" "$pacman_d"
 
-hook_file="$hook_dir/10-omarchy-personal"
-dev_flag="$pacman_d/omarchy-personal-dev.flag"
-dropin="$pacman_d/omarchy-personal.conf"
+hook_file="$hook_dir/10-haku-arch"
+dev_flag="$pacman_d/haku-arch-dev.flag"
+dropin="$pacman_d/haku-arch.conf"
 
 cat > "$stub_dir/pacman" << 'EOF'
 #!/usr/bin/env bash
@@ -57,7 +57,7 @@ write_legacy_conf() {
 [options]
 HoldPkg = pacman glibc
 
-[omarchy-personal]
+[haku-arch]
 SigLevel = Optional TrustAll
 Server = https://old.example.invalid/$arch
 
@@ -99,7 +99,7 @@ run_pacman_hook() {
 
 # 1. Dry-run (padre): simulates hook against temp pacman.conf, prints diff -u, zero mutations.
 write_legacy_conf
-printf '[omarchy-personal]\n' > "$dropin"
+printf '[haku-arch]\n' > "$dropin"
 touch "$dev_flag"
 : > "$pacman_calls"
 rm -f -- "$hook_file" "$sync_db"
@@ -110,7 +110,7 @@ assert_has "dry-run counts hook + conf + sync (CHANGES=3)" "$captured_stdout" "C
 assert_has "dry-run prints unified diff header" "$captured_stdout" "--- $pacman_conf"
 assert_has "dry-run diff inserts Include" "$captured_stdout" "+Include = $dropin"
 assert_has "dry-run diff inserts IgnorePkg for padre" "$captured_stdout" "+IgnorePkg = omarchy-dev omarchy-settings-dev"
-assert_has "dry-run diff removes legacy inline section" "$captured_stdout" "-[omarchy-personal]"
+assert_has "dry-run diff removes legacy inline section" "$captured_stdout" "-[haku-arch]"
 assert_eq "dry-run never calls pacman -Sy" "0" "$(line_count "$pacman_calls")"
 if [[ -e $hook_file || -e $sync_db ]]; then
   fail "dry-run must not create hook or sync db"
@@ -127,10 +127,10 @@ assert_exists "run 1 installed hook" "$hook_file"
 assert_eq "hook mode is 755" "755" "$(stat -c '%a' "$hook_file")"
 assert_has "converged conf includes drop-in" "$(< "$pacman_conf")" "Include = $dropin"
 assert_has "converged conf has IgnorePkg" "$(< "$pacman_conf")" "IgnorePkg = omarchy-dev omarchy-settings-dev"
-if grep -qE '^[[:space:]]*\[omarchy-personal\]' "$pacman_conf"; then
-  fail "legacy inline [omarchy-personal] section was not removed"
+if grep -qE '^[[:space:]]*\[haku-arch\]' "$pacman_conf"; then
+  fail "legacy inline [haku-arch] section was not removed"
 fi
-pass "legacy inline [omarchy-personal] section removed"
+pass "legacy inline [haku-arch] section removed"
 assert_eq "run 1 called pacman -Sy once" "1" "$(line_count "$pacman_calls")"
 
 conf_mtime="$(stat -c '%Y' "$pacman_conf")"
@@ -164,3 +164,33 @@ if grep -q 'IgnorePkg' "$pacman_conf"; then
 fi
 pass "hija mode omitted IgnorePkg without dev flag"
 assert_eq "hija run synced missing db once" "1" "$(line_count "$pacman_calls")"
+
+# Ola 1 (#66): Atomic & idempotent migration from legacy [omarchy-personal] to [haku-arch]
+legacy_conf="$SANDBOX/legacy-pacman.conf"
+cat > "$legacy_conf" << 'CONF'
+[options]
+HoldPkg = pacman glibc
+
+[omarchy-personal]
+SigLevel = Required DatabaseOptional
+Server = https://rf-2027.github.io/omarchy-personal-repo/stable/$arch
+
+Include = /etc/pacman.d/omarchy-personal.conf
+
+[omarchy]
+Include = /etc/pacman.d/omarchy-mirrorlist
+
+[core]
+Include = /etc/pacman.d/mirrorlist
+CONF
+
+env PACMAN_CONF="$legacy_conf" PACMAN_D="$SANDBOX/pacman.d" DROPIN_PATH="$SANDBOX/pacman.d/haku-arch.conf" DEV_FLAG="$SANDBOX/pacman.d/haku-arch-dev.flag" \
+  bash "$hook_file"
+assert_eq "legacy [omarchy-personal] section removed" "0" "$(grep -c 'omarchy-personal' "$legacy_conf" || true)"
+assert_eq "new haku-arch Include inserted once" "1" "$(grep -cF "Include = $SANDBOX/pacman.d/haku-arch.conf" "$legacy_conf")"
+
+before_sha="$(sha256sum "$legacy_conf" | awk '{print $1}')"
+env PACMAN_CONF="$legacy_conf" PACMAN_D="$SANDBOX/pacman.d" DROPIN_PATH="$SANDBOX/pacman.d/haku-arch.conf" DEV_FLAG="$SANDBOX/pacman.d/haku-arch-dev.flag" \
+  bash "$hook_file"
+after_sha="$(sha256sum "$legacy_conf" | awk '{print $1}')"
+assert_eq "2nd migration pass is byte-identical (100% idempotent)" "$before_sha" "$after_sha"
