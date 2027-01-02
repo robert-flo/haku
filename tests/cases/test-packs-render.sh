@@ -69,6 +69,15 @@ done
 # 3. Pure declarative contract: 0 imperative run_* or .chezmoiscripts* files in dotfiles/
 check_ok "0 archivos run_* o .chezmoiscripts* en dotfiles/" \
   test -z "$(find "$REPO_ROOT/dotfiles" \( -name 'run_*' -o -name '.chezmoiscripts*' \))"
+_check_z_stat_guarded() {
+  local f=""
+  for f in \
+    "$REPO_ROOT/dotfiles/packs/wm-hypr-clavis/dot_config/clavis/config.json.tmpl" \
+    "$REPO_ROOT/dotfiles/packs/wm-niri-personal/dot_config/clavis/config.json.tmpl"; do
+    grep -Fq 'not .user.disposable' "$f" || return 1
+  done
+}
+check_ok "0 llamadas stat /z/ sin guarda not .user.disposable en plantillas" _check_z_stat_guarded
 
 # 4. Isolation & design invariants (D1/D2/D3 + synthetic user alice)
 alexsh_managed="$(packs_managed alexsh)"

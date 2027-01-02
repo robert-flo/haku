@@ -1,6 +1,12 @@
 {
   "wallpaper": {
-    {{- if stat "/z/wallpaper-collection" }}
+    {{- $hasZWallpapers := false -}}
+    {{- if not .user.disposable -}}
+    {{-   if stat "/z/wallpaper-collection" -}}
+    {{-     $hasZWallpapers = true -}}
+    {{-   end -}}
+    {{- end -}}
+    {{- if $hasZWallpapers }}
     "folder": "/z/wallpaper-collection",
     {{- else }}
     "folder": "/usr/share/backgrounds",
