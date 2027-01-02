@@ -45,8 +45,12 @@ check "10-cli, 40-owner y wm-niri-personal tienen 0 archivos run_*" \
   [ -z "$(find "$REPO_ROOT/dotfiles/packs/10-cli" "$REPO_ROOT/dotfiles/packs/40-owner" "$REPO_ROOT/dotfiles/packs/wm-niri-personal" -name 'run_*' -print -quit)" ]
 
 # 2. CLI flags: --help, --list, pack isolation from profiles.yaml
-check "haku session-sync --help responde exit 0" \
-  bash -c '"$1" session-sync --help | grep -Fq "haku session-sync"' _ "$HAKU_BIN"
+help_mentions_session_sync() {
+  local help_out=""
+  help_out="$("$HAKU_BIN" session-sync --help)"
+  grep -Fq "haku session-sync" <<< "$help_out"
+}
+check "haku session-sync --help responde exit 0" help_mentions_session_sync
 
 niri_list="$("$HAKU_BIN" session-sync --user niri --list)"
 classic_list="$("$HAKU_BIN" session-sync --user niri-classic --list)"
@@ -58,8 +62,10 @@ check "niri lista 40-owner/kaku-board-sync-timer" grep -Fxq '40-owner/kaku-board
 check "niri lista wm-niri-personal/clavis-postinstall" grep -Fxq 'wm-niri-personal/clavis-postinstall' <<< "$niri_list"
 check "niri lista wm-niri-personal/notification-daemon-mask" grep -Fxq 'wm-niri-personal/notification-daemon-mask' <<< "$niri_list"
 
-check "niri-classic NO lista ningún módulo de 40-owner" \
-  bash -c '! grep -Fq "40-owner/" <<< "$1"' _ "$classic_list"
+classic_lacks_owner_modules() {
+  ! grep -Fq "40-owner/" <<< "$classic_list"
+}
+check "niri-classic NO lista ningún módulo de 40-owner" classic_lacks_owner_modules
 check "omarchy (sin packs con session-sync) lista 0 módulos" [ -z "$omarchy_list" ]
 
 rc=0
