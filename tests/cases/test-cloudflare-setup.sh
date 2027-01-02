@@ -53,7 +53,7 @@ fi
 check "ningún archivo Cloudflare versionado contiene Account ID de 32 hex ni email" \
   bash -c '
     ! grep -En "[0-9a-f]{32}|@ujmd\.edu\.sv" "$1" "$2" "$3" "$4" "$5"
-  ' _ "$HELPER" "$GEN" "$MANIFEST" "$PACK_AGENTS/run_after_configure-agent-mcps.sh.tmpl" "$PACK_AGENTS/scripts/sync-agent-mcps.py"
+  ' _ "$HELPER" "$GEN" "$MANIFEST" "$REPO_ROOT/session-sync/modules/20-agents/agent-mcps.sh" "$PACK_AGENTS/scripts/sync-agent-mcps.py"
 
 # --- Pack 10-cli gestiona rf-cloudflare-check y 95-cloudflare-env -------------
 : > "$WORK/managed.toml"

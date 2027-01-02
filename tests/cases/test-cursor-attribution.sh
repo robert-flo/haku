@@ -10,7 +10,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PACK="$REPO_ROOT/dotfiles/packs/20-agents"
-SCRIPT="$PACK/run_onchange_after_configure-cursor-attribution.sh.tmpl"
+SCRIPT="$REPO_ROOT/session-sync/modules/20-agents/cursor-attribution.sh"
 
 PASS_COUNT=0
 FAIL_COUNT=0
@@ -27,21 +27,22 @@ check() {
   if "$@" > /dev/null; then pass "$d"; else fail "$d"; fi
 }
 
-for tool in chezmoi jq; do command -v "$tool" > /dev/null || {
-  echo "falta $tool" >&2; exit 1
-}; done
+command -v jq > /dev/null || {
+  echo "falta jq" >&2
+  exit 1
+}
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-# fresh_home <nombre>: HOME limpio en $WORK/<nombre>; render_to lo renderiza; run_script lo ejecuta.
+# fresh_home <nombre>: HOME limpio en $WORK/<nombre>; render_to prepara copia limpia; run_script ejecuta el módulo.
 fresh_home() {
   rm -rf "${WORK:?}/$1"
   mkdir -p "$WORK/$1"
   printf '%s' "$WORK/$1"
 }
-render_to() { HOME="$1" chezmoi execute-template --source="$PACK" --override-data "{\"chezmoi\":{\"homeDir\":\"$1\"},\"user\":{\"name\":\"niri\"}}" < "$SCRIPT" > "$1/script.sh"; }
-run_script() { HOME="$1" bash "$1/script.sh"; }
+render_to() { cp "$SCRIPT" "$1/script.sh"; }
+run_script() { HOME="$1" SS_HOME="$1" SS_USER="niri" SS_PACK_DIR="$PACK" bash "$1/script.sh" "${2:-sync}"; }
 run_quiet() { run_script "$1" > /dev/null; }
 contains() { [[ "$1" == *"$2"* ]]; }
 not_contains() { [[ "$1" != *"$2"* ]]; }

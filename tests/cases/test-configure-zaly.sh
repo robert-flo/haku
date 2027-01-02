@@ -11,7 +11,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PACK="$REPO_ROOT/dotfiles/packs/20-agents"
-HOOK="$PACK/run_after_configure-zaly.sh.tmpl"
+HOOK="$REPO_ROOT/session-sync/modules/20-agents/zaly-config.sh"
 FRAGMENT="$PACK/scripts/zaly-settings.json"
 
 PASS_COUNT=0
@@ -29,7 +29,7 @@ check() {
   if "$@"; then pass "$d"; else fail "$d"; fi
 }
 
-for tool in chezmoi jq python3; do
+for tool in jq python3; do
   command -v "$tool" > /dev/null || {
     echo "falta $tool" >&2; exit 1
   }
@@ -38,16 +38,20 @@ done
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-check "hook existe" [ -f "$HOOK" ]
+check "módulo zaly-config existe y es ejecutable" [ -x "$HOOK" ]
 check "fragmento existe y es JSON válido" jq -e . "$FRAGMENT" > /dev/null
-check "hook no es run_onchange" [ -z "$(basename "$HOOK" | grep -F onchange || true)" ]
+check "hook antiguo eliminado de dotfiles/packs/20-agents" [ ! -e "$PACK/run_after_configure-zaly.sh.tmpl" ]
 
 render_hook() {
   local h="$1" user="$2"
-  HOME="$h" chezmoi execute-template \
-    --source="$PACK" \
-    --override-data "{\"chezmoi\":{\"homeDir\":\"$h\",\"sourceDir\":\"$PACK\"},\"user\":{\"name\":\"$user\"}}" \
-    < "$HOOK" > "$h/hook.sh"
+  cat > "$h/hook.sh" << EOF
+#!/usr/bin/env bash
+export HOME="$h"
+export SS_HOME="$h"
+export SS_USER="$user"
+export SS_PACK_DIR="$PACK"
+exec bash "$HOOK" "\${1:-sync}"
+EOF
   chmod +x "$h/hook.sh"
 }
 

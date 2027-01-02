@@ -197,12 +197,26 @@ check "wm-niri-personal: --check tras sync devuelve exit 0" run_niri_sync --chec
 : > "$SB_NIRI/postinstall.log"
 : > "$SB_NIRI/systemctl.log"
 : > "$SB_NIRI/pkill.log"
+niri_no_mutations_on_pass2() {
+  [[ ! -s "$SB_NIRI/postinstall.log" ]] &&
+    [[ ! -s "$SB_NIRI/systemctl.log" ]] &&
+    [[ ! -s "$SB_NIRI/pkill.log" ]]
+}
 check "wm-niri-personal: segunda corrida sync sale 0" run_niri_sync > /dev/null
-check "wm-niri-personal: segunda corrida hace 0 mutaciones/llamadas" \
-  [ ! -s "$SB_NIRI/postinstall.log" ] && [ ! -s "$SB_NIRI/systemctl.log" ] && [ ! -s "$SB_NIRI/pkill.log" ]
+check "wm-niri-personal: segunda corrida hace 0 mutaciones/llamadas" niri_no_mutations_on_pass2
 
 # 5. Non-owner isolation end-to-end: running full session-sync for niri-classic
 #    never touches KAKU_BOARD_STORE or writes rf-kaku-board-sync units.
+cat > "$SB_BAT/bin/grok" << 'EOF'
+#!/usr/bin/env bash
+printf '%s\n' '[{"name":"tinyfish"}]'
+EOF
+cat > "$SB_BAT/bin/agy" << 'EOF'
+#!/usr/bin/env bash
+printf '%s\n' '[{"name":"cloudflare"}]'
+EOF
+chmod +x "$SB_BAT/bin/grok" "$SB_BAT/bin/agy"
+
 NON_OWNER_STORE="$WORK/forbidden-store/OpenBoard.sqlite"
 env \
   PATH="$SB_BAT/bin:$PATH" \
@@ -212,6 +226,7 @@ env \
   XDG_CONFIG_HOME="$SB_NIRI/home/.config" \
   XDG_CACHE_HOME="$SB_BAT/home/.cache" \
   HAKU_SESSION_SYNC_STATE_DIR="$WORK/classic-state" \
+  HAKU_SESSION_SYNC_SKIP_SYSTEM_SKILLS="true" \
   HAKU_SESSION_SYNC_GRAPHICAL="false" \
   HAKU_SESSION_SYNC_USER_SYSTEMD="false" \
   KAKU_BOARD_STORE="$NON_OWNER_STORE" \
@@ -221,6 +236,116 @@ env \
 check "aislamiento 40-owner: niri-classic jamás crea KAKU_BOARD_STORE" [ ! -e "$NON_OWNER_STORE" ]
 check "aislamiento 40-owner: niri-classic jamás recibe rf-kaku-board-sync.timer" \
   [ ! -e "$SB_NIRI/home/.config/systemd/user/rf-kaku-board-sync.timer" ]
+
+# 6. 20-agents: 0 run_* hooks left + 2-pass strict idempotency across all 7 modules
+check "dotfiles/packs/20-agents tiene 0 archivos run_*" \
+  [ -z "$(find "$REPO_ROOT/dotfiles/packs/20-agents" -name 'run_*' -print -quit)" ]
+
+for mod_name in \
+  20-agents/agent-mcps \
+  20-agents/cursor-attribution \
+  20-agents/agy-statusline \
+  20-agents/cursor-statusline \
+  20-agents/grok-statusline \
+  20-agents/zaly-config \
+  20-agents/monocode-provider; do
+  check "niri lista $mod_name" grep -Fxq "$mod_name" <<< "$niri_list"
+done
+
+SB_AGENTS="$WORK/sb-agents"
+mkdir -p \
+  "$SB_AGENTS/home/.local/bin" \
+  "$SB_AGENTS/home/.gemini/config/plugins/cloudflare/skills/cf-cli" \
+  "$SB_AGENTS/home/.cursor" \
+  "$SB_AGENTS/home/.config/zaly" \
+  "$SB_AGENTS/state"
+printf '# cf-cli\n' > "$SB_AGENTS/home/.gemini/config/plugins/cloudflare/skills/cf-cli/SKILL.md"
+printf '%s\n' '{"version":1,"attribution":{"attributeCommitsToAgent":true,"attributePRsToAgent":true},"statusLine":{"type":"command","command":"'"$SB_AGENTS/home"'/.config/cursor/statusline.sh"}}' \
+  > "$SB_AGENTS/home/.cursor/cli-config.json"
+printf '%s\n' '{"resources":{"demo":{"configHash":"123"}}}' > "$SB_AGENTS/home/.config/zaly/config.json"
+
+python3 - "$SB_AGENTS/mono.db" << 'PY'
+import json
+import sqlite3
+import sys
+
+con = sqlite3.connect(sys.argv[1])
+con.execute("create table settings (key text primary key, value text not null)")
+workspace = {
+    "window": {"size": [10, 20]},
+    "preferences": {"default_provider": None, "binary_paths": {}, "theme": "dark"},
+}
+con.execute("insert into settings values ('workspace', ?)", (json.dumps(workspace),))
+con.commit()
+PY
+
+cat > "$SB_AGENTS/home/.local/bin/grok" << 'EOF'
+#!/usr/bin/env bash
+if [[ "${1:-} ${2:-}" == "plugin list" ]]; then
+  if [[ -f "${FAKE_GROK_PLUGIN_FLAG:?}" ]]; then
+    printf '%s\n' '[{"name":"tinyfish"}]'
+  else
+    printf '%s\n' '[]'
+  fi
+  exit 0
+fi
+if [[ "${1:-} ${2:-}" == "plugin install" ]]; then
+  touch "${FAKE_GROK_PLUGIN_FLAG:?}"
+  exit 0
+fi
+exit 0
+EOF
+cat > "$SB_AGENTS/home/.local/bin/agy" << 'EOF'
+#!/usr/bin/env bash
+if [[ "${1:-} ${2:-}" == "plugin list" ]]; then
+  printf '%s\n' '[{"name":"cloudflare"}]'
+  exit 0
+fi
+exit 0
+EOF
+chmod +x "$SB_AGENTS/home/.local/bin/grok" "$SB_AGENTS/home/.local/bin/agy"
+
+run_agents_sync() {
+  env \
+    PATH="$SB_AGENTS/home/.local/bin:$PATH" \
+    XDG_CONFIG_HOME="$SB_AGENTS/home/.config" \
+    HAKU_SESSION_SYNC_STATE_DIR="$SB_AGENTS/state" \
+    HAKU_SESSION_SYNC_SKIP_SYSTEM_SKILLS="true" \
+    FAKE_GROK_PLUGIN_FLAG="$SB_AGENTS/tinyfish.installed" \
+    MONOCODE_DB="$SB_AGENTS/mono.db" \
+    MONOCODE_OPENCODE_BIN="$SB_AGENTS/home/.local/share/mise/shims/opencode" \
+    "$HAKU_BIN" session-sync --user niri-classic --home "$SB_AGENTS/home" --only 20-agents "$@"
+}
+
+rc=0
+run_agents_sync --check > /dev/null 2>&1 || rc=$?
+check "20-agents: --check antes de sync devuelve exit 1" [ "$rc" -eq 1 ]
+
+check "20-agents: primera corrida sync sale 0" run_agents_sync > /dev/null
+check "20-agents: --check tras primera corrida devuelve exit 0" run_agents_sync --check > /dev/null
+
+inode_agy="$(stat -c %i "$SB_AGENTS/home/.gemini/antigravity-cli/settings.json")"
+inode_cur="$(stat -c %i "$SB_AGENTS/home/.cursor/cli-config.json")"
+inode_grok="$(stat -c %i "$SB_AGENTS/home/.grok/config.toml")"
+inode_zaly="$(stat -c %i "$SB_AGENTS/home/.config/zaly/config.json")"
+inode_mcp="$(stat -c %i "$SB_AGENTS/home/.gemini/config/mcp_config.json")"
+
+agents_inodes_unchanged() {
+  [[ $inode_agy == "$(stat -c %i "$SB_AGENTS/home/.gemini/antigravity-cli/settings.json")" ]] &&
+    [[ $inode_cur == "$(stat -c %i "$SB_AGENTS/home/.cursor/cli-config.json")" ]] &&
+    [[ $inode_grok == "$(stat -c %i "$SB_AGENTS/home/.grok/config.toml")" ]] &&
+    [[ $inode_zaly == "$(stat -c %i "$SB_AGENTS/home/.config/zaly/config.json")" ]] &&
+    [[ $inode_mcp == "$(stat -c %i "$SB_AGENTS/home/.gemini/config/mcp_config.json")" ]]
+}
+
+check "20-agents: segunda corrida sync sale 0" run_agents_sync > /dev/null
+check "20-agents: segunda corrida preserva inodes de los 5 archivos JSON/TOML" agents_inodes_unchanged
+check "20-agents: zaly conserva resources y mcp tras sync completo" \
+  jq -e '.resources.demo.configHash == "123" and (.mcp | type == "object")' "$SB_AGENTS/home/.config/zaly/config.json" > /dev/null
+check "20-agents: cursor retiró statusLine legado y dejó attribution en false" \
+  jq -e '(has("statusLine") | not) and .attribution.attributeCommitsToAgent == false' "$SB_AGENTS/home/.cursor/cli-config.json" > /dev/null
+check "20-agents: skill cf-cli enlazada en ~/.agents/skills" \
+  [ -L "$SB_AGENTS/home/.agents/skills/cf-cli" ]
 
 printf '\n%d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
 [ "$FAIL_COUNT" -eq 0 ]
