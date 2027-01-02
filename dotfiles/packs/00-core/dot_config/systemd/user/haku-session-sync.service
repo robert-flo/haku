@@ -1,0 +1,13 @@
+[Unit]
+Description=Synchronize haku user graphical session state
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionPathExists=/z/haku/bin/haku
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/z/haku/bin/haku session-sync
+
+[Install]
+WantedBy=graphical-session.target
