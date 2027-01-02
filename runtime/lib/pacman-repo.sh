@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stages 1.4 and 1.5 of onboarding: pacman drop-in for the omarchy-personal
+# Stages 1.4 and 1.5 of onboarding: pacman drop-in for the haku-arch
 # repository and role-dependent development flag under $PACMAN_D. Both steps
 # set PACMAN_CONFIG_CHANGED=true only when they actually change state.
 
@@ -31,6 +31,14 @@ ensure_pacman_dropin() {
   CLEANUP_FILES+=("$tmp_dropin")
   render_pacman_dropin > "$tmp_dropin"
 
+  local legacy_dropin="${PACMAN_D}/omarchy-personal.conf"
+  if [[ $legacy_dropin != "$dropin_target" && -f $legacy_dropin ]]; then
+    log_change "[CAMBIO] Retirando drop-in heredado ${legacy_dropin}..."
+    CHANGES=$((CHANGES + 1))
+    PACMAN_CONFIG_CHANGED=true
+    run as_root_for_path "$PACMAN_D" rm -f -- "$legacy_dropin"
+  fi
+
   if [[ -f $dropin_target ]] && cmp -s "$tmp_dropin" "$dropin_target"; then
     log_ok "[✓] ya el drop-in ${dropin_target} está actualizado."
     return 0
@@ -51,6 +59,14 @@ ensure_pacman_dropin() {
 # is absent for ROLE=hija.
 ensure_pacman_dev_flag() {
   local dev_flag="${PACMAN_D}/${PACMAN_DEV_FLAG_FILE}"
+  local legacy_flag="${PACMAN_D}/omarchy-personal-dev.flag"
+
+  if [[ $legacy_flag != "$dev_flag" && -f $legacy_flag ]]; then
+    log_change "[CAMBIO] Retirando flag heredado ${legacy_flag}..."
+    CHANGES=$((CHANGES + 1))
+    PACMAN_CONFIG_CHANGED=true
+    run as_root_for_path "$PACMAN_D" rm -f -- "$legacy_flag"
+  fi
 
   case "$ROLE" in
     padre)

@@ -170,7 +170,11 @@ ensure_packaging_package() {
     log_err "No se pudo clonar el empaquetado de ${name} desde ${repo_url} (${ref})."
     exit 1
   fi
-  wanted="$(pkgbuild_version "$build_dir/$name")"
+  local pkg_dir="$build_dir/$name"
+  if [[ ! -f "$pkg_dir/PKGBUILD" && -f "$pkg_dir/pkgbuilds/$name/PKGBUILD" ]]; then
+    pkg_dir="$pkg_dir/pkgbuilds/$name"
+  fi
+  wanted="$(pkgbuild_version "$pkg_dir")"
 
   if [[ -n $current ]] && (($(vercmp "$current" "$wanted") >= 0)); then
     packaging_write_sha "$name" "$remote_sha"
@@ -180,7 +184,7 @@ ensure_packaging_package() {
 
   CHANGES=$((CHANGES + 1))
   log_change "Instalando ${name} ${wanted} desde ${repo_url}..."
-  if ! (cd "$build_dir/$name" && as_invoker makepkg --syncdeps --install --needed --noconfirm); then
+  if ! (cd "$pkg_dir" && as_invoker makepkg --syncdeps --install --needed --noconfirm); then
     log_err "No se pudo construir e instalar ${name} con makepkg."
     exit 1
   fi

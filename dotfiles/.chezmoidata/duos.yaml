@@ -2,7 +2,7 @@
 duos:
   - name: workstation-converge
     repo: https://github.com/robert-flo/aur-workstation-converge-arch.git
-    ref: 119111cce4901db5106f166b18c392af35a93e50
+    ref: e5833f8130535bfea6cd17e42f2ce8070f3a09ed
   - name: rf-stack-update
     repo: https://github.com/robert-flo/aur-stack-update-arch.git
     ref: 28abc8c3272a95670edb5456ab24416f98955f0c
@@ -24,12 +24,6 @@ duos:
   - name: aur-yt-tools
     repo: https://github.com/robert-flo/aur-yt-tools-arch.git
     ref: 211e05676c822026e4593a4f0100825f5d524df1
-  - name: vscode-config
-    repo: https://github.com/robert-flo/aur-vscode-config-arch.git
-    ref: f24180056df4cbaca562975eedbe373a1847bcd0
-  - name: rf-night-shutdown
-    repo: https://github.com/robert-flo/aur-night-shutdown-arch.git
-    ref: e54087673d252a3e4d4fcd6edb71955d48086c2c
-  - name: brief-table
-    repo: https://github.com/robert-flo/aur-brief-table-arch.git
-    ref: 3dbc2d6ac4916303d1003b08a19504a973c24afb
+  - name: haku-tools
+    repo: https://github.com/haku-os/haku-arch.git
+    ref: c6cb4b0b859f4ed43cfdf84eddf81968d212f841

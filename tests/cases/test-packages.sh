@@ -58,7 +58,7 @@ cat > "$MOCK_MANIFEST" << 'EOF'
 {
   "packages": {
     "official": ["git", "ripgrep"],
-    "personal": ["omarchy-personal/herdr", "omarchy-personal/ravn-wt"],
+    "personal": ["haku-arch/herdr", "haku-arch/ravn-wt"],
     "aur": ["yay-pkg-a"]
   }
 }
@@ -161,7 +161,7 @@ assert_eq "Run 1 applies 6 changes" "6" "$CHANGES"
 sy_line="$(grep -n '^pacman -Sy ' "$PACMAN_OP_LOG" | head -n 1 | cut -d: -f1)"
 si_line="$(grep -n '^pacman -Si ' "$PACMAN_OP_LOG" | head -n 1 | cut -d: -f1)"
 assert_true "Run 1 executes pacman -Sy before pacman -Si" test -n "$sy_line" -a -n "$si_line" -a "$sy_line" -lt "$si_line"
-assert_true "pacman installed ripgrep, ravn-wt, and upgraded herdr" grep -q '^pacman -S --needed --noconfirm ripgrep omarchy-personal/ravn-wt herdr$' "$CALL_LOG"
+assert_true "pacman installed ripgrep, ravn-wt, and upgraded herdr" grep -q '^pacman -S --needed --noconfirm ripgrep haku-arch/ravn-wt herdr$' "$CALL_LOG"
 assert_true "yay installed yay-pkg-a" grep -q '^yay -S --needed --noconfirm yay-pkg-a$' "$CALL_LOG"
 assert_eq "Java 21 set as default" "java-21-openjdk" "$(cat "$STATE_JAVA")"
 assert_true "wallpapers repo cloned" test -d "$TMP_DIR/wallpapers/.git"

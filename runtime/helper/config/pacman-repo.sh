@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # pacman-repo.yaml: signing keys and pacman paths for the personal pacman
-# repository (ADR 0002 of omarchy-personal-repo, ADR-012 of fork-docs).
+# repository (ADR 0002 of haku-arch, ADR-012 of fork-docs).
 # The signing keys are fixed on purpose: the environment cannot override them.
 
 set -Eeuo pipefail
