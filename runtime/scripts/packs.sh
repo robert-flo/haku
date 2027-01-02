@@ -32,9 +32,6 @@ packs_main() {
     ignored)
       packs_ignored "${target:-$INVOKING_USER}" "$extra"
       ;;
-    reset-scripts)
-      packs_reset_onchange_state "${target:-$INVOKING_USER}" "$extra"
-      ;;
     safe)
       packs_safe_apply "${target:-$INVOKING_USER}" "$extra"
       ;;
@@ -45,7 +42,7 @@ packs_main() {
       packs_morning "${target:-$INVOKING_USER}" "$extra"
       ;;
     *)
-      log_err "Uso: packs.sh {show|check|status|diff|lose|managed|ignored|reset-scripts|safe|apply|morning} [user] [pack]"
+      log_err "Uso: packs.sh {show|check|status|diff|lose|managed|ignored|safe|apply|morning} [user] [pack]"
       return 2
       ;;
   esac

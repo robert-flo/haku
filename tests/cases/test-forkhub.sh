@@ -297,28 +297,16 @@ assert_stderr_has "missing summary logs WARN tag" "[WARN]"
 assert_stderr_has "missing summary mentions missing summary" "sin resumen estructurado"
 assert_not_has "missing summary never prints ok mark" "$captured_stdout" "[✓]"
 
-# 15. Chezmoi entry renders hash of forkhub.yaml and runs from a temporary copy
-entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/00-auth/run_onchange_before_03-forkhub.sh.tmpl"
-rendered="$SANDBOX/rendered-03-forkhub.sh"
-expected_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/forkhub.yaml" | awk '{print $1}')"
-chezmoi --source "$HAKU_ROOT/dotfiles" --config "$SANDBOX/no-chezmoi.toml" \
-  execute-template < "$entry" > "$rendered"
-assert_has "rendered entry embeds forkhub.yaml sha256" "$(< "$rendered")" "$expected_hash"
-
+# 15. Direct stage script runtime/scripts/forkhub.sh runs cleanly
 rm -f -- "$forkhub_calls" "$gh_calls"
 touch -- "$forkhub_calls" "$gh_calls"
 capture env \
   -u FORKHUB_BIN \
   -u FORKHUB_CONF_DIR \
-  CHEZMOI_SOURCE_DIR="$HAKU_ROOT/dotfiles" \
   HAKU_DATA_DIR="$custom_forkhub_dir" \
   BOOTSTRAP_GH_BIN="$stub_dir/gh" \
   STUB_FORKHUB_CALLS="$forkhub_calls" \
   STUB_GH_CALLS="$gh_calls" \
-  bash "$rendered" < /dev/null
-assert_status "chezmoi entry runs from a temporary copy via CHEZMOI_SOURCE_DIR" 0
-assert_eq "chezmoi entry invokes forkhub once" 1 "$(line_count "$forkhub_calls")"
-
-capture env -u CHEZMOI_SOURCE_DIR bash "$rendered"
-assert_status "chezmoi entry fails without CHEZMOI_SOURCE_DIR" 1
-assert_stderr_has "missing CHEZMOI_SOURCE_DIR is reported" "CHEZMOI_SOURCE_DIR"
+  bash "$HAKU_ROOT/runtime/scripts/forkhub.sh" < /dev/null
+assert_status "forkhub stage script runs directly" 0
+assert_eq "forkhub stage script invokes forkhub once" 1 "$(line_count "$forkhub_calls")"

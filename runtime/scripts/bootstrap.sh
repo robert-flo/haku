@@ -9,3 +9,11 @@ bootstrap_main() {
   ensure_bootstrap_tools
   ensure_gh_auth
 }
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+  HAKU_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+  # shellcheck source=runtime/lib/load.sh
+  # shellcheck disable=SC1091
+  source "$HAKU_ROOT/runtime/lib/load.sh"
+  bootstrap_main
+fi

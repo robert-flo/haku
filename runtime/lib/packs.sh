@@ -323,9 +323,6 @@ packs_apply_user() {
       --override-data-file "$override_file"
       apply --force
     )
-    if [[ ${HAKU_PACKS_EXCLUDE_SCRIPTS:-false} == "true" ]]; then
-      apply_args+=(--exclude scripts)
-    fi
     if [[ ${DRY_RUN:-false} == "true" ]]; then
       apply_args+=(--dry-run)
       log_info "[DRY-RUN] Aplicando pack '${pack}' para ${user}"
@@ -484,9 +481,6 @@ packs_status() {
   packs_write_override_json "$user" "$override_file"
 
   local -a status_args=(--color=false status)
-  if [[ ${HAKU_PACKS_EXCLUDE_SCRIPTS:-false} == "true" ]]; then
-    status_args+=(--exclude scripts)
-  fi
 
   for pack in "${selected[@]}"; do
     [[ -n $pack ]] || continue
@@ -556,9 +550,6 @@ packs_lose() {
   packs_write_override_json "$user" "$override_file"
 
   local -a status_args=(--color=false status)
-  if [[ ${HAKU_PACKS_EXCLUDE_SCRIPTS:-false} == "true" ]]; then
-    status_args+=(--exclude scripts)
-  fi
 
   for pack in "${selected[@]}"; do
     [[ -n $pack ]] || continue
@@ -663,42 +654,6 @@ packs_safe_apply() {
   packs_apply_selected "$user" "$only_pack"
 }
 
-# Resets entryState for all run_onchange_* scripts across selected packs so the
-# next chezmoi apply --force re-executes them.
-packs_reset_onchange_state() {
-  local user="$1"
-  local only_pack="${2:-}"
-  local tmp_dir="" override_file="" state_dir="" pack="" scripts="" script=""
-  local -a selected=()
-
-  mapfile -t selected < <(_packs_resolve_selected "$user" "$only_pack") || return 1
-  ((${#selected[@]} > 0)) || return 0
-  if ((${#selected[@]} == 1)) && [[ -z ${selected[0]} ]]; then
-    return 0
-  fi
-
-  state_dir="$(_packs_state_dir)"
-  tmp_dir="$(mktemp -d)"
-  override_file="$tmp_dir/override.json"
-  packs_write_override_json "$user" "$override_file"
-
-  for pack in "${selected[@]}"; do
-    [[ -n $pack ]] || continue
-    if [[ ${DRY_RUN:-false} == "true" ]]; then
-      log_info "[DRY-RUN] Limpiando entryState de scripts run_onchange_* en pack '${pack}' para ${user}"
-      continue
-    fi
-    [[ -f "$state_dir/${pack}.boltdb" ]] || continue
-    scripts="$(_packs_run_one "$pack" "$override_file" managed --include=scripts --path-style=absolute 2> /dev/null || true)"
-    while IFS= read -r script; do
-      [[ -n $script ]] || continue
-      _packs_run_one "$pack" "$override_file" state delete --bucket=entryState --key="$script" > /dev/null 2>&1 || true
-    done <<< "$scripts"
-  done
-
-  rm -rf "$tmp_dir"
-}
-
 # Applies either a single pack or all active packs for $user (always --force).
 packs_apply_selected() {
   local user="$1"
@@ -721,9 +676,6 @@ packs_apply_selected() {
   packs_write_override_json "$user" "$override_file"
 
   apply_args=(apply --force)
-  if [[ ${HAKU_PACKS_EXCLUDE_SCRIPTS:-false} == "true" ]]; then
-    apply_args+=(--exclude scripts)
-  fi
   if [[ ${DRY_RUN:-false} == "true" ]]; then
     apply_args+=(--dry-run)
     log_info "[DRY-RUN] Aplicando pack '${only_pack}' para ${user}"

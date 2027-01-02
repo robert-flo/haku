@@ -66,52 +66,9 @@ for u in "${USERS[@]}"; do
   done < <(packs_list_for_user "$u")
 done
 
-# 3. Every run_* hook renders cleanly, passes bash -n, and resolves sourceDir paths
-#    for EVERY declared user whose profile includes that pack.
-for u in "${USERS[@]}"; do
-  override="$TMP_DIR/override_${u}.json"
-  while IFS= read -r pack; do
-    [[ -n $pack ]] || continue
-    pack_dir="$REPO_ROOT/dotfiles/packs/$pack"
-    for hook in "$pack_dir"/run_*; do
-      [[ -f $hook ]] || continue
-      hook_name="$(basename "$hook")"
-      rendered="$TMP_DIR/rendered_${u}_${pack}_${hook_name}"
-
-      if [[ $hook == *.tmpl ]]; then
-        if ! chezmoi --source "$pack_dir" --config "$CFG" --persistent-state "$STATE" \
-          --override-data-file "$override" execute-template < "$hook" > "$rendered" 2> "$TMP_DIR/err"; then
-          echo "[FAIL] [hook-tmpl] $u/$pack/$hook_name: $(cat "$TMP_DIR/err")" >&2
-          FAIL=$((FAIL + 1))
-          continue
-        fi
-      else
-        cp "$hook" "$rendered"
-      fi
-
-      if ! bash -n "$rendered" 2> "$TMP_DIR/err"; then
-        echo "[FAIL] [hook-syntax] $u/$pack/$hook_name: $(cat "$TMP_DIR/err")" >&2
-        FAIL=$((FAIL + 1))
-        continue
-      fi
-
-      has_missing=0
-      while IFS= read -r rel; do
-        [[ -n $rel ]] || continue
-        if [[ ! -e "$pack_dir/$rel" ]]; then
-          echo "[FAIL] [hook-path] $u/$pack/$hook_name missing $rel" >&2
-          has_missing=1
-        fi
-      done < <(grep -oE "${pack_dir}/[A-Za-z0-9_./-]+" "$rendered" | sed "s|^${pack_dir}/||" | sort -u || true)
-
-      if ((has_missing == 0)); then
-        PASS=$((PASS + 1))
-      else
-        FAIL=$((FAIL + 1))
-      fi
-    done
-  done < <(packs_list_for_user "$u")
-done
+# 3. Pure declarative contract: 0 imperative run_* or .chezmoiscripts* files in dotfiles/
+check_ok "0 archivos run_* o .chezmoiscripts* en dotfiles/" \
+  test -z "$(find "$REPO_ROOT/dotfiles" \( -name 'run_*' -o -name '.chezmoiscripts*' \))"
 
 # 4. Isolation & design invariants (D1/D2/D3 + synthetic user alice)
 alexsh_managed="$(packs_managed alexsh)"

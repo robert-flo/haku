@@ -576,10 +576,7 @@ else
   skip "PTY-based gh auth scenarios" "python3 is not installed"
 fi
 
-# Chezmoi entry: runs from a temporary copy, requires CHEZMOI_SOURCE_DIR,
-# and hashes bootstrap.yaml when rendered with chezmoi.
-entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/00-auth/run_onchange_before_02-bootstrap.sh.tmpl"
-cp -- "$entry" "$SANDBOX/chezmoi-bootstrap"
+# Direct stage script: runtime/scripts/bootstrap.sh runs without a TTY when converged
 reset_calls
 printf '%s\n' '#!/usr/bin/env bash' 'exit 0' > "$install_bin/fake-wt"
 printf '%s\n' '#!/usr/bin/env bash' 'exit 0' > "$install_bin/fake-git-setup"
@@ -602,15 +599,6 @@ capture env \
   BOOTSTRAP_GH_BIN="$stub_dir/gh" \
   BOOTSTRAP_GIT_SETUP_BIN="$stub_dir/git-setup" \
   HAKU_DATA_DIR="$custom_tools_dir" \
-  CHEZMOI_SOURCE_DIR="$HAKU_ROOT/dotfiles" \
-  bash "$SANDBOX/chezmoi-bootstrap" < /dev/null
-assert_status "the chezmoi entry runs from a temporary copy without a TTY when converged" 0
-assert_has "the chezmoi entry reports authenticated gh" "$captured_stdout" "ya GitHub CLI está autenticado"
-
-capture env -u CHEZMOI_SOURCE_DIR bash "$SANDBOX/chezmoi-bootstrap" < /dev/null
-assert_status "the chezmoi entry outside chezmoi exits 1" 1
-assert_stderr_has "the chezmoi entry asks for chezmoi apply" "run this entry through chezmoi apply"
-
-rendered="$(chezmoi --source "$HAKU_ROOT" --config "$SANDBOX/no-chezmoi.toml" execute-template < "$entry")"
-settings_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/bootstrap.yaml")"
-assert_has "the rendered entry carries the hash of bootstrap.yaml" "$rendered" "bootstrap.yaml hash: ${settings_hash%% *}"
+  bash "$HAKU_ROOT/runtime/scripts/bootstrap.sh" < /dev/null
+assert_status "the bootstrap stage script runs without a TTY when converged" 0
+assert_has "the bootstrap stage script reports authenticated gh" "$captured_stdout" "ya GitHub CLI está autenticado"

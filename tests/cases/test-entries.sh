@@ -1,118 +1,63 @@
 #!/usr/bin/env bash
-# Chezmoi stage entries: verifies that each run_onchange entry re-renders only
-# when its own domain data file changes, including comments.
+# Permanent CI guard for Ola 2 (#58 / #70):
+#   1. `find dotfiles -name 'run_*' -o -name '.chezmoiscripts*'` returns 0 results.
+#   2. Negative tests prove the guard explicitly fails when any `run_*` hook or
+#      `.chezmoiscripts*` path is introduced anywhere under `dotfiles/`.
+#   3. `HAKU_PACKS_EXCLUDE_SCRIPTS` has 0 references in active code (`runtime/`,
+#      `make/`, `scripts/`, `dotfiles/`, `session-sync/`).
+#   4. `runtime/scripts/install-stages.sh` resolves every Plane 1 stage script.
 
 set -Eeuo pipefail
 
 # shellcheck source=tests/lib/assert.sh
-# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+# shellcheck disable=SC1091
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/assert.sh"
 
-# render_entries <source_dir> <out_dir> renders every .tmpl entry under
-# .chezmoiscripts using an isolated chezmoi config.
-render_entries() {
-  local source_dir="$1"
-  local out_dir="$2"
-  local entry=""
-  local rel=""
-  local dest=""
-  local -a entries=()
+# shellcheck disable=SC2034
+captured_stdout="" captured_stderr="" captured_status=0
 
-  mapfile -t entries < <(find "$source_dir/.chezmoiscripts" -type f -name '*.tmpl' | sort)
-  if ((${#entries[@]} == 0)); then
-    fail "no .tmpl entries found under $source_dir/.chezmoiscripts"
+verify_pure_dotfiles_dir() {
+  local target_dir="$1"
+  local hits=""
+  hits="$(find "$target_dir" \( -name 'run_*' -o -name '.chezmoiscripts*' \))"
+  if [[ -n $hits ]]; then
+    printf 'ERROR: forbidden imperative chezmoi hooks found under %s:\n%s\n' "$target_dir" "$hits" >&2
+    return 1
   fi
-
-  for entry in "${entries[@]}"; do
-    rel="${entry#"$source_dir/.chezmoiscripts/"}"
-    dest="$out_dir/$rel"
-    mkdir -p -- "${dest%/*}"
-    chezmoi --source "$source_dir" --config "$SANDBOX/no-chezmoi.toml" \
-      execute-template < "$entry" > "$dest"
-  done
+  return 0
 }
 
-# changed_entries <case_name> <data_file> <line> copies dotfiles/, renders all
-# entries, appends <line> to .chezmoidata/<data_file>, renders again, and prints
-# the relative paths of entries whose rendered output changed.
-changed_entries() {
-  local case_name="$1"
-  local data_file="$2"
-  local line="$3"
-  local case_dir="$SANDBOX/$case_name"
-  local src_dir="$case_dir/dotfiles"
-  local before_dir="$case_dir/before"
-  local after_dir="$case_dir/after"
-  local before_file=""
-  local rel=""
-  local -a files=()
+# 1. Real repository `dotfiles/` has 0 `run_*` and 0 `.chezmoiscripts*`
+capture verify_pure_dotfiles_dir "$HAKU_ROOT/dotfiles"
+assert_status "dotfiles/ contains 0 run_* hooks and 0 .chezmoiscripts entries" 0
+assert_stdout "pure dotfiles check prints nothing on clean tree" ""
 
-  mkdir -p -- "$case_dir"
-  cp -R -- "$HAKU_ROOT/dotfiles" "$src_dir"
+# 2. Negative tests: guard explicitly fails if a run_* or .chezmoiscripts* is added
+mkdir -p "$SANDBOX/bad-run/packs/10-cli"
+: > "$SANDBOX/bad-run/packs/10-cli/run_after_sneaky.sh"
+capture verify_pure_dotfiles_dir "$SANDBOX/bad-run"
+assert_status "guard fails explicitly when run_* hook is added to dotfiles/" 1
+assert_stderr_has "guard names forbidden run_* hook" "run_after_sneaky.sh"
 
-  render_entries "$src_dir" "$before_dir"
-  printf '%s\n' "$line" >> "$src_dir/.chezmoidata/$data_file"
-  render_entries "$src_dir" "$after_dir"
+mkdir -p "$SANDBOX/bad-scripts/.chezmoiscripts"
+: > "$SANDBOX/bad-scripts/.chezmoiscripts/00-test.sh"
+capture verify_pure_dotfiles_dir "$SANDBOX/bad-scripts"
+assert_status "guard fails explicitly when .chezmoiscripts is added to dotfiles/" 1
+assert_stderr_has "guard names forbidden .chezmoiscripts directory" ".chezmoiscripts"
 
-  mapfile -t files < <(find "$before_dir" -type f | sort)
-  for before_file in "${files[@]}"; do
-    rel="${before_file#"$before_dir/"}"
-    if ! cmp -s -- "$before_file" "$after_dir/$rel"; then
-      printf '%s\n' "$rel"
-    fi
-  done
-}
+# 3. Zero leftover HAKU_PACKS_EXCLUDE_SCRIPTS / packs_reset_onchange_state workarounds
+exclude_refs="$(grep -rnE 'HAKU_PACKS_EXCLUDE_SCRIPTS|packs_reset_onchange_state|reset-scripts' \
+  "$HAKU_ROOT/runtime" "$HAKU_ROOT/make" "$HAKU_ROOT/scripts" "$HAKU_ROOT/dotfiles" "$HAKU_ROOT/session-sync" || true)"
+assert_eq "0 active references to HAKU_PACKS_EXCLUDE_SCRIPTS or reset-scripts" "" "$exclude_refs"
 
-changed="$(changed_entries duos-comment duos.yaml "# trigger duos re-run")"
-assert_eq "changing duos.yaml changes only the rendered 00-duos entry" \
-  "00-auth/run_onchange_before_00-duos.sh.tmpl" \
-  "$changed"
+# 4. Plane 1 direct stage orchestrator resolves every stage file and supports DRY_RUN
+stage_runner="$HAKU_ROOT/runtime/scripts/install-stages.sh"
+assert_eq "install-stages.sh exists and is executable" "1" "$(test -x "$stage_runner" && echo 1 || echo 0)"
 
-changed="$(changed_entries workstation-comment workstation.yaml "# trigger re-run")"
-assert_eq "changing workstation.yaml changes the rendered workstation entries" \
-  "00-auth/run_before_00a-users.sh.tmpl
-00-auth/run_before_01-sudoers.sh.tmpl
-01-system/run_before_05-hardware.sh.tmpl
-01-system/run_before_06-amnesic.sh.tmpl
-01-system/run_before_07-sddm.sh.tmpl" \
-  "$changed"
-
-changed="$(changed_entries bootstrap-comment bootstrap.yaml "# trigger bootstrap re-run")"
-assert_eq "changing bootstrap.yaml changes only the rendered 02-bootstrap entry" \
-  "00-auth/run_onchange_before_02-bootstrap.sh.tmpl" \
-  "$changed"
-
-changed="$(changed_entries forkhub-comment forkhub.yaml "# trigger forkhub re-run")"
-assert_eq "changing forkhub.yaml changes only the rendered 03-forkhub entry" \
-  "00-auth/run_onchange_before_03-forkhub.sh.tmpl" \
-  "$changed"
-
-changed="$(changed_entries stack-comment stack.yaml "# trigger stack re-run")"
-assert_eq "changing stack.yaml changes only the rendered 01-stack entry" \
-  "02-stack/run_onchange_after_01-stack.sh.tmpl" \
-  "$changed"
-
-changed="$(changed_entries storage-comment storage.yaml "# trigger storage re-run")"
-assert_eq "changing storage.yaml changes only the rendered 01-storage, 02-workspace-perms, and 02-workspace-links entries" \
-  $'01-system/run_onchange_before_01-storage.sh.tmpl\n02-workspace/run_onchange_before_02-workspace-perms.sh.tmpl\n02-workspace/run_onchange_before_03-workspace-links.sh.tmpl' \
-  "$changed"
-
-changed="$(changed_entries workspace-comment workspace.yaml "# trigger workspace re-run")"
-assert_eq "changing workspace.yaml changes only the rendered 02-workspace entries" \
-  $'02-workspace/run_onchange_before_01-workspace.sh.tmpl\n02-workspace/run_onchange_before_02-workspace-perms.sh.tmpl\n02-workspace/run_onchange_before_03-workspace-links.sh.tmpl\n02-workspace/run_onchange_before_04-omarchy-dev-link.sh.tmpl' \
-  "$changed"
-
-changed="$(changed_entries pacman-repo-comment pacman-repo.yaml "# trigger keyring, pacman-repo, and pacman-hook re-run")"
-assert_eq "changing pacman-repo.yaml changes only the rendered 02-keyring, 03-pacman-repo, and 04-pacman-hook entries" \
-  $'01-system/run_onchange_before_02-keyring.sh.tmpl\n01-system/run_onchange_before_03-pacman-repo.sh.tmpl\n01-system/run_onchange_before_04-pacman-hook.sh.tmpl' \
-  "$changed"
-
-changed="$(changed_entries preflight-comment omarchy-preflight.yaml "# trigger omarchy-dev-link and omarchy-hija re-run")"
-assert_eq "changing omarchy-preflight.yaml changes only the rendered 04-omarchy-dev-link and 05-omarchy-hija entries" \
-  $'02-workspace/run_onchange_before_04-omarchy-dev-link.sh.tmpl\n02-workspace/run_onchange_before_05-omarchy-hija.sh.tmpl' \
-  "$changed"
-
-changed="$(changed_entries converge-comment converge.yaml "# trigger converge-layers re-run")"
-assert_eq "changing converge.yaml changes only the rendered 02-converge-layers entry" \
-  "02-stack/run_after_02-converge-layers.sh.tmpl" \
-  "$changed"
+capture with_runtime << 'EOF'
+# shellcheck disable=SC1091
+source "$HAKU_ROOT/runtime/scripts/install-stages.sh"
+DRY_RUN=true HAKU_ROLE=padre install_system_stages
+EOF
+assert_status "install_system_stages dry-run succeeds" 0
+assert_has "install_system_stages dry-run previews Plane 1 stages" "$captured_stdout" "Plane 1 stages (padre):"

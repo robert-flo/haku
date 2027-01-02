@@ -125,16 +125,3 @@ EOF
 assert_status "sddm failing check aborts with exit 5" 5
 assert_has "sddm passes --sddm-only" "$(< "$calls")" "--sddm-only --non-interactive"
 assert_has "sddm passes --sddm-wallpaper" "$(< "$calls")" "--sddm-wallpaper /tmp/wall.jpg"
-
-# 6. Chezmoi entries render workstation.yaml hash and guard CHEZMOI_SOURCE_DIR
-settings_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/workstation.yaml")"
-for entry_name in \
-  "01-system/run_before_05-hardware.sh.tmpl" \
-  "01-system/run_before_06-amnesic.sh.tmpl" \
-  "01-system/run_before_07-sddm.sh.tmpl"; do
-  entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/$entry_name"
-  rendered="$(chezmoi --source "$HAKU_ROOT" --config "$SANDBOX/no-chezmoi.toml" execute-template < "$entry")"
-  assert_has "$entry_name carries workstation.yaml hash" "$rendered" "workstation.yaml hash: ${settings_hash%% *}"
-  capture env -u CHEZMOI_SOURCE_DIR bash "$entry" < /dev/null
-  assert_status "$entry_name outside chezmoi exits 1" 1
-done
