@@ -1,32 +1,64 @@
 #!/usr/bin/env bash
-# rf-perf-mode — Modo Rendimiento para Clavis/niri.
+# rf-perf-mode — "Modo Trabajo" para Clavis/niri.
 #
 # Apaga blur, transparencias y TODAS las animaciones del compositor
-# (animations { off }) y baja el perfil de energía a power-saver, para liberar
-# CPU/GPU en trabajo intensivo o cuando la máquina se calienta.
+# (animations { off }), deja la shell clavis en modo sobrio (PerfMode.enabled)
+# y baja el perfil de energía a power-saver, para liberar CPU/GPU en trabajo
+# intensivo o cuando la máquina se calienta.
 #
 #   rf-perf-mode on|off|toggle|status
 #   rf-perf-mode auto          # lo corre rf-perf-guard.timer cada 60 s
-#   rf-perf-mode guard on|off  # habilita/deshabilita la guardia térmica
+#   rf-perf-mode guard on|off  # habilita/deshabilita la guardia automática
 #
-# Umbrales: enciende a RF_PERF_TEMP_ON (90 °C) y apaga a RF_PERF_TEMP_OFF
-# (75 °C) solo si el modo lo encendió la guardia (on-auto); un `on` manual
-# queda hasta que el usuario lo apague.
+# Estados:
+#   off        guardia armada, animaciones normales
+#   on-auto    la guardia lo activó; se desactiva solo al bajar la carga
+#   on-manual  forzado por el usuario; la guardia no lo toca
+#   off-manual override del usuario (p. ej. videollamada): animaciones prendidas
+#              aunque haya carga; la guardia se rearma sola cuando baje una vez.
+#              `rf-perf-mode off` desde un estado activo entra aquí; repetirlo
+#              ya inactivo vuelve a `off` (rearma la guardia de inmediato).
+#
+# Disparadores automáticos (auto, cada 60 s):
+#   temperatura: max(thermal_zone) >= RF_PERF_TEMP_ON (90 °C), inmediato — gana
+#              incluso sobre off-manual (protección de hardware)
+#   CPU:       uso medio >= RF_PERF_CPU_ON (90 %) durante RF_PERF_SAMPLE_SECS (5 s),
+#              requiere RF_PERF_HITS_ON (2) chequeos seguidos — evita que un pico
+#              de compilación encienda el modo por accidente
+#   GPU:       busy >= RF_PERF_GPU_ON (85 %) medido por residencia fuera de rc6
+#              (i915), mismo debounce de hits
+# Suelta cuando TODO baja de: temp <= RF_PERF_TEMP_OFF (75), cpu <=
+# RF_PERF_CPU_OFF (70), gpu <= RF_PERF_GPU_OFF (60).
 set -euo pipefail
 
 CONFIG_DIR="${RF_PERF_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/niri}"
 STATE_DIR="${RF_PERF_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/rf-perf-mode}"
 STATE_FILE="$STATE_DIR/state"
+HITS_FILE="$STATE_DIR/hits"
 ORIG_DIR="$STATE_DIR/orig"
 PROFILE_FILE="$STATE_DIR/power-profile"
 THERMAL_ROOT="${RF_PERF_THERMAL_ROOT:-/sys/class/thermal}"
 TEMP_ON="${RF_PERF_TEMP_ON:-90}"
 TEMP_OFF="${RF_PERF_TEMP_OFF:-75}"
+CPU_ON="${RF_PERF_CPU_ON:-90}"
+CPU_OFF="${RF_PERF_CPU_OFF:-70}"
+GPU_ON="${RF_PERF_GPU_ON:-85}"
+GPU_OFF="${RF_PERF_GPU_OFF:-60}"
+HITS_ON="${RF_PERF_HITS_ON:-2}"
+SAMPLE_SECS="${RF_PERF_SAMPLE_SECS:-5}"
 
 NIRI_BIN="${RF_PERF_NIRI:-niri}"
 PPCTL_BIN="${RF_PERF_PPCTL:-powerprofilesctl}"
 SYSTEMCTL_BIN="${RF_PERF_SYSTEMCTL:-systemctl}"
 NOTIFY_BIN="${RF_PERF_NOTIFY:-notify-send}"
+
+# i915: la residencia en rc6 es el idle de la GPU; busy = 100 - rc6%.
+RC6_FILE="${RF_PERF_GPU_RC6:-}"
+if [[ -z "$RC6_FILE" ]]; then
+  for _rc6 in /sys/class/drm/card*/gt/gt0/rc6_residency_ms; do
+    [[ -r "$_rc6" ]] && RC6_FILE="$_rc6" && break
+  done
+fi
 
 ANIM_OFF='// rf-perf-mode: compositor animations off
 animations {
@@ -152,6 +184,57 @@ max_temp() {
   echo $((max / 1000))
 }
 
+read_hits() {
+  cat "$HITS_FILE" 2> /dev/null || echo 0
+}
+
+set_hits() {
+  mkdir -p "$STATE_DIR"
+  printf '%s\n' "$1" > "$HITS_FILE"
+}
+
+# cpu_jiffies: imprime "busy total" en jiffies de /proc/stat.
+cpu_jiffies() {
+  local _ u n s i io irq sirq st rest
+  read -r _ u n s i io irq sirq st rest < /proc/stat
+  echo "$((u + n + s + io + irq + sirq + st)) $((u + n + s + i + io + irq + sirq + st))"
+}
+
+# sample_busy: una sola ventana de SAMPLE_SECS que llena CPU_BUSY y GPU_BUSY.
+# RF_PERF_CPU_BUSY / RF_PERF_GPU_BUSY inyectan valores fijos (tests/debug).
+sample_busy() {
+  local b1 t1 r1 b2 t2 r2 dt db dr span
+  CPU_BUSY="${RF_PERF_CPU_BUSY:--1}"
+  GPU_BUSY="${RF_PERF_GPU_BUSY:--1}"
+  if ((CPU_BUSY >= 0 || GPU_BUSY >= 0)); then
+    ((CPU_BUSY < 0)) && CPU_BUSY=0
+    ((GPU_BUSY < 0)) && GPU_BUSY=0
+    return 0
+  fi
+  read -r b1 t1 <<< "$(cpu_jiffies)"
+  r1=0
+  [[ -n "$RC6_FILE" ]] && r1="$(cat "$RC6_FILE" 2> /dev/null || echo 0)"
+  sleep "$SAMPLE_SECS"
+  read -r b2 t2 <<< "$(cpu_jiffies)"
+  r2=0
+  [[ -n "$RC6_FILE" ]] && r2="$(cat "$RC6_FILE" 2> /dev/null || echo 0)"
+
+  dt=$((t2 - t1))
+  db=$((b2 - b1))
+  CPU_BUSY=0
+  ((dt > 0)) && CPU_BUSY=$((db * 100 / dt))
+
+  GPU_BUSY=0
+  dr=$((r2 - r1))
+  span=$((SAMPLE_SECS * 1000))
+  if ((dr > 0 && span > 0)); then
+    GPU_BUSY=$((100 - dr * 100 / span))
+    ((GPU_BUSY < 0)) && GPU_BUSY=0
+    ((GPU_BUSY > 100)) && GPU_BUSY=100
+  fi
+  return 0
+}
+
 cmd_on() {
   local origin="${1:-manual}"
   apply_perf_kdl
@@ -161,29 +244,65 @@ cmd_on() {
 }
 
 cmd_off() {
+  local origin="${1:-manual}"
   restore_kdl
   restore_power
   reload_niri
-  set_state "off"
+  if [[ "$origin" == auto ]]; then
+    set_state "off"
+  elif [[ "$(state)" == on-* ]]; then
+    # off-manual: override del usuario; la guardia se rearma al bajar la carga.
+    set_state "off-manual"
+  else
+    # Ya inactivo: vuelve a off — cancela un override y rearma la guardia.
+    set_state "off"
+  fi
 }
 
 cmd_auto() {
-  local t s
+  local t s hits
   t="$(max_temp)"
   s="$(state)"
+  sample_busy
   if ((t >= TEMP_ON)); then
-    if [[ "$s" == off ]]; then
+    # Temperatura: protección de hardware, inmediata incluso sobre off-manual.
+    case "$s" in
+      off | off-manual)
+        cmd_on auto
+        notify "Modo Trabajo" "Activado por temperatura (${t} °C ≥ ${TEMP_ON} °C)"
+        ;;
+      on-*)
+        # Auto-cura: si un apply revirtió los kdl, se reaplican.
+        apply_perf_kdl
+        set_power_saver
+        reload_niri
+        ;;
+    esac
+  elif ((CPU_BUSY >= CPU_ON || GPU_BUSY >= GPU_ON)); then
+    hits=$(($(read_hits) + 1))
+    set_hits "$hits"
+    if [[ "$s" == off ]] && ((hits >= HITS_ON)); then
       cmd_on auto
-      notify "Modo Rendimiento" "Activado automáticamente (${t} °C ≥ ${TEMP_ON} °C)"
+      notify "Modo Trabajo" "Activado por carga (CPU ${CPU_BUSY}% · GPU ${GPU_BUSY}%)"
     elif [[ "$s" == on-* ]]; then
-      # Auto-cura: si un apply revirtió los kdl, se reaplican.
       apply_perf_kdl
       set_power_saver
       reload_niri
     fi
-  elif ((t <= TEMP_OFF)) && [[ "$s" == on-auto ]]; then
-    cmd_off
-    notify "Modo Rendimiento" "Desactivado: ${t} °C ≤ ${TEMP_OFF} °C"
+    # off-manual se respeta: animaciones prendidas mientras dure la carga.
+  else
+    set_hits 0
+    if ((t <= TEMP_OFF && CPU_BUSY <= CPU_OFF && GPU_BUSY <= GPU_OFF)); then
+      case "$s" in
+        on-auto)
+          cmd_off auto
+          notify "Modo Trabajo" "Desactivado (CPU ${CPU_BUSY}% · GPU ${GPU_BUSY}% · ${t} °C)"
+          ;;
+        off-manual)
+          set_state off
+          ;;
+      esac
+    fi
   fi
 }
 
@@ -198,8 +317,11 @@ cmd_guard() {
 }
 
 cmd_status() {
+  sample_busy
   printf 'estado: %s\n' "$(state)"
   printf 'temperatura: %s °C (on ≥ %s, off ≤ %s)\n' "$(max_temp)" "$TEMP_ON" "$TEMP_OFF"
+  printf 'cpu: %s %% (on ≥ %s × %s chequeos, off ≤ %s)\n' "$CPU_BUSY" "$CPU_ON" "$HITS_ON" "$CPU_OFF"
+  printf 'gpu: %s %% (on ≥ %s × %s chequeos, off ≤ %s)\n' "$GPU_BUSY" "$GPU_ON" "$HITS_ON" "$GPU_OFF"
   if command -v "$PPCTL_BIN" > /dev/null 2>&1; then
     printf 'perfil de energía: %s\n' "$("$PPCTL_BIN" get 2> /dev/null || echo '?')"
   fi
@@ -208,19 +330,19 @@ cmd_status() {
 case "${1:-status}" in
   on)
     cmd_on manual
-    notify "Modo Rendimiento" "Activado: animaciones, blur y transparencias off"
+    notify "Modo Trabajo" "Activado: animaciones, blur y transparencias off"
     ;;
   off)
     cmd_off
-    notify "Modo Rendimiento" "Desactivado: efectos restaurados"
+    notify "Modo Trabajo" "Desactivado: efectos restaurados"
     ;;
   toggle)
     if [[ "$(state)" == on-* ]]; then
       cmd_off
-      notify "Modo Rendimiento" "Desactivado: efectos restaurados"
+      notify "Modo Trabajo" "Desactivado: efectos restaurados"
     else
       cmd_on manual
-      notify "Modo Rendimiento" "Activado: animaciones, blur y transparencias off"
+      notify "Modo Trabajo" "Activado: animaciones, blur y transparencias off"
     fi
     ;;
   status) cmd_status ;;
