@@ -229,6 +229,11 @@ env \
   HAKU_SESSION_SYNC_SKIP_SYSTEM_SKILLS="true" \
   HAKU_SESSION_SYNC_GRAPHICAL="false" \
   HAKU_SESSION_SYNC_USER_SYSTEMD="false" \
+  SPLAYER_DESKTOP_SRC="$WORK/no-splayer.desktop" \
+  RF_HICOLOR_DESKTOP_DIRS="$WORK/no-hicolor-apps" \
+  RF_HICOLOR_SEARCH_ROOTS="$WORK/no-hicolor-icons" \
+  VSCODE_CONFIG_SHARE_DIR="$WORK/no-vscode-share" \
+  SPOTIFY_DIR="$WORK/no-spotify" \
   KAKU_BOARD_STORE="$NON_OWNER_STORE" \
   RF_KAKU_BOARD_STORE="$NON_OWNER_STORE" \
   "$HAKU_BIN" session-sync --user niri-classic --home "$SB_NIRI/home" > /dev/null
@@ -346,6 +351,145 @@ check "20-agents: cursor retiró statusLine legado y dejó attribution en false"
   jq -e '(has("statusLine") | not) and .attribution.attributeCommitsToAgent == false' "$SB_AGENTS/home/.cursor/cli-config.json" > /dev/null
 check "20-agents: skill cf-cli enlazada en ~/.agents/skills" \
   [ -L "$SB_AGENTS/home/.agents/skills/cf-cli" ]
+
+# 7. 30-apps: 0 run_* hooks left in 30-apps (and across ALL dotfiles/packs/) +
+#    2-pass strict idempotency across all 9 semantic 30-apps modules
+check "dotfiles/packs/30-apps tiene 0 archivos run_*" \
+  [ -z "$(find "$REPO_ROOT/dotfiles/packs/30-apps" -name 'run_*' -print -quit)" ]
+check "dotfiles/packs completo tiene 0 archivos run_*" \
+  [ -z "$(find "$REPO_ROOT/dotfiles/packs" -name 'run_*' -print -quit)" ]
+
+for mod_name in \
+  30-apps/splayer-desktop \
+  30-apps/zen-containers \
+  30-apps/zen-webapp-shortcuts \
+  30-apps/browser-launchers \
+  30-apps/hicolor-icons \
+  30-apps/kde-service-cache \
+  30-apps/pipewire-graphical-only \
+  30-apps/vscode-seed \
+  30-apps/spicetify-theme; do
+  check "niri lista $mod_name" grep -Fxq "$mod_name" <<< "$niri_list"
+done
+
+SB_APPS="$WORK/sb-apps"
+mkdir -p \
+  "$SB_APPS/bin" \
+  "$SB_APPS/state" \
+  "$SB_APPS/home/.config/zen/demo.Default" \
+  "$SB_APPS/home/.config/systemd/user/default.target.wants" \
+  "$SB_APPS/home/.config/spicetify" \
+  "$SB_APPS/vscode-share" \
+  "$SB_APPS/spotify/Apps"
+: > "$SB_APPS/calls.log"
+
+cat > "$SB_APPS/splayer-src.desktop" << 'EOF'
+[Desktop Entry]
+Name=SPlayer-Next
+Exec=/usr/local/bin/splayer-next %U
+Icon=splayer-next
+EOF
+printf '%s\n' '{"version":4,"lastUserContextId":0,"identities":[]}' > "$SB_APPS/home/.config/zen/demo.Default/containers.json"
+ln -s /dev/null "$SB_APPS/home/.config/systemd/user/default.target.wants/pipewire.service"
+printf '{"editor.fontSize":14}\n' > "$SB_APPS/vscode-share/settings.json"
+printf '[{"key":"ctrl+k"}]\n' > "$SB_APPS/vscode-share/keybindings.json"
+printf '<Menu></Menu>\n' > "$SB_APPS/arch-applications.menu"
+
+cat > "$SB_APPS/home/.config/spicetify/config-xpui.ini" << EOF
+[Setting]
+spotify_path = $SB_APPS/spotify
+prefs_path = $SB_APPS/home/.config/spotify/prefs
+[Patch]
+EOF
+: > "$SB_APPS/spotify/Apps/xpui.spa"
+cat > "$SB_APPS/spotify/spotify" << 'EOF'
+#!/usr/bin/env bash
+echo "Spotify version 1.3.8.620.gdeadbeef, Copyright (c) 2026, Spotify Ltd"
+EOF
+chmod +x "$SB_APPS/spotify/spotify"
+
+cat > "$SB_APPS/bin/seed-vscode-config" << 'EOF'
+#!/usr/bin/env bash
+printf 'seed-vscode-config %s\n' "$*" >> "${FAKE_APPS_LOG:?}"
+if [[ ${1:-} == "--dry-run" ]]; then
+  exit 0
+fi
+mkdir -p "${VSCODE_CONFIG_USER_DIR:?}" "${VSCODE_CONFIG_STATE_DIR:?}"
+cp "${VSCODE_CONFIG_SHARE_DIR:?}/settings.json" "$VSCODE_CONFIG_USER_DIR/settings.json"
+cp "${VSCODE_CONFIG_SHARE_DIR:?}/keybindings.json" "$VSCODE_CONFIG_USER_DIR/keybindings.json"
+date -Is > "${VSCODE_CONFIG_MARKER:?}"
+EOF
+cat > "$SB_APPS/bin/kbuildsycoca6" << 'EOF'
+#!/usr/bin/env bash
+printf 'kbuildsycoca6 %s\n' "$*" >> "${FAKE_APPS_LOG:?}"
+exit 0
+EOF
+cat > "$SB_APPS/bin/spicetify" << 'EOF'
+#!/usr/bin/env bash
+printf 'spicetify %s\n' "$*" >> "${FAKE_APPS_LOG:?}"
+rm -f "${SPOTIFY_DIR:?}/Apps"/*.spa
+mkdir -p "$SPOTIFY_DIR/Apps/xpui"
+printf '\n[Backup]\nversion = 1.3.8.620.gdeadbeef\nwith = 2.46.7\n' >> "$HOME/.config/spicetify/config-xpui.ini"
+EOF
+cat > "$SB_APPS/bin/systemctl" << 'EOF'
+#!/usr/bin/env bash
+if [[ ${1:-} == "--user" && ${2:-} == "is-active" ]]; then
+  exit 3
+fi
+printf 'systemctl %s\n' "$*" >> "${FAKE_APPS_LOG:?}"
+exit 0
+EOF
+chmod +x "$SB_APPS/bin/seed-vscode-config" "$SB_APPS/bin/kbuildsycoca6" "$SB_APPS/bin/spicetify" "$SB_APPS/bin/systemctl"
+
+run_apps_sync() {
+  env \
+    PATH="$SB_APPS/bin:$PATH" \
+    FAKE_APPS_LOG="$SB_APPS/calls.log" \
+    XDG_CONFIG_HOME="$SB_APPS/home/.config" \
+    XDG_DATA_HOME="$SB_APPS/home/.local/share" \
+    XDG_STATE_HOME="$SB_APPS/home/.local/state" \
+    XDG_CACHE_HOME="$SB_APPS/home/.cache" \
+    HAKU_SESSION_SYNC_STATE_DIR="$SB_APPS/state" \
+    HAKU_SESSION_SYNC_GRAPHICAL="true" \
+    HAKU_SESSION_SYNC_USER_SYSTEMD="true" \
+    SPLAYER_DESKTOP_SRC="$SB_APPS/splayer-src.desktop" \
+    SPLAYER_DESKTOP_DEST="$SB_APPS/home/.local/share/applications/top.imsyy.splayer_next.desktop" \
+    RF_HICOLOR_DESKTOP_DIRS="$SB_APPS/empty-desktop-dir" \
+    RF_HICOLOR_SEARCH_ROOTS="$SB_APPS/empty-icons-dir" \
+    RF_HICOLOR_SKIP_RELOAD="1" \
+    KDE_CACHE_BIN="$SB_APPS/bin/kbuildsycoca6" \
+    KDE_ARCH_MENU="$SB_APPS/arch-applications.menu" \
+    BROWSER_LAUNCHERS_SYSTEMCTL="$SB_APPS/bin/systemctl" \
+    VSCODE_SEED_BIN="$SB_APPS/bin/seed-vscode-config" \
+    VSCODE_CONFIG_SHARE_DIR="$SB_APPS/vscode-share" \
+    SPOTIFY_DIR="$SB_APPS/spotify" \
+    "$HAKU_BIN" session-sync --user niri-classic --home "$SB_APPS/home" --only 30-apps "$@"
+}
+
+rc=0
+run_apps_sync --check > /dev/null 2>&1 || rc=$?
+check "30-apps: --check antes de sync devuelve exit 1" [ "$rc" -eq 1 ]
+
+check "30-apps: primera corrida sync sale 0" run_apps_sync > /dev/null
+check "30-apps: retiró pipewire.service de default.target.wants" \
+  [ ! -e "$SB_APPS/home/.config/systemd/user/default.target.wants/pipewire.service" ]
+check "30-apps: creó 7 lanzadores Zen + override splayer" \
+  [ -f "$SB_APPS/home/.local/share/applications/whatsapp-theprimeagen.desktop" ]
+check "30-apps: --check tras primera corrida devuelve exit 0" run_apps_sync --check > /dev/null
+
+: > "$SB_APPS/calls.log"
+inode_zen="$(stat -c %i "$SB_APPS/home/.config/zen/demo.Default/containers.json")"
+inode_wa="$(stat -c %i "$SB_APPS/home/.local/share/applications/whatsapp-theprimeagen.desktop")"
+inode_sp="$(stat -c %i "$SB_APPS/home/.local/share/applications/top.imsyy.splayer_next.desktop")"
+
+apps_pass2_clean() {
+  [[ ! -s "$SB_APPS/calls.log" ]] &&
+    [[ $inode_zen == "$(stat -c %i "$SB_APPS/home/.config/zen/demo.Default/containers.json")" ]] &&
+    [[ $inode_wa == "$(stat -c %i "$SB_APPS/home/.local/share/applications/whatsapp-theprimeagen.desktop")" ]] &&
+    [[ $inode_sp == "$(stat -c %i "$SB_APPS/home/.local/share/applications/top.imsyy.splayer_next.desktop")" ]]
+}
+check "30-apps: segunda corrida sync sale 0" run_apps_sync > /dev/null
+check "30-apps: segunda corrida hace 0 invocaciones externas y preserva inodes" apps_pass2_clean
 
 printf '\n%d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
 [ "$FAIL_COUNT" -eq 0 ]
