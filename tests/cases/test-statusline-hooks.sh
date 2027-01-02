@@ -10,9 +10,10 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PACK="$REPO_ROOT/dotfiles/packs/20-agents"
-AGY_HOOK="$PACK/run_after_configure-agy-statusline.sh.tmpl"
-CURSOR_HOOK="$PACK/run_after_configure-cursor-statusline.sh.tmpl"
-GROK_HOOK="$PACK/run_after_configure-grok-statusline.sh.tmpl"
+MOD_DIR="$REPO_ROOT/session-sync/modules/20-agents"
+AGY_HOOK="$MOD_DIR/agy-statusline.sh"
+CURSOR_HOOK="$MOD_DIR/cursor-statusline.sh"
+GROK_HOOK="$MOD_DIR/grok-statusline.sh"
 
 PASS_COUNT=0
 FAIL_COUNT=0
@@ -29,7 +30,7 @@ check() {
   if "$@" > /dev/null; then pass "$d"; else fail "$d"; fi
 }
 
-for tool in chezmoi jq; do
+for tool in jq python3; do
   command -v "$tool" > /dev/null || {
     echo "falta $tool" >&2; exit 1
   }
@@ -44,28 +45,35 @@ fresh_home() {
   printf '%s' "$WORK/$1"
 }
 render_hook() {
-  local tmpl="$1" h="$2" out="$3" disposable="${4:-false}"
-  HOME="$h" chezmoi execute-template --source="$PACK" \
-    --override-data "{\"chezmoi\":{\"homeDir\":\"$h\",\"sourceDir\":\"$PACK\"},\"user\":{\"name\":\"niri\",\"disposable\":$disposable}}" \
-    < "$tmpl" > "$out"
+  local mod="$1" h="$2" out="$3" disposable="${4:-false}"
+  cat > "$out" << EOF
+#!/usr/bin/env bash
+export HOME="$h"
+export SS_HOME="$h"
+export SS_USER="niri"
+export SS_DISPOSABLE="$disposable"
+export SS_PACK_DIR="$PACK"
+exec bash "$mod" "\${1:-sync}"
+EOF
+  chmod +x "$out"
 }
 
 # --- Checks estáticos ---------------------------------------------------------
-check "agy hook existe y es ejecutable" [ -x "$AGY_HOOK" ]
-check "agy hook no es run_onchange" [ -z "$(basename "$AGY_HOOK" | grep -F onchange || true)" ]
-check "agy hook sin rutas /home/ hardcodeadas" [ -z "$(grep -F '/home/' "$AGY_HOOK" || true)" ]
-check "agy hook antiguo run_onchange eliminado" [ ! -e "$PACK/run_onchange_after_configure-agy-statusline.sh.tmpl" ]
+check "agy módulo existe y es ejecutable" [ -x "$AGY_HOOK" ]
+check "agy módulo no es run_onchange" [ -z "$(basename "$AGY_HOOK" | grep -F onchange || true)" ]
+check "agy módulo sin rutas /home/ hardcodeadas" [ -z "$(grep -F '/home/' "$AGY_HOOK" || true)" ]
+check "agy hook antiguo en dotfiles/packs/20-agents eliminado" [ ! -e "$PACK/run_after_configure-agy-statusline.sh.tmpl" ]
 
-check "cursor hook existe y es ejecutable" [ -x "$CURSOR_HOOK" ]
-check "cursor hook no es run_onchange" [ -z "$(basename "$CURSOR_HOOK" | grep -F onchange || true)" ]
-check "cursor hook sin rutas /home/ hardcodeadas" [ -z "$(grep -F '/home/' "$CURSOR_HOOK" || true)" ]
-check "cursor hook antiguo run_onchange eliminado" [ ! -e "$PACK/run_onchange_after_configure-cursor-statusline.sh.tmpl" ]
-check "cursor hook retira el statusline" grep -F -q 'del(.statusLine)' "$CURSOR_HOOK"
+check "cursor módulo existe y es ejecutable" [ -x "$CURSOR_HOOK" ]
+check "cursor módulo no es run_onchange" [ -z "$(basename "$CURSOR_HOOK" | grep -F onchange || true)" ]
+check "cursor módulo sin rutas /home/ hardcodeadas" [ -z "$(grep -F '/home/' "$CURSOR_HOOK" || true)" ]
+check "cursor hook antiguo en dotfiles/packs/20-agents eliminado" [ ! -e "$PACK/run_after_configure-cursor-statusline.sh.tmpl" ]
+check "cursor módulo retira el statusline" grep -F -q 'del(.statusLine)' "$CURSOR_HOOK"
 
-check "grok hook existe y es ejecutable" [ -x "$GROK_HOOK" ]
-check "grok hook no es run_onchange" [ -z "$(basename "$GROK_HOOK" | grep -F onchange || true)" ]
-check "grok hook sin rutas /home/ hardcodeadas" [ -z "$(grep -F '/home/' "$GROK_HOOK" || true)" ]
-check "grok hook omite usuarios disposable" grep -F -q 'if .user.disposable' "$GROK_HOOK"
+check "grok módulo existe y es ejecutable" [ -x "$GROK_HOOK" ]
+check "grok módulo no es run_onchange" [ -z "$(basename "$GROK_HOOK" | grep -F onchange || true)" ]
+check "grok módulo sin rutas /home/ hardcodeadas" [ -z "$(grep -F '/home/' "$GROK_HOOK" || true)" ]
+check "grok módulo omite usuarios disposable" grep -F -q 'is_disposable == "true"' "$GROK_HOOK"
 check "el script de cursor-agent ya no está en la fuente" [ ! -e "$PACK/dot_config/cursor/executable_statusline.sh" ]
 check "el script de grok está en la fuente" [ -x "$PACK/dot_grok/executable_statusline.sh" ]
 
