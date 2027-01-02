@@ -1,5 +1,5 @@
 [Unit]
-Description=Guardia térmica: activa rf-perf-mode si el CPU supera el umbral
+Description=Guardia de Modo Trabajo: activa rf-perf-mode si CPU/GPU/temperatura supera el umbral
 
 [Service]
 Type=oneshot

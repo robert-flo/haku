@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# rf-perf-mode: toggle de animaciones/blur, perfil de energía y guardia térmica.
+# rf-perf-mode: toggle de animaciones/blur, perfil de energía y guardia
+# automática (temperatura, CPU y GPU con debounce e histéresis).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -79,7 +80,14 @@ run_mode() {
     RF_PERF_CONFIG_DIR="$WORK/cfg/niri" \
     RF_PERF_STATE_DIR="$WORK/state/perf" \
     RF_PERF_THERMAL_ROOT="$WORK/thermal" \
+    RF_PERF_CPU_BUSY="${RF_PERF_CPU_BUSY:-0}" \
+    RF_PERF_GPU_BUSY="${RF_PERF_GPU_BUSY:-0}" \
     bash "$SCRIPT" "$@"
+}
+
+reset_state() {
+  printf '%s\n' "$1" > "$WORK/state/perf/state"
+  rm -f "$WORK/state/perf/hits"
 }
 
 set_temp() { echo "$(($1 * 1000))" > "$WORK/thermal/thermal_zone0/temp"; }
@@ -114,13 +122,15 @@ check "off restaura animations.kdl" grep -q 'duration-ms 150' "$WORK/cfg/niri/an
 check "off restaura effects.kdl" grep -q 'opacity 0.9' "$WORK/cfg/niri/clavis/effects.kdl"
 check "off restaura el blur de terminales" grep -q 'blur true' "$WORK/cfg/niri/terminals-blur.kdl"
 check "off restaura el perfil de energía" grep -qx 'performance' "$WORK/state/ppd-profile"
-check "off marca estado off" grep -qx 'off' "$WORK/state/perf/state"
+check "off marca estado off-manual (override)" grep -qx 'off-manual' "$WORK/state/perf/state"
 
 # --- toggle ------------------------------------------------------------------
 run_mode toggle
 check "toggle enciende" grep -qx 'on-manual' "$WORK/state/perf/state"
 run_mode toggle
-check "toggle apaga" grep -qx 'off' "$WORK/state/perf/state"
+check "toggle apaga a off-manual (override)" grep -qx 'off-manual' "$WORK/state/perf/state"
+run_mode off
+check "off desde off-manual rearma la guardia" grep -qx 'off' "$WORK/state/perf/state"
 
 # --- auto: alta temperatura enciende -----------------------------------------
 set_temp 95
@@ -140,6 +150,38 @@ check "auto a 50C apaga un on-auto" grep -qx 'off' "$WORK/state/perf/state"
 set_temp 80
 run_mode auto
 check "auto a 80C zona muerta queda off" grep -qx 'off' "$WORK/state/perf/state"
+# auto: la temperatura gana incluso sobre un off-manual (protección de hardware)
+reset_state off-manual
+set_temp 95
+run_mode auto
+check "auto a 95C gana sobre off-manual" grep -qx 'on-auto' "$WORK/state/perf/state"
+set_temp 50
+
+# --- auto: carga CPU/GPU enciende con debounce -------------------------------
+reset_state off
+RF_PERF_CPU_BUSY=95 run_mode auto
+check "cpu 95% primer chequeo queda off" grep -qx 'off' "$WORK/state/perf/state"
+RF_PERF_CPU_BUSY=95 run_mode auto
+check "cpu 95% segundo chequeo activa on-auto" grep -qx 'on-auto' "$WORK/state/perf/state"
+RF_PERF_CPU_BUSY=95 run_mode auto
+check "cpu 95% sostenido mantiene on-auto" grep -qx 'on-auto' "$WORK/state/perf/state"
+
+reset_state off
+RF_PERF_GPU_BUSY=95 run_mode auto
+RF_PERF_GPU_BUSY=95 run_mode auto
+check "gpu 95% tras 2 chequeos activa on-auto" grep -qx 'on-auto' "$WORK/state/perf/state"
+
+# auto: carga baja suelta solo on-auto (histéresis)
+RF_PERF_CPU_BUSY=10 RF_PERF_GPU_BUSY=10 run_mode auto
+check "carga baja apaga un on-auto" grep -qx 'off' "$WORK/state/perf/state"
+
+# --- auto: off-manual resiste carga y se rearma al bajar ----------------------
+reset_state off-manual
+RF_PERF_CPU_BUSY=95 run_mode auto
+RF_PERF_CPU_BUSY=95 run_mode auto
+check "off-manual resiste cpu 95% sostenida" grep -qx 'off-manual' "$WORK/state/perf/state"
+RF_PERF_CPU_BUSY=10 run_mode auto
+check "off-manual se rearma a off al bajar la carga" grep -qx 'off' "$WORK/state/perf/state"
 
 # --- auto: auto-cura tras revert de apply ------------------------------------
 set_temp 95
