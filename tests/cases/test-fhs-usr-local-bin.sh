@@ -39,3 +39,9 @@ if grep -REn '/usr/local/bin/(niri|key|clavis-fish-theme|nyxuri)' "$HAKU_ROOT/ru
   fail "runtime/ contains /usr/local/bin/ install path for desktop flavors"
 fi
 pass "runtime/ contains no /usr/local/bin/ paths for desktop flavors"
+
+# Static guard: dotfiles/ must not reference retired /opt/src/ desktop flavor clones
+if grep -REn '/opt/src/(niri-edge|key-cli|clavis-fish-theme|nyxuri)' "$HAKU_ROOT/dotfiles/" > /dev/null 2>&1; then
+  fail "dotfiles/ contains retired /opt/src/ path for desktop flavors"
+fi
+pass "dotfiles/ contains no /opt/src/ paths for desktop flavors"
