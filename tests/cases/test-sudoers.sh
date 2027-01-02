@@ -159,23 +159,15 @@ workstation:
   sudoers_dir: /etc/sudoers.d
 EOF
 base_users_dir="$(< "$SANDBOX/base-users.dir")"
-entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/00-auth/run_before_01-sudoers.sh.tmpl"
+entry="$HAKU_ROOT/runtime/scripts/sudoers.sh"
 
 rm -f -- "$calls"
 capture env PATH="$stub_dir:$PATH" STUB_CALLS="$calls" STUB_SUDO_CALLS="$sudo_calls" STUB_CHECK_STATUS=0 \
   WORKSTATION_CONVERGE_BIN="$stub_dir/workstation-converge" HAKU_DATA_DIR="$base_users_dir" \
-  CHEZMOI_SOURCE_DIR="$HAKU_ROOT/dotfiles" bash "$entry" < /dev/null
-assert_status "the chezmoi entry runs without a terminal or a role" 0
-assert_has "the chezmoi entry passes the invoking user and the base users" "$(< "$calls")" \
+  bash "$entry" < /dev/null
+assert_status "the sudoers script entry runs without a terminal or a role" 0
+assert_has "the sudoers script entry passes the invoking user and the base users" "$(< "$calls")" \
   "--users $(id -un) base-one base-two"
-
-capture env -u CHEZMOI_SOURCE_DIR bash "$entry" < /dev/null
-assert_status "the chezmoi entry outside chezmoi exits 1" 1
-assert_stderr_has "the chezmoi entry asks for chezmoi apply" "run this entry through chezmoi apply"
-
-rendered="$(chezmoi --source "$HAKU_ROOT" --config "$SANDBOX/no-chezmoi.toml" execute-template < "$entry")"
-settings_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/workstation.yaml")"
-assert_has "the rendered entry carries the hash of workstation.yaml" "$rendered" "workstation.yaml hash: ${settings_hash%% *}"
 
 if [[ -n ${WORKSTATION_CONVERGE_SOURCE_BIN:-} ]]; then
   mkdir -- "$SANDBOX/real-sudoers.d"

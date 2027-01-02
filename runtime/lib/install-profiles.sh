@@ -15,7 +15,7 @@ install_profile_seed() (
   stage="$(mktemp -d)"
   trap 'rm -rf -- "$stage"' EXIT
   mkdir -m 0700 "$stage/home"
-  HOME="$stage/home" HAKU_PACKS_STATE_DIR="$stage/state" HAKU_PACKS_EXCLUDE_SCRIPTS=true packs_apply_user "$user"
+  HOME="$stage/home" HAKU_PACKS_STATE_DIR="$stage/state" packs_apply_user "$user"
   tar --sort=name --mtime=@0 --owner=0 --group=0 --format=gnu -cf "$stage/home.tar" -C "$stage/home" .
   if [[ ! -L $archive && -f $archive && $(stat -c '%u:%g:%a' -- "$archive") == "0:0:644" ]] &&
     cmp -s -- "$stage/home.tar" "$archive"; then
@@ -38,22 +38,10 @@ install_profile_is_disposable() {
     <<< "$HAKU_CONFIG" > /dev/null
 }
 
-install_graphical_runtime() {
-  local user="$1" uid="$2" session="" type="" runtime="/run/user/$2"
-
-  [[ -S $runtime/bus && $(stat -c %u -- "$runtime/bus") == "$uid" ]] || return 1
-  session="$(loginctl show-user "$user" --property=Display --value 2> /dev/null)" || return 1
-  [[ -n $session ]] || return 1
-  type="$(loginctl show-session "$session" --property=Type --value 2> /dev/null)" || return 1
-  [[ $type == "wayland" || $type == "x11" ]] || return 1
-  [[ $(loginctl show-session "$session" --property=Active --value 2> /dev/null) == "yes" ]] || return 1
-  printf '%s\n' "$runtime"
-}
-
 install_packs_as_user() {
-  local user="$1" uid="$2" home="$3" runtime="$4" exclude="$5"
+  local user="$1" uid="$2" home="$3"
   local packs_root="" user_config="" pack=""
-  local -a active_packs=() session_env=() identity=()
+  local -a active_packs=() identity=()
 
   packs_require_declared_dirs "$user"
   mapfile -t active_packs < <(packs_list_for_user "$user")
@@ -68,23 +56,19 @@ install_packs_as_user() {
     .profiles as $p | $p.users[$user] as $u | $p.recipes[$u.recipe] as $r
     | {profiles: {users: {($user): $u}, recipes: {($u.recipe): $r}, shells: {($r.shell): $p.shells[$r.shell]}}}
   ' <<< "$HAKU_CONFIG")"
-  if [[ -n $runtime ]]; then
-    session_env=(XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus")
-  fi
   if ((EUID == 0)); then
     identity=(setpriv --reuid "$uid" --regid "$(id -g "$user")" --init-groups)
   else
     identity=(sudo -n -u "$user" -H --)
   fi
 
-  # Stream only the user's sources: disposable accounts cannot read /z.
+  # Stream only the user's declarative pack sources: disposable accounts cannot read /z.
   tar -cf - -C "$HAKU_ROOT" runtime/lib/log.sh runtime/lib/packs.sh \
     -C "$packs_root" "${active_packs[@]}" | (
       cd /
       # shellcheck disable=SC2016 # executed by Bash after changing identity
       "${identity[@]}" env -i PATH=/usr/bin:/bin HOME="$home" USER="$user" LOGNAME="$user" \
-        HAKU_CONFIG="$user_config" HAKU_PACKS_EXCLUDE_SCRIPTS="$exclude" \
-        CHEZMOI_BIN="$CHEZMOI_BIN" "${session_env[@]}" bash -c '
+        HAKU_CONFIG="$user_config" CHEZMOI_BIN="$CHEZMOI_BIN" bash -c '
         set -Eeuo pipefail
         cd -- "$HOME"
         HAKU_ROOT="$(mktemp -d /tmp/haku-packs.XXXXXXXXXX)"
@@ -100,7 +84,7 @@ install_packs_as_user() {
 }
 
 install_user_profile() (
-  local user="$1" account="" uid="" home="" runtime="" exclude="${HAKU_PACKS_EXCLUDE_SCRIPTS:-false}"
+  local user="$1" account="" uid="" home=""
   local packs="" seed=""
 
   if [[ $user == "alexsh" ]]; then
@@ -125,24 +109,15 @@ install_user_profile() (
   if seed="$(install_profile_seed_path "$user")" && install_profile_is_disposable "$user"; then
     install_profile_seed "$user" "$seed"
   fi
-
-  if ! runtime="$(install_graphical_runtime "$user" "$uid")"; then
-    if [[ $user == "guest" || $user == "sandbox" ]]; then
-      log_info "Semilla lista para la próxima sesión amnésica de ${user}."
-      return 0
-    fi
-    log_info "Sin sesión gráfica para ${user}; se omiten hooks de packs."
-    exclude=true
+  if [[ $user == "guest" || $user == "sandbox" ]]; then
+    log_info "Semilla lista para la próxima sesión amnésica de ${user}."
+    return 0
   fi
+
   if [[ $user == "$INVOKING_USER" && $uid == "$EUID" ]]; then
-    if [[ -n $runtime ]]; then
-      export XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus"
-    else
-      unset XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS DISPLAY WAYLAND_DISPLAY
-    fi
-    HOME="$home" HAKU_PACKS_EXCLUDE_SCRIPTS="$exclude" packs_apply_user "$user"
+    HOME="$home" packs_apply_user "$user"
   else
-    install_packs_as_user "$user" "$uid" "$home" "$runtime" "$exclude"
+    install_packs_as_user "$user" "$uid" "$home"
   fi
 )
 

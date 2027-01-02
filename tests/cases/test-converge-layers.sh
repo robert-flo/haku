@@ -129,12 +129,3 @@ CONVERGE_LAYER_03=true
 converge_layer_03
 EOF
 assert_status "layer 03 failing check aborts with exit 6" 6
-
-# 5. Chezmoi entry renders converge.yaml hash and guards CHEZMOI_SOURCE_DIR
-entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/02-stack/run_after_02-converge-layers.sh.tmpl"
-rendered="$(chezmoi --source "$HAKU_ROOT" --config "$SANDBOX/no-chezmoi.toml" execute-template < "$entry")"
-cfg_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/converge.yaml")"
-assert_has "entry carries converge.yaml hash" "$rendered" "converge.yaml hash: ${cfg_hash%% *}"
-
-capture env -u CHEZMOI_SOURCE_DIR bash "$entry" < /dev/null
-assert_status "entry outside chezmoi exits 1" 1

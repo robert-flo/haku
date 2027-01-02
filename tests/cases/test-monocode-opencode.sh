@@ -37,16 +37,18 @@ finish() {
   fi
 }
 
-REAL_CHEZMOI="$(command -v chezmoi || true)"
-if [[ -z "$REAL_CHEZMOI" ]]; then
-  printf '  [SKIP] sin chezmoi real para renderizar los scripts\n'
-  exit 0
-fi
-
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-"$REAL_CHEZMOI" execute-template -S "$PACK" --override-data "{\"chezmoi\":{\"homeDir\":\"$tmp\"}}" < "$PACK/run_after_monocode-opencode.sh.tmpl" > "$tmp/pin.sh"
+MOD_PIN="$REPO_ROOT/session-sync/modules/20-agents/monocode-provider.sh"
+cat > "$tmp/pin.sh" << EOF
+#!/usr/bin/env bash
+export HOME="$tmp"
+export SS_HOME="$tmp"
+export SS_USER="niri"
+export SS_PACK_DIR="$PACK"
+exec bash "$MOD_PIN" "\${1:-sync}"
+EOF
 chmod +x "$tmp/pin.sh"
 
 python3 - "$tmp/mono.db" << 'PY'

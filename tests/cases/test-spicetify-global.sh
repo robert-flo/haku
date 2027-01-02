@@ -10,7 +10,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PACK="$REPO_ROOT/dotfiles/packs/30-apps"
-TMPL="$PACK/run_onchange_after_install-spicetify.sh.tmpl"
+TMPL="$REPO_ROOT/session-sync/modules/30-apps/spicetify-theme.sh"
 
 PASS_COUNT=0
 FAIL_COUNT=0
@@ -130,7 +130,7 @@ EOF
 chmod +x "$tmp/bin/spicetify" "$tmp/bin/sudo"
 export PATH="$tmp/bin:$PATH"
 
-# Un «usuario» = un HOME con su config-xpui.ini (con o sin [Backup]) y su script renderizado.
+# Un «usuario» = un HOME con su config-xpui.ini (con o sin [Backup]) y su wrapper del módulo.
 make_user() {
   local name="$1" with_backup="$2" home="$tmp/home-$1"
   mkdir -p "$home/.config/spicetify"
@@ -141,7 +141,15 @@ make_user() {
       printf '\n[Backup]\nversion = 1.3.8.620\nwith    = 2.46.7\n'
     fi
   } > "$home/.config/spicetify/config-xpui.ini"
-  HOME="$home" chezmoi execute-template -S "$PACK" --override-data "{\"chezmoi\":{\"homeDir\":\"$home\"},\"user\":{\"name\":\"$name\"}}" < "$TMPL" > "$home/install-spicetify.sh"
+  cat > "$home/install-spicetify.sh" << EOF
+#!/usr/bin/env bash
+export HOME="$home"
+export SS_HOME="$home"
+export SS_USER="$name"
+export SS_PACK_DIR="$PACK"
+exec bash "$TMPL" "\${1:-sync}"
+EOF
+  chmod +x "$home/install-spicetify.sh"
 }
 
 # Spotify falso: stock = xpui.spa y login.spa; patched = xpui/ y login/; mixed = ambos.

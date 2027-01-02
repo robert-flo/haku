@@ -24,9 +24,10 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tests/lib/kaku-board-fixture.sh
+# shellcheck disable=SC1091
 source "$REPO_ROOT/tests/lib/kaku-board-fixture.sh"
 PACK="$REPO_ROOT/dotfiles/packs/40-owner"
-HOOK_TMPL="$PACK/run_after_kaku-board-data.sh.tmpl"
+MODULE_SCRIPT="$REPO_ROOT/session-sync/modules/40-owner/kaku-board-database.sh"
 PACKAGES_JSON="$REPO_ROOT/assets/packages.json"
 STATS_BIN="$PACK/dot_local/bin/executable_rf-kaku-board-stats"
 
@@ -56,33 +57,25 @@ trap 'rm -rf "$WORK"' EXIT
 : > "$WORK/chezmoi.toml"
 
 # --- Guardas estáticas y sintaxis ----------------------------------------------
-check "run_after_kaku-board-data.sh.tmpl existe y es ejecutable" [ -x "$HOOK_TMPL" ]
-check "hook sin rutas /home/<user>" \
-  [ -z "$(grep -F '/home/' "$HOOK_TMPL" 2> /dev/null || true)" ]
+check "kaku-board-database.sh existe y es ejecutable en session-sync" [ -x "$MODULE_SCRIPT" ]
+check "módulo sin rutas /home/<user>" \
+  [ -z "$(grep -F '/home/' "$MODULE_SCRIPT" 2> /dev/null || true)" ]
+check "hook legado run_after_kaku-board-data.sh.tmpl fue retirado de 40-owner" \
+  [ ! -e "$PACK/run_after_kaku-board-data.sh.tmpl" ]
 
-if [ -f "$HOOK_TMPL" ]; then
-  chezmoi execute-template --source="$PACK" \
-    --override-data '{"chezmoi":{"homeDir":"/tmp/fakehome"},"user":{"name":"niri","disposable":false}}' \
-    < "$HOOK_TMPL" > "$WORK/hook.sh"
-  chmod +x "$WORK/hook.sh"
-  check "hook renderiza sin placeholders" [ -z "$(grep -F '{{' "$WORK/hook.sh" || true)" ]
-  check "hook inicia con shebang bash" [ "$(head -n 1 "$WORK/hook.sh")" = '#!/usr/bin/env bash' ]
-  check "hook pasa bash -n" bash -n "$WORK/hook.sh"
-  if command -v shellcheck > /dev/null 2>&1; then
-    check "hook pasa shellcheck" shellcheck "$WORK/hook.sh"
-  fi
-
-  for excluded_user in guest sandbox; do
-    chezmoi execute-template --source="$PACK" \
-      --override-data "{\"chezmoi\":{\"homeDir\":\"/tmp/fakehome\"},\"user\":{\"name\":\"$excluded_user\",\"disposable\":true}}" \
-      < "$HOOK_TMPL" > "$WORK/hook-$excluded_user.sh"
-    check "hook para $excluded_user pasa bash -n" bash -n "$WORK/hook-$excluded_user.sh"
-    check "hook para $excluded_user sale inmediatamente con exit 0" \
-      grep -Fxq 'exit 0' "$WORK/hook-$excluded_user.sh"
-  done
-else
-  fail "hook renderiza sin placeholders"
+cp "$MODULE_SCRIPT" "$WORK/hook.sh"
+chmod +x "$WORK/hook.sh"
+check "módulo sin placeholders de chezmoi" [ -z "$(grep -F '{{' "$WORK/hook.sh" || true)" ]
+check "módulo inicia con shebang bash" [ "$(head -n 1 "$WORK/hook.sh")" = '#!/usr/bin/env bash' ]
+check "módulo pasa bash -n" bash -n "$WORK/hook.sh"
+if command -v shellcheck > /dev/null 2>&1; then
+  check "módulo pasa shellcheck" shellcheck "$WORK/hook.sh"
 fi
+
+for excluded_user in guest sandbox; do
+  check "módulo para $excluded_user (disposable) sale con exit 0 sin mutar" \
+    env SS_USER="$excluded_user" SS_DISPOSABLE="true" bash "$WORK/hook.sh"
+done
 
 # --- Orden y paquetes declarados -----------------------------------------------
 check "packages.json declara kaku-board en personal" \
@@ -94,7 +87,7 @@ check "packages.json declara ravn-git-bare-clone en personal" \
 check "packages.json declara sqlite en official" \
   jq -e '.packages.official | index("sqlite") != null' "$PACKAGES_JSON" > /dev/null
 
-# --- Pack 40-owner gestiona el script kaku-board-data.sh -----------------------
+# --- Pack 40-owner queda puro (0 scripts run_* en chezmoi) ---------------------
 chezmoi managed \
   --source="$PACK" \
   --config="$WORK/chezmoi.toml" \
@@ -102,8 +95,8 @@ chezmoi managed \
   --override-data "{\"chezmoi\":{\"homeDir\":\"$WORK/fakehome\"},\"user\":{\"name\":\"niri\",\"disposable\":false}}" \
   --include=scripts -p relative > "$WORK/scripts-owner.txt"
 
-check "40-owner incluye script kaku-board-data.sh" \
-  grep -Fxq 'kaku-board-data.sh' "$WORK/scripts-owner.txt"
+check "40-owner tiene 0 scripts imperativos en chezmoi" \
+  [ ! -s "$WORK/scripts-owner.txt" ]
 
 # --- Ejecución real en sandbox -------------------------------------------------
 if [ -x "$WORK/hook.sh" ]; then

@@ -120,12 +120,3 @@ converge_google_dev
 EOF
 assert_status "missing google-dev-setup aborts" 1
 assert_stderr_has "missing binary error names 00-duos" "00-duos"
-
-# 6. Chezmoi entry renders google-dev.yaml hash and guards CHEZMOI_SOURCE_DIR
-entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/01-system/run_onchange_after_20-google-dev.sh.tmpl"
-rendered="$(chezmoi --source "$HAKU_ROOT" --config "$SANDBOX/no-chezmoi.toml" execute-template < "$entry")"
-cfg_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/google-dev.yaml")"
-assert_has "entry carries google-dev.yaml hash" "$rendered" "google-dev.yaml hash: ${cfg_hash%% *}"
-
-capture env -u CHEZMOI_SOURCE_DIR bash "$entry" < /dev/null
-assert_status "entry outside chezmoi exits 1" 1

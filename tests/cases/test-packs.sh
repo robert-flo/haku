@@ -162,35 +162,14 @@ morning_out="$(DRY_RUN=true packs_morning hypr-upstream "$REPO_ROOT")"
 assert_ok "packs_morning reporta user hypr-upstream" grep -Fq "user:    hypr-upstream" <<< "$morning_out"
 assert_ok "packs_morning reporta packs activos" grep -Fq "packs:" <<< "$morning_out"
 
-# 7. packs_ignored y packs_reset_onchange_state
+# 7. packs_ignored y aislamiento de _packs_purge_orphans
 assert_ok "packs_ignored funciona para hypr-upstream" packs_ignored hypr-upstream
 assert_eq "packs_managed alexsh devuelve 0 líneas" "" "$(packs_managed alexsh)"
-
-cat > "$SYNTH_PACKS/shell-minimal/run_onchange_after_touch.sh" << 'EOF'
-#!/usr/bin/env bash
-printf 'ran\n' >> "$HOME/.onchange-counter"
-EOF
-chmod +x "$SYNTH_PACKS/shell-minimal/run_onchange_after_touch.sh"
-assert_ok "run_onchange corre en el primer apply" packs_apply_selected hypr-upstream shell-minimal
-assert_eq "run_onchange ejecutó 1 vez" "1" "$(wc -l < "$HOME/.onchange-counter" | tr -d ' ')"
-assert_ok "segundo apply sin reset no re-ejecuta run_onchange" packs_apply_selected hypr-upstream shell-minimal
-assert_eq "run_onchange sigue en 1 ejecución" "1" "$(wc -l < "$HOME/.onchange-counter" | tr -d ' ')"
-assert_ok "packs_reset_onchange_state limpia entryState" packs_reset_onchange_state hypr-upstream shell-minimal
-assert_ok "apply tras reset re-ejecuta run_onchange" packs_apply_selected hypr-upstream shell-minimal
-assert_eq "run_onchange ejecutó 2 veces tras reset" "2" "$(wc -l < "$HOME/.onchange-counter" | tr -d ' ')"
-
-# 8. HAKU_PACKS_EXCLUDE_SCRIPTS en packs_apply_selected y aislamiento de apply_args
-assert_ok "reset onchange para probar HAKU_PACKS_EXCLUDE_SCRIPTS" packs_reset_onchange_state hypr-upstream shell-minimal
-_test_apply_exclude_scripts() {
-  HAKU_PACKS_EXCLUDE_SCRIPTS=true packs_apply_selected hypr-upstream shell-minimal
-}
-assert_ok "packs_apply_selected respeta HAKU_PACKS_EXCLUDE_SCRIPTS=true" _test_apply_exclude_scripts
-assert_eq "run_onchange no se ejecutó con HAKU_PACKS_EXCLUDE_SCRIPTS=true" "2" "$(wc -l < "$HOME/.onchange-counter" | tr -d ' ')"
 
 _test_purge_no_leak() {
   local -a apply_args=(sentinel)
   : > "$HAKU_PACKS_STATE_DIR/leak-check.boltdb"
-  DRY_RUN=true HAKU_PACKS_EXCLUDE_SCRIPTS=true _packs_purge_orphans hypr-upstream "$HAKU_PACKS_STATE_DIR" "$SYNTH_PACKS" "$TMP_DIR/unused.json" shell-minimal wm-hypr-clavis > /dev/null
+  DRY_RUN=true _packs_purge_orphans hypr-upstream "$HAKU_PACKS_STATE_DIR" "$SYNTH_PACKS" "$TMP_DIR/unused.json" shell-minimal wm-hypr-clavis > /dev/null
   rm -f "$HAKU_PACKS_STATE_DIR/leak-check.boltdb"
   ((${#apply_args[@]} == 1)) && [[ ${apply_args[0]} == "sentinel" ]]
 }

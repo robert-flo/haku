@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PACK="$REPO_ROOT/dotfiles/packs/30-apps"
-SCRIPT="$PACK/run_before_03-hicolor-icons.sh.tmpl"
+SCRIPT="$REPO_ROOT/session-sync/modules/30-apps/hicolor-icons.sh"
 
 PASS_COUNT=0
 FAIL_COUNT=0
@@ -43,8 +43,8 @@ mkdir -p \
   "$RF_HICOLOR_USER_DIR" \
   "$XDG_STATE_HOME"
 
-check "la plantilla existe y es ejecutable" [ -x "$SCRIPT" ]
-check "corre en cada apply" [ "$(basename "$SCRIPT")" = "run_before_03-hicolor-icons.sh.tmpl" ]
+check "el módulo existe y es ejecutable" [ -x "$SCRIPT" ]
+check "hook antiguo eliminado de dotfiles/packs/30-apps" [ ! -e "$PACK/run_before_03-hicolor-icons.sh.tmpl" ]
 check "sin rutas /home/<user>" [ -z "$(grep -F '/home/' "$SCRIPT" || true)" ]
 
 if ! command -v magick > /dev/null 2>&1 || [[ ! -f /usr/share/icons/hicolor/index.theme ]] || ! python3 -c 'import gi; gi.require_version("Gtk","3.0"); from gi.repository import Gtk' 2> /dev/null; then

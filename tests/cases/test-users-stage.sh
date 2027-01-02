@@ -118,13 +118,3 @@ converge_users alice
 EOF
 assert_status "failing check aborts with exit 4" 4
 assert_stderr_has "failing check is reported" "--users-only --check falló con exit 4"
-
-# 7. Chezmoi entry renders workstation.yaml hash and runs before 01-sudoers
-entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/00-auth/run_before_00a-users.sh.tmpl"
-rendered="$(chezmoi --source "$HAKU_ROOT" --config "$SANDBOX/no-chezmoi.toml" execute-template < "$entry")"
-settings_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/workstation.yaml")"
-assert_has "entry carries workstation.yaml hash" "$rendered" "workstation.yaml hash: ${settings_hash%% *}"
-
-capture env -u CHEZMOI_SOURCE_DIR bash "$entry" < /dev/null
-assert_status "entry outside chezmoi exits 1" 1
-assert_stderr_has "entry asks for chezmoi apply" "run this entry through chezmoi apply"

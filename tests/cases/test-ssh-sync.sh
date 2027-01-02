@@ -96,12 +96,3 @@ EOF
 assert_status "drift repair succeeds" 0
 assert_changes "drift repair counts 1 change" 1
 assert_eq "drift repair restores 600" 600 "$(stat -c '%a' "$home_base/alice/.ssh/id_ed25519")"
-
-# 7. Chezmoi entry carries ssh-sync.yaml hash and guards CHEZMOI_SOURCE_DIR
-entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/01-system/run_onchange_after_25-ssh-sync.sh.tmpl"
-rendered="$(chezmoi --source "$HAKU_ROOT" --config "$SANDBOX/no-chezmoi.toml" execute-template < "$entry")"
-cfg_hash="$(sha256sum "$HAKU_ROOT/dotfiles/.chezmoidata/ssh-sync.yaml")"
-assert_has "entry carries ssh-sync.yaml hash" "$rendered" "ssh-sync.yaml hash: ${cfg_hash%% *}"
-
-capture env -u CHEZMOI_SOURCE_DIR bash "$entry" < /dev/null
-assert_status "entry outside chezmoi exits 1" 1

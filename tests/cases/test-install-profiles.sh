@@ -59,7 +59,7 @@ preview() {
 for role in padre hija; do
   capture preview "$role"
   assert_status "$role dry-run succeeds without the target accounts" 0
-  assert_has "$role dry-run previews Plane 1" "$captured_stdout" "system role=$role --source"
+  assert_has "$role dry-run previews Plane 1" "$captured_stdout" "Plane 1 stages ($role):"
   assert_has "$role dry-run previews every enabled profile" "$captured_stdout" \
     "Perfiles habilitados (simulación): guest hypr-upstream niri niri-classic niri-upstream omarchy sandbox"
   assert_has "$role dry-run reports disabled account disk drift" "$captured_stderr" "nyxuri (/home/nyxuri, 12M)"

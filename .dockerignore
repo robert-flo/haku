@@ -4,6 +4,7 @@
 *
 !dotfiles
 !runtime
+!session-sync
 !bin
 !assets
 !tests
