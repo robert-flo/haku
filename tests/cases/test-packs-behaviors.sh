@@ -108,12 +108,12 @@ assert_ok "wm-niri-vanilla incluye wants de clavis-shell y niri-portals.conf" \
   bash -c 'test -f "$1/dot_config/systemd/user/niri.service.wants/symlink_clavis-shell.service" && test -f "$1/dot_config/xdg-desktop-portal/niri-portals.conf"' \
   _ "$REPO_ROOT/dotfiles/packs/wm-niri-vanilla"
 
-# 6. hicolor-icons state dir & seed-vscode-config strictness
+# 6. hicolor-icons state dir & vscode-seed strictness
 # shellcheck disable=SC2016
 assert_ok "hicolor-icons usa state_home/haku" \
-  grep -Fq '$state_home/haku/hicolor-icons.list' "$REPO_ROOT/dotfiles/packs/30-apps/run_before_03-hicolor-icons.sh.tmpl"
-assert_ok "seed-vscode-config no traga fallos con || true" \
-  bash -c '! grep -Fq "|| true" "$1"' _ "$REPO_ROOT/dotfiles/packs/30-apps/run_after_seed-vscode-config.sh"
+  grep -Fq '$state_home/haku/hicolor-icons.list' "$REPO_ROOT/session-sync/modules/30-apps/hicolor-icons.sh"
+assert_ok "vscode-seed no traga fallos con || true" \
+  bash -c '! grep -Fq "|| true" "$1"' _ "$REPO_ROOT/session-sync/modules/30-apps/vscode-seed.sh"
 
 # 7. Zero hardcoded username/profile logic branches in dotfiles/packs/
 rg_hits="$(grep -rnE '(\.chezmoi\.username|CHEZMOI_PROFILE|id -un|/home/niri)' "$REPO_ROOT/dotfiles/packs" || true)"

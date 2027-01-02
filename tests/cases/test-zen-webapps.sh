@@ -4,8 +4,8 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PACK="$REPO_ROOT/dotfiles/packs/30-apps"
-SCRIPT60="$PACK/run_onchange_after_60-zen-containers.sh.tmpl"
-SCRIPT61="$PACK/run_onchange_after_61-zen-webapp-shortcuts.sh.tmpl"
+SCRIPT60="$REPO_ROOT/session-sync/modules/30-apps/zen-containers.sh"
+SCRIPT61="$REPO_ROOT/session-sync/modules/30-apps/zen-webapp-shortcuts.sh"
 
 PASS_COUNT=0
 FAIL_COUNT=0
@@ -24,38 +24,27 @@ check() {
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-# Aislar del XDG_CONFIG_HOME del host (si no, el script 60 toca el Zen real).
+# Aislar del XDG_CONFIG_HOME del host (si no, el módulo toca el Zen real).
 unset XDG_CONFIG_HOME || true
 
-command -v chezmoi > /dev/null 2>&1 || {
-  echo 'chezmoi no esta instalado'; exit 1
-}
+cp "$SCRIPT60" "$WORK/zen-containers.sh"
+cp "$SCRIPT61" "$WORK/zen-webapp-shortcuts.sh"
+check "zen-containers pasa bash -n" bash -n "$WORK/zen-containers.sh"
+check "zen-webapp-shortcuts pasa bash -n" bash -n "$WORK/zen-webapp-shortcuts.sh"
 
-render() {
-  local shell_type="$1" tmpl="$2"
-  chezmoi execute-template --source "$PACK" --override-data "{\"shell\":{\"type\":\"$shell_type\"}}" < "$tmpl"
-}
-
-for s in "$SCRIPT60" "$SCRIPT61"; do
-  render clavis "$s" > "$WORK/$(basename "$s" .tmpl)"
-  render omarchy "$s" > "$WORK/omarchy-$(basename "$s" .tmpl)"
-done
-check "60 renderiza y pasa bash -n" bash -n "$WORK/run_onchange_after_60-zen-containers.sh"
-check "61 renderiza y pasa bash -n" bash -n "$WORK/run_onchange_after_61-zen-webapp-shortcuts.sh"
-
-for r in "$WORK"/*.sh; do
+for r in "$SCRIPT60" "$SCRIPT61"; do
   if grep -qE 'pacman|yay|sudo|/etc/|/opt/|/usr/' <<< "$(grep -v '^[[:space:]]*#!' "$r")"; then
     fail "autocontencion: $r toca el sistema"
     exit 1
   fi
 done
 pass "scripts autocontenidos (sin pacman, yay, sudo ni rutas de sistema)"
-check "sin rutas /home/" [ -z "$(grep -F '/home/' "$WORK"/*.sh || true)" ]
+check "sin rutas /home/" [ -z "$(grep -F '/home/' "$SCRIPT60" "$SCRIPT61" || true)" ]
 
 export HOME="$WORK/home-omarchy"
 mkdir -p "$HOME"
-bash "$WORK/omarchy-run_onchange_after_60-zen-containers.sh" > /dev/null 2>&1
-bash "$WORK/omarchy-run_onchange_after_61-zen-webapp-shortcuts.sh" > /dev/null 2>&1
+SS_HOME="$HOME" SS_SHELL_TYPE="omarchy" SS_PACK_DIR="$PACK" bash "$SCRIPT60" > /dev/null 2>&1
+SS_HOME="$HOME" SS_SHELL_TYPE="omarchy" SS_PACK_DIR="$PACK" bash "$SCRIPT61" > /dev/null 2>&1
 check "omarchy no crea .desktop" [ -z "$(ls "$HOME/.local/share/applications" 2> /dev/null || true)" ]
 check "omarchy no crea .zen" [ ! -d "$HOME/.zen" ]
 
@@ -70,8 +59,8 @@ Default=1
 INI
 printf '%s\n' '{"version":4,"lastUserContextId":1,"identities":[{"userContextId":1,"publicLabel":"Personal","icon":"fingerprint","color":"blue","accessKey":null}]}' > "$HOME/.zen/profile.default/containers.json"
 
-bash "$WORK/run_onchange_after_60-zen-containers.sh" > /dev/null
-bash "$WORK/run_onchange_after_61-zen-webapp-shortcuts.sh" > /dev/null
+SS_HOME="$HOME" SS_SHELL_TYPE="clavis" SS_PACK_DIR="$PACK" bash "$SCRIPT60" > /dev/null
+SS_HOME="$HOME" SS_SHELL_TYPE="clavis" SS_PACK_DIR="$PACK" bash "$SCRIPT61" > /dev/null
 
 check "el contenedor preexistente sobrevive" grep -q '"publicLabel": "Personal"' "$HOME/.zen/profile.default/containers.json"
 check "8 identidades tras la fusion" [ "$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))["identities"]))' "$HOME/.zen/profile.default/containers.json")" = "8" ]
@@ -82,7 +71,7 @@ check "Exec apunta a ext+container" grep -q 'ext+container:name=WhatsApp ThePrim
 check "el icono apunta a la copia de chezmoi" grep -q 'icons/whatsapp.png' "$HOME/.local/share/applications/whatsapp-theprimeagen.desktop"
 check "fuente del icono presente en el repo" [ -f "$PACK/dot_local/share/applications/icons/whatsapp.png" ]
 
-bash "$WORK/run_onchange_after_60-zen-containers.sh" > /dev/null
+SS_HOME="$HOME" SS_SHELL_TYPE="clavis" SS_PACK_DIR="$PACK" bash "$SCRIPT60" > /dev/null
 check "segunda corrida sin duplicados" [ "$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))["identities"]))' "$HOME/.zen/profile.default/containers.json")" = "8" ]
 
 # --- XDG ~/.config/zen + [Install*] (Zen 1.25b Version=2) ---
@@ -112,7 +101,7 @@ INI
 printf '%s\n' '{"version":4,"lastUserContextId":0,"identities":[]}' > "$HOME/.config/zen/43dkstwa.Default (release)/containers.json"
 printf '%s\n' '{"version":4,"lastUserContextId":0,"identities":[]}' > "$HOME/.config/zen/j0flpprl.Default Profile/containers.json"
 
-out_xdg="$(bash "$WORK/run_onchange_after_60-zen-containers.sh")"
+out_xdg="$(SS_HOME="$HOME" SS_SHELL_TYPE="clavis" SS_PACK_DIR="$PACK" bash "$SCRIPT60")"
 check "detecta ~/.config/zen por XDG" grep -q "$HOME/.config/zen/43dkstwa.Default (release)/containers.json" <<< "$out_xdg"
 check "[Install*] Locked=1 gana a Profile Default=1" [ "$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))["identities"]))' "$HOME/.config/zen/43dkstwa.Default (release)/containers.json")" = "7" ]
 check "[Install*] no escribe en el perfil vacio" [ "$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))["identities"]))' "$HOME/.config/zen/j0flpprl.Default Profile/containers.json")" = "0" ]
@@ -138,7 +127,7 @@ printf '%s\n' '{"version":4,"lastUserContextId":0,"identities":[]}' > "$HOME/cus
 printf '%s\n' '{"version":4,"lastUserContextId":0,"identities":[]}' > "$HOME/.config/zen/xdg.Default/containers.json"
 
 export RF_ZEN_HOME="$HOME/custom-zen"
-out_override="$(bash "$WORK/run_onchange_after_60-zen-containers.sh")"
+out_override="$(SS_HOME="$HOME" SS_SHELL_TYPE="clavis" SS_PACK_DIR="$PACK" bash "$SCRIPT60")"
 check "RF_ZEN_HOME override gana a ~/.config/zen" grep -q "$HOME/custom-zen/override.Default/containers.json" <<< "$out_override"
 check "override no toca ~/.config/zen" [ "$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))["identities"]))' "$HOME/.config/zen/xdg.Default/containers.json")" = "0" ]
 unset RF_ZEN_HOME
@@ -148,7 +137,7 @@ export HOME="$WORK/home-xdg-custom"
 export XDG_CONFIG_HOME="$WORK/xdg-custom-config"
 mkdir -p "$XDG_CONFIG_HOME/zen/solo.Default (release)" "$HOME/.zen/legacy.Default"
 printf '%s\n' '{"version":4,"lastUserContextId":0,"identities":[]}' > "$XDG_CONFIG_HOME/zen/solo.Default (release)/containers.json"
-out_custom="$(bash "$WORK/run_onchange_after_60-zen-containers.sh")"
+out_custom="$(SS_HOME="$HOME" SS_SHELL_TYPE="clavis" SS_PACK_DIR="$PACK" bash "$SCRIPT60")"
 check "respeta XDG_CONFIG_HOME custom sin profiles.ini" grep -q "$XDG_CONFIG_HOME/zen/solo.Default (release)/containers.json" <<< "$out_custom"
 unset XDG_CONFIG_HOME
 

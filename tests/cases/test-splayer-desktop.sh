@@ -3,7 +3,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-SCRIPT="$REPO_ROOT/dotfiles/packs/30-apps/run_before_02-splayer-desktop.sh.tmpl"
+SCRIPT="$REPO_ROOT/session-sync/modules/30-apps/splayer-desktop.sh"
 
 PASS_COUNT=0
 FAIL_COUNT=0
@@ -35,8 +35,8 @@ run() {
   SPLAYER_DESKTOP_SRC="$1" SPLAYER_DESKTOP_DEST="$WORK/dest.desktop" bash "$SCRIPT"
 }
 
-check "la plantilla existe y es ejecutable" [ -x "$SCRIPT" ]
-check "corre en cada apply" [ "$(basename "$SCRIPT")" = "run_before_02-splayer-desktop.sh.tmpl" ]
+check "el módulo existe y es ejecutable" [ -x "$SCRIPT" ]
+check "nombre semántico limpio en session-sync" [ "$(basename "$SCRIPT")" = "splayer-desktop.sh" ]
 check "sin rutas /home/<user>" [ -z "$(grep -F '/home/' "$SCRIPT" || true)" ]
 
 run "$WORK/src.desktop"
