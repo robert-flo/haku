@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stages 1.4 and 1.5: omarchy-personal pacman drop-in and role-dependent dev
+# Stages 1.4 and 1.5: haku-arch pacman drop-in and role-dependent dev
 # flag. Runs exclusively against a sandbox PACMAN_D directory.
 
 set -Eeuo pipefail
@@ -15,8 +15,8 @@ captured_stderr=""
 captured_status=0
 
 pacman_d="$SANDBOX/pacman.d"
-dropin="$pacman_d/omarchy-personal.conf"
-dev_flag="$pacman_d/omarchy-personal-dev.flag"
+dropin="$pacman_d/haku-arch.conf"
+dev_flag="$pacman_d/haku-arch-dev.flag"
 
 run_pacman_repo() {
   local role="$1"

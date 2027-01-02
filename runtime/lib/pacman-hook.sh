@@ -36,15 +36,21 @@ trap 'rm -f "$TMP_FILE"' EXIT
 
 cp "$PACMAN_CONF" "$TMP_FILE"
 
-# (1) Remove legacy inline [repo_name] section if present.
-if grep -qE "^[[:space:]]*\\[${REPO_NAME}\\]" "$TMP_FILE"; then
-  awk -v repo="$REPO_NAME" '
-    BEGIN { skipping = 0 }
-    $0 ~ "^[[:space:]]*\\[" repo "\\]" { skipping = 1; next }
-    skipping && /^[[:space:]]*\[/ { skipping = 0 }
-    skipping && /^[[:space:]]*$/ { skipping = 0; next }
-    !skipping { print }
-  ' "$TMP_FILE" > "${TMP_FILE}.migrated"
+# (1) Remove legacy inline [repo_name] / [omarchy-personal] sections and legacy Include lines.
+for legacy_repo in "$REPO_NAME" "omarchy-personal"; do
+  if grep -qE "^[[:space:]]*\\[${legacy_repo}\\]" "$TMP_FILE"; then
+    awk -v repo="$legacy_repo" '
+      BEGIN { skipping = 0 }
+      $0 ~ "^[[:space:]]*\\[" repo "\\]" { skipping = 1; next }
+      skipping && /^[[:space:]]*\[/ { skipping = 0 }
+      skipping && /^[[:space:]]*$/ { skipping = 0; next }
+      !skipping { print }
+    ' "$TMP_FILE" > "${TMP_FILE}.migrated"
+    mv "${TMP_FILE}.migrated" "$TMP_FILE"
+  fi
+done
+if grep -qE "^[[:space:]]*Include[[:space:]]*=[[:space:]]*.*/omarchy-personal\.conf[[:space:]]*$" "$TMP_FILE"; then
+  grep -vE "^[[:space:]]*Include[[:space:]]*=[[:space:]]*.*/omarchy-personal\.conf[[:space:]]*$" "$TMP_FILE" > "${TMP_FILE}.migrated" || true
   mv "${TMP_FILE}.migrated" "$TMP_FILE"
 fi
 
