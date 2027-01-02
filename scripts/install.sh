@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2030,SC2031 # install-stages.sh isolates stage env in subshells
 # Apply haku Plane 1 system stages, then the 100% declarative user packs from
 # dotfiles/.chezmoidata/profiles.yaml (0 imperative hooks in chezmoi).
 set -Eeuo pipefail
