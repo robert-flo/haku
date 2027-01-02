@@ -19,15 +19,8 @@ ln -s -- "$HAKU_ROOT/bin/haku" "$SANDBOX/haku"
 capture "$SANDBOX/haku" --help
 assert_status "bin/haku works through a symlink" 0
 
-entry="$HAKU_ROOT/dotfiles/.chezmoiscripts/00-runtime/run_before_00-load-runtime.sh"
-cp -- "$entry" "$SANDBOX/chezmoi-entry"
-capture env CHEZMOI_SOURCE_DIR="$HAKU_ROOT/dotfiles" bash "$SANDBOX/chezmoi-entry" < /dev/null
-assert_status "the chezmoi entry loads the runtime from a temporary copy" 0
-assert_stdout "the chezmoi entry prints nothing" ""
-
-capture env -u CHEZMOI_SOURCE_DIR bash "$SANDBOX/chezmoi-entry"
-assert_status "the chezmoi entry refuses to run outside chezmoi" 1
-assert_stderr_has "the missing CHEZMOI_SOURCE_DIR is reported" "CHEZMOI_SOURCE_DIR"
+capture env DRY_RUN=true bash "$HAKU_ROOT/runtime/scripts/install-stages.sh" < /dev/null
+assert_status "install-stages.sh loads the runtime in dry-run" 0
 
 capture with_runtime KEY_ID=forged META_REPO_URL=forged << 'EOF'
 printf '%s %s\n' "$KEY_ID" "$META_REPO_URL"

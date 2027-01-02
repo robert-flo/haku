@@ -1,23 +1,11 @@
 #!/usr/bin/env bash
-# End-to-end checks for the haku chezmoi source, run inside the Docker
-# sandbox image built by the repository Dockerfile. Deterministic part only:
-# every .tmpl entry renders, the managed files apply into a clean $HOME, the
-# runtime base loads through its chezmoi entry, and the repository test
-# suite passes in the clean environment.
-#
-# The system-mutating stages (duos, sudoers, bootstrap, forkhub, stack) are
-# exercised by hand inside `make docker-run`, where gh auth and AUR builds
-# can proceed under human control.
-#
-# Invoked by `make docker-test` as the unprivileged tester user.
+# End-to-end checks for the 100% pure declarative haku dotfiles source and
+# multi-user convergence inside the Docker sandbox image.
 
 set -Eeuo pipefail
 
 HAKU_ROOT="${HAKU_ROOT:-/opt/haku}"
 readonly HAKU_ROOT
-# The canonical chezmoi source is the repository root: .chezmoiroot redirects
-# it to dotfiles/. That is the resolved source chezmoi reports to entries as
-# CHEZMOI_SOURCE_DIR.
 readonly SOURCE_DIR="$HAKU_ROOT"
 readonly DOTFILES_DIR="$HAKU_ROOT/dotfiles"
 readonly CHEZMOI_CONFIG="$HOME/.config/chezmoi/haku.toml"
@@ -32,8 +20,6 @@ fail() {
   exit 1
 }
 
-# haku_chezmoi mirrors the source/config/state pinning of scripts/install.sh,
-# so the sandbox never reads a personal chezmoi.toml or chezmoistate.boltdb.
 haku_chezmoi() {
   chezmoi \
     --source "$SOURCE_DIR" \
@@ -42,20 +28,13 @@ haku_chezmoi() {
     "$@"
 }
 
-check_templates_render() {
-  local entry=""
-  local -a entries=()
-
-  mapfile -t entries < <(find "$DOTFILES_DIR/.chezmoiscripts" -type f -name '*.tmpl' | sort)
-  if ((${#entries[@]} == 0)); then
-    fail "no .tmpl entries found under $DOTFILES_DIR/.chezmoiscripts"
+check_pure_dotfiles_guard() {
+  local forbidden=""
+  forbidden="$(find "$DOTFILES_DIR" \( -name 'run_*' -o -name '.chezmoiscripts*' \))"
+  if [[ -n $forbidden ]]; then
+    fail "imperative hooks found under $DOTFILES_DIR: $forbidden"
   fi
-  for entry in "${entries[@]}"; do
-    if ! haku_chezmoi execute-template < "$entry" > /dev/null; then
-      fail "template does not render: ${entry#"$DOTFILES_DIR/"}"
-    fi
-  done
-  pass "chezmoi renders every .tmpl entry (${#entries[@]})"
+  pass "dotfiles/ is 100% pure declarative (0 run_* hooks and 0 .chezmoiscripts)"
 }
 
 check_files_apply() {
@@ -63,8 +42,8 @@ check_files_apply() {
   local pending=""
 
   mkdir -p -- "${CHEZMOI_CONFIG%/*}"
-  if ! haku_chezmoi apply --force --exclude scripts; then
-    fail "chezmoi apply --exclude scripts failed"
+  if ! haku_chezmoi apply --force; then
+    fail "chezmoi apply failed"
   fi
   managed="$(haku_chezmoi managed --include dirs | LC_ALL=C sort)"
   [[ -n $managed ]] || fail "chezmoi manages no entries"
@@ -76,8 +55,8 @@ check_files_apply() {
   fi
   [[ -d $HOME/.config ]] || fail "$HOME/.config was not created"
   [[ -d $HOME/.local/bin ]] || fail "$HOME/.local/bin was not created"
-  pending="$(haku_chezmoi status --exclude scripts)" ||
-    fail "chezmoi status --exclude scripts failed"
+  pending="$(haku_chezmoi status)" ||
+    fail "chezmoi status failed"
   if [[ -z $pending ]]; then
     pass "chezmoi apply lands the managed tree and leaves no pending diff"
   else
@@ -86,18 +65,17 @@ check_files_apply() {
 }
 
 check_runtime_loads() {
-  if ! CHEZMOI_SOURCE_DIR="$DOTFILES_DIR" \
-    bash "$DOTFILES_DIR/.chezmoiscripts/00-runtime/run_before_00-load-runtime.sh"; then
-    fail "the runtime base does not load through its chezmoi entry"
+  if ! bash -c 'HAKU_ROOT="$1"; source "$1/runtime/lib/load.sh"' _ "$HAKU_ROOT"; then
+    fail "the runtime base does not load cleanly"
   fi
-  pass "the runtime base loads through its chezmoi entry"
+  pass "the runtime base loads cleanly"
 }
 
 check_packs_multiuser() {
   local tmp_base="" u="" uhome="" ustate="" status_out=""
   tmp_base="$(mktemp -d)"
 
-  for u in niri-upstream hypr-upstream nyxuri omarchy alexsh; do
+  for u in niri-upstream hypr-upstream nyxuri omarchy alexsh niri-classic niri; do
     uhome="$tmp_base/$u"
     ustate="$uhome/.local/state/haku/packs"
     mkdir -p "$uhome"
@@ -110,26 +88,6 @@ check_packs_multiuser() {
       bash -c 'HAKU_ROOT="$1"; source "$1/runtime/lib/load.sh"; packs_status "$2"' _ "$HAKU_ROOT" "$u")" || {
         rm -rf "$tmp_base"
         fail "packs_status failed for $u in container"
-      }
-    if [[ -n $status_out ]]; then
-      rm -rf "$tmp_base"
-      fail "packs_status reported drift after apply for $u: $status_out"
-    fi
-  done
-
-  for u in niri-classic niri; do
-    uhome="$tmp_base/$u"
-    ustate="$uhome/.local/state/haku/packs"
-    mkdir -p "$uhome"
-    if ! HOME="$uhome" HAKU_PACKS_STATE_DIR="$ustate" HAKU_PACKS_EXCLUDE_SCRIPTS=true DRY_RUN=false CHANGES=0 \
-      bash -c 'HAKU_ROOT="$1"; source "$1/runtime/lib/load.sh"; packs_apply_user "$2"' _ "$HAKU_ROOT" "$u"; then
-      rm -rf "$tmp_base"
-      fail "packs_apply_user (files/templates) failed for $u in container"
-    fi
-    status_out="$(HOME="$uhome" HAKU_PACKS_STATE_DIR="$ustate" HAKU_PACKS_EXCLUDE_SCRIPTS=true \
-      bash -c 'HAKU_ROOT="$1"; source "$1/runtime/lib/load.sh"; packs_status "$2"' _ "$HAKU_ROOT" "$u")" || {
-        rm -rf "$tmp_base"
-        fail "packs_status (files/templates) failed for $u in container"
       }
     if [[ -n $status_out ]]; then
       rm -rf "$tmp_base"
@@ -155,7 +113,7 @@ check_packs_multiuser() {
   fi
 
   rm -rf "$tmp_base"
-  pass "multi-user packs_apply_user converges cleanly with zero drift (niri-upstream, hypr-upstream, nyxuri, omarchy, alexsh, niri-classic, niri)"
+  pass "multi-user pure packs_apply_user converges cleanly with zero drift across all 7 profiles"
 }
 
 check_repo_tests() {
@@ -194,7 +152,7 @@ check_install_identity() (
 
 main() {
   printf '\n▸ haku dotfiles end-to-end checks (container)\n\n'
-  check_templates_render
+  check_pure_dotfiles_guard
   check_files_apply
   check_runtime_loads
   check_packs_multiuser

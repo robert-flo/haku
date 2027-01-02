@@ -119,10 +119,9 @@ assert_ok "vscode-seed no traga fallos con || true" \
 rg_hits="$(grep -rnE '(\.chezmoi\.username|CHEZMOI_PROFILE|id -un|/home/niri)' "$REPO_ROOT/dotfiles/packs" || true)"
 assert_eq "0 ramas de lógica por username/CHEZMOI_PROFILE/id -un//home/niri en dotfiles/packs/" "" "$rg_hits"
 
-# 8. Zero legacy ejemplo scripts
-assert_ok "0 directorios 00-ejemplo*/01-ejemplo* en dotfiles/.chezmoiscripts" \
-  bash -c 'test ! -d "$1/00-ejemplo01" && test ! -d "$1/00-ejemplo02" && test ! -d "$1/01-ejemplo03"' \
-  _ "$REPO_ROOT/dotfiles/.chezmoiscripts"
+# 8. Pure chezmoi guard: 0 run_* and 0 .chezmoiscripts* anywhere under dotfiles/
+pure_dotfiles_violations="$(find "$REPO_ROOT/dotfiles" \( -name 'run_*' -o -name '.chezmoiscripts*' \) || true)"
+assert_eq "0 archivos run_* o .chezmoiscripts* bajo dotfiles/" "" "$pure_dotfiles_violations"
 
 echo "Resumen test-packs-behaviors: ${PASS} OK, ${FAIL} FAIL"
 ((FAIL == 0))

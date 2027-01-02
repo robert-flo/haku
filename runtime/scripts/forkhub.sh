@@ -8,3 +8,11 @@ set -Eeuo pipefail
 forkhub_main() {
   sync_forkhub_upstream
 }
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+  HAKU_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+  # shellcheck source=runtime/lib/load.sh
+  # shellcheck disable=SC1091
+  source "$HAKU_ROOT/runtime/lib/load.sh"
+  forkhub_main
+fi

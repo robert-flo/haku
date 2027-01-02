@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Apply haku system chezmoi first, then the declarative user packs from
-# dotfiles/.chezmoidata/profiles.yaml (100% self-contained; rf-dotfiles retired).
+# Apply haku Plane 1 system stages, then the 100% declarative user packs from
+# dotfiles/.chezmoidata/profiles.yaml (0 imperative hooks in chezmoi).
 set -Eeuo pipefail
 
 HAKU_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd -P)"
@@ -16,11 +16,14 @@ export HAKU_NON_INTERACTIVE=1 GIT_TERMINAL_PROMPT=0
 # shellcheck source=runtime/lib/load.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_ROOT/runtime/lib/load.sh"
+# shellcheck source=runtime/scripts/install-stages.sh
+# shellcheck disable=SC1091 # the sourced file is resolved at runtime
+source "$HAKU_RUNTIME_DIR/scripts/install-stages.sh"
 # shellcheck source=runtime/lib/install-profiles.sh
 # shellcheck disable=SC1091 # the sourced file is resolved at runtime
 source "$HAKU_RUNTIME_DIR/lib/install-profiles.sh"
 
-haku_source_dir="${HAKU_SOURCE_DIR:-}"
+haku_source_dir="${HAKU_SOURCE_DIR:-$HAKU_ROOT}"
 role="$DEFAULT_ROLE"
 case "$role" in
   padre | hija) ;;
@@ -30,51 +33,29 @@ case "$role" in
     ;;
 esac
 export HAKU_ROLE="$role"
-haku_config="${HAKU_CHEZMOI_CONFIG:-${HOME}/.config/chezmoi/haku.toml}"
-haku_state="${HAKU_CHEZMOI_STATE:-${HOME}/.config/chezmoi/haku-state.boltdb}"
 
 die() {
   printf '%s\n' "$*" >&2
   exit 1
 }
 
-if [[ -z $haku_source_dir ]]; then
-  die "✗ HAKU_SOURCE_DIR is not set."
-fi
-
 if [[ ! -d $haku_source_dir ]]; then
   die "✗ haku source directory does not exist: ${haku_source_dir}"
 fi
 
-# chezmoi v2.75.0 accepts a missing --config file and rejects /dev/null
-# ("unknown format"). Pass the haku config path even when it is absent.
-# Never point these flags at chezmoi.toml or chezmoistate.boltdb.
-haku_chezmoi() {
-  "$chezmoi_bin" \
-    --source "$haku_source_dir" \
-    --config "$haku_config" \
-    --persistent-state "$haku_state" \
-    "$@"
-}
-
 case "$dry_run" in
   1 | true) DRY_RUN=true ;;
+  *) DRY_RUN=false ;;
 esac
+export DRY_RUN
 
-if [[ $DRY_RUN != "true" && ! -f $haku_config ]]; then
-  mkdir -p "$(dirname "$haku_config")"
-  printf 'sourceDir = "%s"\n' "$haku_source_dir" > "$haku_config"
-fi
-
-apply_args=(apply --force)
 if [[ $DRY_RUN == "true" ]]; then
-  apply_args+=(--dry-run)
   printf '▶ [dry-run] applying haku (%s) from %s\n' "$role" "$haku_source_dir"
 else
   printf '▶ applying haku (%s) from %s\n' "$role" "$haku_source_dir"
 fi
 
-haku_chezmoi "${apply_args[@]}" < /dev/null
+install_system_stages
 install_profiles
 
 printf '✓ install complete\n'

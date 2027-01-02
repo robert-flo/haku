@@ -44,8 +44,6 @@ apply: ## Full apply: sudo once + --force (network + duos + packages + system-ex
 	if [ "$(DRY_RUN)" = "1" ] || [ "$(DRY_RUN)" = "true" ]; then ss_args+=(--dry-run); fi; \
 	if [ -n "$(PACK)" ]; then \
 		RF_APPLY_FULL=1 DRY_RUN="$(if $(filter 1 true,$(DRY_RUN)),true,false)" \
-		"$(CURDIR)/runtime/scripts/packs.sh" reset-scripts "$$target_user" "$(PACK)"; \
-		RF_APPLY_FULL=1 DRY_RUN="$(if $(filter 1 true,$(DRY_RUN)),true,false)" \
 		"$(CURDIR)/runtime/scripts/packs.sh" apply "$$target_user" "$(PACK)"; \
 		RF_APPLY_FULL=1 "$(CURDIR)/bin/haku" session-sync "$${ss_args[@]}"; \
 	elif [ "$(DRY_RUN)" = "1" ]; then \
@@ -53,7 +51,6 @@ apply: ## Full apply: sudo once + --force (network + duos + packages + system-ex
 		RF_APPLY_FULL=1 DRY_RUN=true "$(CURDIR)/runtime/scripts/duos.sh"; \
 		RF_APPLY_FULL=1 DRY_RUN=true "$(CURDIR)/runtime/scripts/packages.sh"; \
 		RF_APPLY_FULL=1 DRY_RUN=true "$(CURDIR)/runtime/scripts/system-extras.sh"; \
-		RF_APPLY_FULL=1 DRY_RUN=true "$(CURDIR)/runtime/scripts/packs.sh" reset-scripts "$$target_user"; \
 		RF_APPLY_FULL=1 DRY_RUN=true "$(CURDIR)/runtime/scripts/packs.sh" apply "$$target_user"; \
 		RF_APPLY_FULL=1 "$(CURDIR)/bin/haku" session-sync "$${ss_args[@]}"; \
 	else \
@@ -65,7 +62,6 @@ apply: ## Full apply: sudo once + --force (network + duos + packages + system-ex
 		RF_APPLY_FULL=1 DRY_RUN=false "$(CURDIR)/runtime/scripts/duos.sh"; \
 		RF_APPLY_FULL=1 DRY_RUN=false "$(CURDIR)/runtime/scripts/packages.sh"; \
 		RF_APPLY_FULL=1 DRY_RUN=false "$(CURDIR)/runtime/scripts/system-extras.sh"; \
-		RF_APPLY_FULL=1 DRY_RUN=false "$(CURDIR)/runtime/scripts/packs.sh" reset-scripts "$$target_user"; \
 		RF_APPLY_FULL=1 DRY_RUN=false "$(CURDIR)/runtime/scripts/packs.sh" apply "$$target_user"; \
 		RF_APPLY_FULL=1 "$(CURDIR)/bin/haku" session-sync "$${ss_args[@]}"; \
 	fi

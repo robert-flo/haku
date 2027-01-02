@@ -162,18 +162,16 @@ Layout, at the repository root, outside `dotfiles/`:
 - `runtime/helper/`: shared variables.
 - `tests/`: tests. `tests/run.sh` runs them.
 
-`dotfiles/.chezmoiscripts/` contains only thin `run_` entries. Each entry calls one module in `runtime/scripts/`. The folder prefixes set the order chezmoi uses.
+`dotfiles/` is **100% pure declarative file and template data** (`0` `run_*` hooks and `0` `.chezmoiscripts*` entries). Imperative user/graphical session convergence lives exclusively in `session-sync/` (`haku session-sync` + `haku-session-sync.service`), while Plane 1 system stages are orchestrated directly from `runtime/scripts/install-stages.sh`.
 
-Two entries, one runtime:
+Two entries, clear boundaries:
 
-- The launcher in `bin/` may show the interactive menu built from `runtime/commands.tsv`, and may run one command by name. This entry works without chezmoi.
-- `chezmoi apply` runs the `run_` entries. Those entries call the module and finish. They do not show the menu and do not wait for input.
-
-A chezmoi entry locates `runtime/` through `CHEZMOI_SOURCE_DIR`. It does not locate `runtime/` from its own path, because chezmoi runs the entry from a temporary file. `CHEZMOI_SOURCE_DIR` is `dotfiles/`, so the repository root is its parent.
+- The launcher in `bin/` shows the interactive menu built from `runtime/commands.tsv`, runs one command by name, or delegates `haku session-sync`.
+- `chezmoi apply` renders only declarative files and symlinks per active user pack (`dotfiles/packs/<pack>`). It never executes imperative scripts.
 
 Every entry and every module uses `set -Eeuo pipefail`. If a step fails, abort.
 
-`runtime/` and `tests/` stay outside `dotfiles/`, so chezmoi does not copy them into the home directory.
+`runtime/`, `session-sync/`, and `tests/` stay outside `dotfiles/`, so chezmoi does not copy them into the home directory.
 
 ### Repository assets
 
