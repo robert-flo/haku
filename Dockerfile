@@ -55,6 +55,7 @@ COPY .chezmoiroot /opt/haku/.chezmoiroot
 COPY README.md /opt/haku/README.md
 COPY dotfiles /opt/haku/dotfiles
 COPY runtime /opt/haku/runtime
+COPY session-sync /opt/haku/session-sync
 COPY bin /opt/haku/bin
 COPY assets /opt/haku/assets
 COPY tests /opt/haku/tests

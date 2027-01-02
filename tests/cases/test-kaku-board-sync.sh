@@ -10,11 +10,12 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tests/lib/kaku-board-fixture.sh
+# shellcheck disable=SC1091
 source "$REPO_ROOT/tests/lib/kaku-board-fixture.sh"
 PACK="$REPO_ROOT/dotfiles/packs/40-owner"
 SYNC_BIN="$PACK/dot_local/bin/executable_rf-kaku-board-sync"
 STATS_BIN="$PACK/dot_local/bin/executable_rf-kaku-board-stats"
-HOOK_TMPL="$PACK/run_onchange_after_kaku-board-sync-install.sh.tmpl"
+MODULE_SCRIPT="$REPO_ROOT/session-sync/modules/40-owner/kaku-board-sync-timer.sh"
 MCP_BIN="$PACK/dot_local/bin/executable_rf-kaku-board-mcp"
 
 PASS_COUNT=0
@@ -592,49 +593,34 @@ mcp_missing_ok() {
 }
 check "wrapper MCP (sync test): store ausente no lanza ni crea archivo" mcp_missing_ok
 
-# --- 12. Hook de chezmoi: guardas estáticas y renderizado ---------------------
-check_hook_no_home() { [[ -f "$HOOK_TMPL" ]] && ! grep -Fq '/home/' "$HOOK_TMPL"; }
-check_hook_hash_trigger() {
-  [[ -f "$HOOK_TMPL" ]] &&
-    grep -Fq 'dot_local/bin/executable_rf-kaku-board-sync' "$HOOK_TMPL" &&
-    grep -Fq 'dot_local/bin/executable_rf-kaku-board-stats' "$HOOK_TMPL" &&
-    grep -Fq 'sha256sum' "$HOOK_TMPL"
-}
+# --- 12. Módulo session-sync: guardas estáticas y sintaxis --------------------
+check_hook_no_home() { [[ -f "$MODULE_SCRIPT" ]] && ! grep -Fq '/home/' "$MODULE_SCRIPT"; }
 
-check "hook: run_onchange_after_kaku-board-sync-install.sh.tmpl existe y es ejecutable" [ -x "$HOOK_TMPL" ]
-check "hook: sin rutas /home/<user> codificadas en plantilla" check_hook_no_home
-check "hook: incluye hash trigger de executable_rf-kaku-board-sync" check_hook_hash_trigger
+check "módulo: kaku-board-sync-timer.sh existe y es ejecutable en session-sync" [ -x "$MODULE_SCRIPT" ]
+check "módulo: sin rutas /home/<user> codificadas" check_hook_no_home
+check "módulo: hook legado run_onchange_after_kaku-board-sync-install.sh.tmpl retirado" \
+  [ ! -e "$PACK/run_onchange_after_kaku-board-sync-install.sh.tmpl" ]
 
 HOOK_RENDERED="$WORK/hook-niri.sh"
-if [[ -f "$HOOK_TMPL" ]]; then
-  chezmoi execute-template --source="$PACK" \
-    --override-data '{"chezmoi":{"homeDir":"/tmp/fakehome-kaku"},"user":{"name":"niri","disposable":false}}' \
-    < "$HOOK_TMPL" > "$HOOK_RENDERED"
-  chmod +x "$HOOK_RENDERED"
+cp "$MODULE_SCRIPT" "$HOOK_RENDERED"
+chmod +x "$HOOK_RENDERED"
 
-  check_rendered_no_placeholders() { ! grep -Fq '{{' "$HOOK_RENDERED"; }
-  check_rendered_no_home() { ! grep -Fq '/home/' "$HOOK_RENDERED"; }
-  check_rendered_shebang() { [[ "$(head -n 1 "$HOOK_RENDERED")" == '#!/usr/bin/env bash' ]]; }
+check_rendered_no_placeholders() { ! grep -Fq '{{' "$HOOK_RENDERED"; }
+check_rendered_no_home() { ! grep -Fq '/home/' "$HOOK_RENDERED"; }
+check_rendered_shebang() { [[ "$(head -n 1 "$HOOK_RENDERED")" == '#!/usr/bin/env bash' ]]; }
 
-  check "hook renderizado (niri): sin placeholders de plantilla" check_rendered_no_placeholders
-  check "hook renderizado (niri): sin rutas /home/<user>" check_rendered_no_home
-  check "hook renderizado (niri): inicia con shebang bash" check_rendered_shebang
-  check "hook renderizado (niri): pasa bash -n" bash -n "$HOOK_RENDERED"
-  if command -v shellcheck > /dev/null 2>&1; then
-    check "hook renderizado (niri): pasa shellcheck" shellcheck "$HOOK_RENDERED"
-  fi
-
-  for excluded_user in guest sandbox; do
-    chezmoi execute-template --source="$PACK" \
-      --override-data "{\"chezmoi\":{\"homeDir\":\"/tmp/fakehome-kaku\"},\"user\":{\"name\":\"$excluded_user\",\"disposable\":true}}" \
-      < "$HOOK_TMPL" > "$WORK/hook-$excluded_user.sh"
-    check "hook renderizado ($excluded_user): pasa bash -n" bash -n "$WORK/hook-$excluded_user.sh"
-    check "hook renderizado ($excluded_user): sale inmediatamente con exit 0" \
-      grep -Fxq 'exit 0' "$WORK/hook-$excluded_user.sh"
-  done
-else
-  fail "hook renderizado (niri): falta $HOOK_TMPL"
+check "módulo: sin placeholders de plantilla" check_rendered_no_placeholders
+check "módulo: sin rutas /home/<user>" check_rendered_no_home
+check "módulo: inicia con shebang bash" check_rendered_shebang
+check "módulo: pasa bash -n" bash -n "$HOOK_RENDERED"
+if command -v shellcheck > /dev/null 2>&1; then
+  check "módulo: pasa shellcheck" shellcheck "$HOOK_RENDERED"
 fi
+
+for excluded_user in guest sandbox; do
+  check "módulo ($excluded_user disposable): sale inmediatamente con exit 0" \
+    env SS_USER="$excluded_user" SS_DISPOSABLE="true" bash "$HOOK_RENDERED"
+done
 
 # --- 13. Hook en sandbox (bus activo, idempotente, headless, no-dueño) --------
 if [[ -x "$HOOK_RENDERED" ]]; then
@@ -856,14 +842,13 @@ check_owner_pack() {
   local files scripts
   files="$(managed_list files)"
   scripts="$(managed_list scripts)"
-  grep -Fxq "kaku-board-data.sh" <<< "$scripts" &&
-    grep -Fxq "kaku-board-sync-install.sh" <<< "$scripts" &&
+  [[ -z "$scripts" ]] &&
     grep -Fxq ".local/bin/rf-kaku-board-sync" <<< "$files" &&
     grep -Fxq ".local/bin/rf-kaku-board-mcp" <<< "$files" &&
     grep -Fxq ".local/bin/rf-kaku-board-stats" <<< "$files"
 }
 
-check "40-owner gestiona kaku-board-sync, stats, mcp y ambos hooks" check_owner_pack
+check "40-owner gestiona solo binarios/archivos declarativos (0 hooks en chezmoi)" check_owner_pack
 
 printf '\n%d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
 [ "$FAIL_COUNT" -eq 0 ]
