@@ -150,10 +150,26 @@ session_sync_main() {
 if [[ -z ${HAKU_ROOT:-} ]]; then
   HAKU_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd -P)"
 fi
-# shellcheck source=runtime/lib/load.sh
-# shellcheck disable=SC1091
+# Load only the lightweight declarative profile/packs helpers (never TMP_ROOT /zt/.tmp
+# or root installation stages, so unprivileged/disposable users and CI runners work cleanly).
 if ! declare -F packs_resolve_json > /dev/null 2>&1; then
-  source "$HAKU_ROOT/runtime/lib/load.sh"
+  # shellcheck source=runtime/helper/paths.sh
+  # shellcheck disable=SC1091
+  source "$HAKU_ROOT/runtime/helper/paths.sh"
+  # shellcheck source=runtime/lib/log.sh
+  # shellcheck disable=SC1091
+  source "$HAKU_RUNTIME_DIR/lib/log.sh"
+  # shellcheck source=runtime/lib/user.sh
+  # shellcheck disable=SC1091
+  source "$HAKU_RUNTIME_DIR/lib/user.sh"
+  resolve_invoking_user
+  # shellcheck source=runtime/lib/config.sh
+  # shellcheck disable=SC1091
+  source "$HAKU_RUNTIME_DIR/lib/config.sh"
+  config_load
+  # shellcheck source=runtime/lib/packs.sh
+  # shellcheck disable=SC1091
+  source "$HAKU_RUNTIME_DIR/lib/packs.sh"
 fi
 # shellcheck source=session-sync/lib/context.sh
 # shellcheck disable=SC1091
