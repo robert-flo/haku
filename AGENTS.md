@@ -179,7 +179,7 @@ Every entry and every module uses `set -Eeuo pipefail`. If a step fails, abort.
 
 - Put repository assets in `assets/` at the repository root.
 - Keep `assets/` outside `dotfiles/` and outside `runtime/`.
-- Store the public signing key at `assets/keys/omarchy-personal-repo.pub.asc`.
+- Store the public signing key at `assets/keys/haku-arch.pub.asc`.
 - Read asset paths from `dotfiles/.chezmoidata/pacman-repo.yaml`.
 - Keep duo package files, such as forkhub configs and the secrets suite, in their installed packages. Chezmoi orchestrates those installed commands.
 
